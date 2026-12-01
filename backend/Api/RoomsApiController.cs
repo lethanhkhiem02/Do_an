@@ -213,16 +213,32 @@ namespace Do_an_co_so.Api
             var phong = await _db.PhongTro.Where(p => p.ChuTroId == userId).ToListAsync();
             var dich = await _dich.TaoHamDichAsync(phong.SelectMany(p => new[] { p.MoTa, p.DiaChi }));
 
+            var phongIds = phong.Select(p => p.Id).ToList();
+            var danhGiaList = await _db.DanhGias
+                .Where(d => phongIds.Contains(d.PhongTroId))
+                .ToListAsync();
+
+            var soDienThoai = await _userManager.GetPhoneNumberAsync(user);
+            var trungBinhSao = danhGiaList.Count > 0
+                ? Math.Round(danhGiaList.Average(d => d.Sao), 1)
+                : 0d;
+
             return Ok(new
             {
                 chuTro = new
                 {
                     id = user.Id,
                     hoTen = user.HoTen,
+                    email = user.Email,
                     avatar = user.Avatar,
-                    soDienThoai = user.PhoneNumber,
+                    soDienThoai = soDienThoai,
                     diaChi = user.DiaChi,
-                    trangThaiXacThuc = user.TrangThaiXacThuc
+                    ngaySinh = user.NgaySinh,
+                    trangThaiXacThuc = user.TrangThaiXacThuc,
+                    soLuongPhong = phong.Count,
+                    soPhongDangChoThue = phong.Count(p => !p.DaChoThue),
+                    trungBinhSao = trungBinhSao,
+                    soDanhGia = danhGiaList.Count
                 },
                 danhSachPhong = phong.Select(p => new RoomListItemDto
                 {
@@ -262,6 +278,20 @@ namespace Do_an_co_so.Api
             if (user.TrangThaiKhoa)
             {
                 return StatusCode(403, new ApiError(Localizer["Api_LockedPostRoom"]));
+            }
+            var daTungDangBai = await _db.PhongTro.AnyAsync(p => p.ChuTroId == user.Id);
+            if (!daTungDangBai)
+            {
+                var cacTruongThieu = LayThongTinCaNhanConThieu(user);
+                if (cacTruongThieu.Count > 0)
+                {
+                    return BadRequest(new
+                    {
+                        message = $"Vui lòng cập nhật đầy đủ thông tin cá nhân trước khi đăng bài lần đầu: {string.Join(", ", cacTruongThieu)}.",
+                        code = "MISSING_OWNER_PROFILE",
+                        missingFields = cacTruongThieu
+                    });
+                }
             }
 
             var room = new PhongTro
@@ -656,6 +686,21 @@ namespace Do_an_co_so.Api
                 TenChuTro = p.ChuTro?.HoTen ?? p.ChuTro?.UserName,
                 TrangThai = TrangThaiCua(p)
             };
+        }
+        private static List<string> LayThongTinCaNhanConThieu(AppUser user)
+        {
+            var thieu = new List<string>();
+            if (string.IsNullOrWhiteSpace(user.HoTen))
+                thieu.Add("Họ và tên");
+            if (string.IsNullOrWhiteSpace(user.PhoneNumber))
+                thieu.Add("Số điện thoại");
+            if (string.IsNullOrWhiteSpace(user.DiaChi))
+                thieu.Add("Địa chỉ");
+            if (!user.NgaySinh.HasValue)
+                thieu.Add("Ngày sinh");
+            if (string.IsNullOrWhiteSpace(user.Avatar) || user.Avatar.Contains("default"))
+                thieu.Add("Ảnh đại diện");
+            return thieu;
         }
     }
 }

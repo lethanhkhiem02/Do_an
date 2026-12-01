@@ -29,6 +29,8 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
     'Phòng trọ không giống ảnh',
     'Chủ trọ có thái độ không tốt / đe dọa',
     'Địa chỉ giả mạo',
+    'Thông tin của người đăng không chính xác',
+    'Ảnh đại diện không chính xác',
     'Khác',
   ];
 
@@ -684,18 +686,23 @@ class _ChuTro extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => _DanhSachPhongChuTroScreen(chuTroId: phong.chuTroId!),
+                if (phong.chuTroId != null)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => _DanhSachPhongChuTroScreen(
+                            chuTroId: phong.chuTroId!,
+                            coTheChat: coTheChat,
+                            tenChuTroMacDinh: phong.tenChuTro ?? context.t('Chủ trọ'),
+                          ),
+                        ),
                       ),
+                      icon: const Icon(Icons.person_search_outlined, size: 18),
+                      label: Text(context.t('Xem chủ trọ & phòng')),
                     ),
-                    icon: const Icon(Icons.apps_outlined, size: 18),
-                    label: Text(context.t('Phòng khác của chủ trọ')),
                   ),
-                ),
                 if (coTheChat) ...[
                   const SizedBox(width: 8),
                   Expanded(
@@ -723,56 +730,206 @@ class _ChuTro extends StatelessWidget {
   }
 }
 
-/// Chủ trọ chưa đăng nhập hoặc người xem là chủ trọ: chỉ còn nút xem danh sách phòng của chủ.
 class _DanhSachPhongChuTroScreen extends StatefulWidget {
-  const _DanhSachPhongChuTroScreen({required this.chuTroId});
+  const _DanhSachPhongChuTroScreen({
+    required this.chuTroId,
+    this.coTheChat = false,
+    this.tenChuTroMacDinh = 'Chủ trọ',
+  });
 
   final String chuTroId;
+  final bool coTheChat;
+  final String tenChuTroMacDinh;
 
   @override
   State<_DanhSachPhongChuTroScreen> createState() => _DanhSachPhongChuTroScreenState();
 }
 
 class _DanhSachPhongChuTroScreenState extends State<_DanhSachPhongChuTroScreen> {
-  late Future<List<Room>> _danhSach = _tai();
+  late Future<dynamic> _duLieu; 
 
-  Future<List<Room>> _tai() => context
-      .read<Session>()
-      .api
-      .get('api/phong-tro/chu-tro/${widget.chuTroId}')
-      .then((json) => (json as List).map(Room.fromJson).toList());
+  @override
+  void initState() {
+    super.initState();
+    _duLieu = _tai();
+  }
+
+  Future<dynamic> _tai() async {
+    final json = await context.read<Session>().api.get('api/phong-tro/chu-tro/${widget.chuTroId}');
+    final map = json is Map<String, dynamic> ? json : <String, dynamic>{};
+    final chuTro = map['chuTro'] is Map<String, dynamic>
+        ? map['chuTro'] as Map<String, dynamic>
+        : <String, dynamic>{};
+    final danhSachRaw = (map['danhSachPhong'] as List?) ?? const [];
+    final danhSachPhong = danhSachRaw.map(Room.fromJson).toList();
+    return {'chuTro': chuTro, 'danhSachPhong': danhSachPhong};
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('Phòng của chủ trọ này'))),
-      body: FutureBuilder<List<Room>>(
-        future: _danhSach,
+      appBar: AppBar(title: Text(context.t('Thông tin chủ trọ'))),
+      body: FutureBuilder<dynamic>(
+        future: _duLieu,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return LoiView(
-              thongBao: context.t('Không tải được danh sách phòng.'),
-              tai: () => setState(() { _danhSach = _tai(); }),
+              thongBao: context.t('Không tải được thông tin chủ trọ.'),
+              tai: () => setState(() {
+                _duLieu = _tai();
+              }),
             );
           }
           if (!snapshot.hasData) return const NangLuongView();
-          if (snapshot.data!.isEmpty) {
-            return TrongView(
-              icon: Icons.house_siding_outlined,
-              chuThich: context.t('Chủ trọ chưa có phòng nào đang hiển thị.'),
-            );
-          }
+
+          final chuTro = (snapshot.data!['chuTro'] as Map<String, dynamic>?) ?? const {};
+          final danhSachPhong = (snapshot.data!['danhSachPhong'] as List<Room>?) ?? const <Room>[];
+
+          final hoTen = (chuTro['hoTen'] as String?)?.trim();
+          final tenHienThi = (hoTen != null && hoTen.isNotEmpty) ? hoTen : widget.tenChuTroMacDinh;
+          final email = (chuTro['email'] as String?)?.trim();
+          final avatar = chuTro['avatar'] as String?;
+          final sdt = (chuTro['soDienThoai'] as String?)?.trim();
+          final diaChi = (chuTro['diaChi'] as String?)?.trim();
+          final ngaySinhRaw = chuTro['ngaySinh'] as String?;
+          final ngaySinh = ngaySinhRaw != null ? DateTime.tryParse(ngaySinhRaw) : null;
+          final trangThaiXacThuc = chuTro['trangThaiXacThuc'] as String?;
+          final soLuongPhong = (chuTro['soLuongPhong'] as num?)?.toInt() ?? danhSachPhong.length;
+          final soPhongDangChoThue =
+              (chuTro['soPhongDangChoThue'] as num?)?.toInt() ?? danhSachPhong.where((p) => !p.daChoThue).length;
+          final trungBinhSao = (chuTro['trungBinhSao'] as num?)?.toDouble() ?? 0;
+          final soDanhGia = (chuTro['soDanhGia'] as num?)?.toInt() ?? 0;
+
           return ListView(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.all(12),
             children: [
-              for (final phong in snapshot.data!)
-                PhongCard(
-                  phong: phong,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => ChiTietPhongScreen(phongId: phong.id)),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          AnhDaiDien(tenFile: avatar, hoTen: tenHienThi, kichThuoc: 60),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        tenHienThi,
+                                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (XacThuc.xong(trangThaiXacThuc))
+                                      const Padding(
+                                        padding: EdgeInsets.only(left: 6),
+                                        child: Icon(Icons.verified, color: Colors.green, size: 18),
+                                      ),
+                                  ],
+                                ),
+                                if (trangThaiXacThuc != null && trangThaiXacThuc.isNotEmpty)
+                                  Text(
+                                    '${context.t('Xác thực')}: ${context.t(XacThuc.nhan(trangThaiXacThuc))}',
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 20),
+                      if (sdt != null && sdt.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text('${context.t('Số điện thoại')}: $sdt'),
+                        ),
+                      if (email != null && email.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text('${context.t('Email')}: $email'),
+                        ),
+                      if (diaChi != null && diaChi.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text('${context.t('Địa chỉ')}: $diaChi'),
+                        ),
+                      if (ngaySinh != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text('${context.t('Ngày sinh')}: ${Fmt.ngay(ngaySinh, gio: false)}'),
+                        ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _TeuMau(
+                            icon: Icons.home_work_outlined,
+                            chu: '${context.t('Tổng phòng')}: $soLuongPhong',
+                            mau: Colors.blueGrey,
+                          ),
+                          _TeuMau(
+                            icon: Icons.meeting_room_outlined,
+                            chu: '${context.t('Đang cho thuê')}: $soPhongDangChoThue',
+                            mau: Colors.teal,
+                          ),
+                          _TeuMau(
+                            icon: Icons.star_outline,
+                            chu: Fmt.sao(trungBinhSao, soDanhGia),
+                            mau: Colors.orange,
+                          ),
+                        ],
+                      ),
+                      if (widget.coTheChat) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => TroChuyenScreen(
+                                  nguoiKhacId: widget.chuTroId,
+                                  tenNguoiKhac: tenHienThi,
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                            label: Text(context.t('Nhắn tin với chủ trọ')),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '${context.t('Danh sách phòng của chủ trọ')} (${danhSachPhong.length})',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              if (danhSachPhong.isEmpty)
+                TrongView(
+                  icon: Icons.house_siding_outlined,
+                  chuThich: context.t('Chủ trọ chưa có phòng nào đang hiển thị.'),
+                )
+              else
+                for (final phong in danhSachPhong)
+                  PhongCard(
+                    phong: phong,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => ChiTietPhongScreen(phongId: phong.id)),
+                    ),
+                  ),
             ],
           );
         },

@@ -5,6 +5,7 @@ import '../../core/api_client.dart';
 import '../../core/localization.dart';
 import '../../core/session.dart';
 import '../../widgets/common.dart';
+import '../../core/pick_anh.dart';
 
 class SuaHoSoScreen extends StatefulWidget {
   const SuaHoSoScreen({super.key});
@@ -50,6 +51,22 @@ class _SuaHoSoScreenState extends State<SuaHoSoScreen> {
     if (ngay != null) setState(() => _ngaySinh = ngay);
   }
 
+  Future<void> _doiAnhDaiDien() async {
+    final anh = await PickAnh.one(field: 'file');
+    if (anh == null) return;
+    setState(() => _dangGui = true);
+    try {
+      await context.read<Session>().taiAnhDaiDien(anh);
+      if (mounted) {
+        bao(context: context, message: context.t('Đã cập nhật ảnh đại diện.'));
+      }
+    } on ApiException catch (e) {
+      if (mounted) bao(context: context, message: e.message, loi: true);
+    } finally {
+      if (mounted) setState(() => _dangGui = false);
+    }
+  }
+
   Future<void> _luu() async {
     if (!_form.currentState!.validate() || _dangGui) return;
     setState(() => _dangGui = true);
@@ -72,6 +89,7 @@ class _SuaHoSoScreenState extends State<SuaHoSoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<Session>().user;
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Sửa thông tin cá nhân'))),
       body: SingleChildScrollView(
@@ -80,6 +98,40 @@ class _SuaHoSoScreenState extends State<SuaHoSoScreen> {
           key: _form,
           child: Column(
             children: [
+              GestureDetector(
+                onTap: _dangGui ? null : _doiAnhDaiDien,
+                child: Stack(
+                  children: [
+                    AnhDaiDien(
+                      tenFile: user?.avatar,
+                      hoTen: user?.hoTen ?? '',
+                      kichThuoc: 88,
+                    ),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: CircleAvatar(
+                        radius: 15,
+                        backgroundColor: NhaCai.mauChuDao,
+                        child: const Icon(Icons.photo_camera_outlined, size: 16, color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                (user?.avatar ?? '').trim().isEmpty
+                    ? context.t('Chạm vào ảnh để tải ảnh đại diện (Bắt buộc)')
+                    : context.t('Chạm vào ảnh để thay đổi ảnh đại diện'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: (user?.avatar ?? '').trim().isEmpty
+                          ? Colors.red.shade700
+                          : Colors.grey.shade600,
+                      fontWeight: FontWeight.w500,
+                    ),
+              ),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: _hoTen,
                 decoration: InputDecoration(

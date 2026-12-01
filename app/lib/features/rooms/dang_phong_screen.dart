@@ -9,6 +9,7 @@ import '../../core/localization.dart';
 import '../../core/pick_anh.dart';
 import '../../core/session.dart';
 import '../../widgets/common.dart';
+import '../profile/sua_ho_so_screen.dart';
 
 /// Chủ trọ đăng phòng mới: giống form Create của web nhưng thêm chọn vị trí trên bản đồ.
 class DangPhongScreen extends StatefulWidget {
@@ -73,11 +74,54 @@ class _DangPhongScreenState extends State<DangPhongScreen> {
     if (diem != null && mounted) setState(() => _viTri = diem);
   }
 
-  Future<void> _gui() async {
+Future<void> _gui() async {
     if (!_form.currentState!.validate() || _dangGui) return;
-    setState(() => _dangGui = true);
 
     final session = context.read<Session>();
+    final user = session.user;
+    if (session.laChuTro && user != null) {
+      final thieu = <String>[];
+      if (user.hoTen.trim().isEmpty) thieu.add(context.t('Họ và tên'));
+      if ((user.soDienThoai ?? '').trim().isEmpty) thieu.add(context.t('Số điện thoại'));
+      if ((user.diaChi ?? '').trim().isEmpty) thieu.add(context.t('Địa chỉ'));
+      if (user.ngaySinh == null) thieu.add(context.t('Ngày sinh'));
+      if ((user.avatar ?? '').trim().isEmpty) thieu.add(context.t('Ảnh đại diện'));
+
+      if (thieu.isNotEmpty) {
+        final moSuaHoSo = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            icon: const Icon(Icons.badge_outlined, size: 44, color: Colors.orange),
+            title: Text(context.t('Thiếu thông tin cá nhân')),
+            content: Text(
+              '${context.t('Vui lòng cập nhật đầy đủ thông tin trước khi đăng bài lần đầu')}: ${thieu.join(', ')}.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(context.t('Để sau')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(context.t('Cập nhật ngay')),
+              ),
+            ],
+          ),
+        );
+        if (moSuaHoSo == true && mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SuaHoSoScreen()),
+          );
+          if (mounted) {
+            await session.lamMoiHoSo(baoLoi: false);
+          }
+        }
+        return;
+      }
+    }
+
+    setState(() => _dangGui = true);
     try {
       final tao = await session.api.upload(
         'api/phong-tro',
@@ -138,7 +182,35 @@ class _DangPhongScreenState extends State<DangPhongScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       final msgLower = e.message.toLowerCase();
-      if (msgLower.contains('trùng') || msgLower.contains('duplicate') || msgLower.contains('tương đồng') || msgLower.contains('hủy đăng')) {
+      if (msgLower.contains('thông tin cá nhân') || msgLower.contains('missing_owner_profile')) {
+        await showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            icon: const Icon(Icons.badge_outlined, size: 48, color: Colors.orange),
+            title: Text(context.t('Cần bổ sung thông tin cá nhân')),
+            content: Text(e.message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(context.t('Đóng')),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SuaHoSoScreen()),
+                  );
+                  if (mounted) {
+                    context.read<Session>().lamMoiHoSo(baoLoi: false);
+                  }
+                },
+                child: Text(context.t('Cập nhật hồ sơ')),
+              ),
+            ],
+          ),
+        );
+      } else if (msgLower.contains('trùng') || msgLower.contains('duplicate') || msgLower.contains('tương đồng') || msgLower.contains('hủy đăng')) {
         await showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
