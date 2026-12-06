@@ -25,13 +25,15 @@ namespace Do_an_co_so.Api
         private readonly IWebHostEnvironment _env;
         private readonly NoiDungDichService _dich;
         private readonly TienIchQuetService _quetTienIch;
+        private readonly TimViTriService _timViTri;
         private readonly ImageModerationService _imageModeration;
         private readonly AiRoomSearchService _aiSearch;
 
         public RoomsApiController(ApplicationDbContext db, UserManager<AppUser> userManager,
             RoomQueryService search, IWebHostEnvironment env,
             IStringLocalizer<SharedResource> localizer, NoiDungDichService dich,
-            TienIchQuetService quetTienIch, ImageModerationService imageModeration,
+            TienIchQuetService quetTienIch, TimViTriService timViTri,
+            ImageModerationService imageModeration,
             AiRoomSearchService aiSearch) : base(localizer)
         {
             _db = db;
@@ -40,6 +42,7 @@ namespace Do_an_co_so.Api
             _env = env;
             _dich = dich;
             _quetTienIch = quetTienIch;
+            _timViTri = timViTri;
             _imageModeration = imageModeration;
             _aiSearch = aiSearch;
         }
@@ -267,6 +270,31 @@ namespace Do_an_co_so.Api
 
         // ------------------------------- CHỦ TRỌ ĐĂNG & QUẢN LÝ -------------------------------
 
+        // Nút "Tự ghim theo địa chỉ": chủ trọ gõ xong địa chỉ thì server phân tích
+        // tọa độ luôn, khỏi mở bản đồ mò từng chút như trên web.
+        [Authorize(Roles = "ChuTro,Admin")]
+        [HttpGet("geocode")]
+        public async Task<ActionResult<GeocodeResponse>> Geocode([FromQuery] string? diaChi)
+        {
+            if (string.IsNullOrWhiteSpace(diaChi) || diaChi.Trim().Length < 5)
+                return BadRequest(new ApiError(Localizer["Api_AddressTooShort"]));
+
+            var diem = await _timViTri.TimAsync(diaChi);
+            if (diem == null)
+                return NotFound(new ApiError(Localizer["Api_AddressNotFound"]));
+
+            // Tên khu vực do Nominatim trả về là tiếng Việt, nên bật English cũng phải
+            // dịch như mọi chuỗi khác sinh ra từ server.
+            var dich = await _dich.TaoHamDichAsync(new[] { diem.TenKhuVuc });
+            return Ok(new GeocodeResponse
+            {
+                Latitude = diem.Latitude,
+                Longitude = diem.Longitude,
+                ChinhXac = diem.ChinhXac,
+                TenKhuVuc = dich(diem.TenKhuVuc)
+            });
+        }
+
         [Authorize(Roles = "ChuTro")]
         [HttpPost]
         [Consumes("multipart/form-data")]
@@ -285,11 +313,12 @@ namespace Do_an_co_so.Api
                 var cacTruongThieu = LayThongTinCaNhanConThieu(user);
                 if (cacTruongThieu.Count > 0)
                 {
+                    var tenCacTruong = cacTruongThieu.Select(k => (string)Localizer[k]).ToList();
                     return BadRequest(new
                     {
-                        message = $"Vui lòng cập nhật đầy đủ thông tin cá nhân trước khi đăng bài lần đầu: {string.Join(", ", cacTruongThieu)}.",
+                        message = (string)Localizer["Api_NeedFullProfile", string.Join(", ", tenCacTruong)],
                         code = "MISSING_OWNER_PROFILE",
-                        missingFields = cacTruongThieu
+                        missingFields = tenCacTruong
                     });
                 }
             }
@@ -687,19 +716,21 @@ namespace Do_an_co_so.Api
                 TrangThai = TrangThaiCua(p)
             };
         }
+        // Trả về khóa resx chứ không phải chữ Việt: người dùng bật English vẫn nhận
+        // được danh sách trường thiếu bằng tiếng Anh.
         private static List<string> LayThongTinCaNhanConThieu(AppUser user)
         {
             var thieu = new List<string>();
             if (string.IsNullOrWhiteSpace(user.HoTen))
-                thieu.Add("Họ và tên");
+                thieu.Add("FullName");
             if (string.IsNullOrWhiteSpace(user.PhoneNumber))
-                thieu.Add("Số điện thoại");
+                thieu.Add("PhoneNumber");
             if (string.IsNullOrWhiteSpace(user.DiaChi))
-                thieu.Add("Địa chỉ");
+                thieu.Add("Address");
             if (!user.NgaySinh.HasValue)
-                thieu.Add("Ngày sinh");
+                thieu.Add("DateOfBirth");
             if (string.IsNullOrWhiteSpace(user.Avatar) || user.Avatar.Contains("default"))
-                thieu.Add("Ảnh đại diện");
+                thieu.Add("Avatar");
             return thieu;
         }
     }

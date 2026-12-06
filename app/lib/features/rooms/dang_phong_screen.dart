@@ -41,6 +41,9 @@ class _DangPhongScreenState extends State<DangPhongScreen> {
   int _ngayDang = 30;
   int _ngayGiu = 7;
   LatLng? _viTri;
+
+  /// Đang xin server phân tích tọa độ từ ô Địa chỉ.
+  bool _dangTimViTri = false;
   List<_AnhChon> _anh = [];
   bool _dangGui = false;
 
@@ -72,6 +75,62 @@ class _DangPhongScreenState extends State<DangPhongScreen> {
       builder: (_) => _ChonViTriSheet(banDau: _viTri),
     );
     if (diem != null && mounted) setState(() => _viTri = diem);
+  }
+
+  /// Chủ trọ gõ xong địa chỉ thì để server tìm tọa độ và ghim kim luôn, khỏi mở
+  /// bản đồ mò từng chút. Server báo về ghim là trúng nhà hay chỉ giữa phường.
+  Future<void> _tuGhimTheoDiaChi() async {
+    final diaChi = _diaChi.text.trim();
+    if (diaChi.length < 5) {
+      bao(
+        context: context,
+        message: context.t('Nhập địa chỉ cụ thể trước rồi hãy tự ghim.'),
+        loi: true,
+      );
+      return;
+    }
+
+    setState(() => _dangTimViTri = true);
+    try {
+      final ketQua = await context.read<Session>().api.get(
+        'api/phong-tro/geocode',
+        query: {'diaChi': diaChi},
+      );
+      if (!mounted) return;
+
+      final viDo = ketQua is Map ? (ketQua['latitude'] as num?)?.toDouble() : null;
+      final kinhDo = ketQua is Map ? (ketQua['longitude'] as num?)?.toDouble() : null;
+      if (viDo == null || kinhDo == null) {
+        bao(
+          context: context,
+          message: context.t('Không ghim được vị trí. Bạn hãy chọn trên bản đồ.'),
+          loi: true,
+        );
+        return;
+      }
+
+      final chinhXac = ketQua['chinhXac'] == true;
+      final khuVuc = (ketQua['tenKhuVuc'] as String?)?.trim() ?? '';
+      setState(() => _viTri = LatLng(viDo, kinhDo));
+      bao(
+        context: context,
+        loi: !chinhXac,
+        message: chinhXac
+            ? context.t('Đã ghim đúng vị trí theo địa chỉ. Mở bản đồ nếu bạn muốn chỉnh lại.')
+            : khuVuc.isEmpty
+            ? context.t(
+                'Không tìm thấy số nhà cụ thể. Đã ghim vào giữa khu vực, hãy mở bản đồ kéo ghim cho đúng.',
+              )
+            // Ghép từng cụm đã dịch sẵn thay vì đưa cả câu có tên khu vực vào từ
+            // điển, vì từ điển tra theo đúng chuỗi tiếng Việt gốc.
+            : '${context.t('Không tìm thấy số nhà cụ thể. Đã ghim vào khu vực')} $khuVuc. '
+                  '${context.t('Hãy mở bản đồ kéo ghim cho đúng.')}',
+      );
+    } on ApiException catch (e) {
+      if (mounted) bao(context: context, message: e.message, loi: true);
+    } finally {
+      if (mounted) setState(() => _dangTimViTri = false);
+    }
   }
 
 Future<void> _gui() async {
@@ -182,7 +241,7 @@ Future<void> _gui() async {
     } on ApiException catch (e) {
       if (!mounted) return;
       final msgLower = e.message.toLowerCase();
-      if (msgLower.contains('thông tin cá nhân') || msgLower.contains('missing_owner_profile')) {
+      if (e.code == 'MISSING_OWNER_PROFILE') {
         await showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -411,6 +470,21 @@ Future<void> _gui() async {
               ),
               validator: (value) =>
                   (value ?? '').trim().length < 5 ? context.t('Nhập địa chỉ cụ thể') : null,
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _dangTimViTri ? null : _tuGhimTheoDiaChi,
+                icon: _dangTimViTri
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location_outlined),
+                label: Text(context.t('Tự ghim vị trí theo địa chỉ')),
+              ),
             ),
             const SizedBox(height: 16),
             Row(

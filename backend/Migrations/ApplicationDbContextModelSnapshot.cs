@@ -237,6 +237,48 @@ namespace Do_an_co_so.Migrations
                     b.ToTable("DanhGias");
                 });
 
+            modelBuilder.Entity("Do_an_co_so.Models.DiaChiToaDo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("ChinhXac")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("DiaChiGoc")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("MaHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("NgayTao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TenKhuVuc")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaHash")
+                        .IsUnique();
+
+                    b.ToTable("DiaChiToaDos");
+                });
+
             modelBuilder.Entity("Do_an_co_so.Models.DichNoiDung", b =>
                 {
                     b.Property<int>("Id")

@@ -143,6 +143,19 @@ namespace Do_an_co_so.Api.Dtos
         public List<AmenityDto> TienIch { get; init; } = new();
     }
 
+    public class GeocodeResponse
+    {
+        public double Latitude { get; init; }
+        public double Longitude { get; init; }
+
+        // false = server không định vị được đúng nhà/đường, kim mới chỉ nằm giữa
+        // phường; app phải nhắc chủ trọ mở bản đồ kéo lại cho chính xác.
+        public bool ChinhXac { get; init; }
+
+        // Khu vực mà kim đang rơi vào, vd "Phường 25, Bình Thạnh".
+        public string TenKhuVuc { get; init; } = "";
+    }
+
     public class CreateReviewRequest
     {
         [Range(1, 5, ErrorMessage = "Vui lòng chọn số sao từ 1 đến 5")]

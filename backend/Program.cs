@@ -135,6 +135,17 @@ builder.Services.AddHttpClient("overpass", client =>
     client.DefaultRequestHeaders.UserAgent.ParseAdd("RoomFinder-SV/1.0 (do-an-chuyen-nganh)");
 });
 
+// Phân tích địa chỉ thành tọa độ qua Nominatim. Chính sách dùng của máy chủ công cộng
+// này bắt buộc request phải có User-Agent nhận diện được ứng dụng, nếu không sẽ bị
+// trả 403, nên đặt luôn ở client thay vì từng chỗ gọi.
+builder.Services.AddScoped<TimViTriService>();
+builder.Services.AddHttpClient("nominatim", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("RoomFinder-SV/1.0 (do-an-chuyen-nganh)");
+    client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("vi");
+});
+
 // Dịch vụ lọc ảnh trùng lặp & AI Vision phát hiện ảnh bất thường
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<ImageModerationService>();

@@ -846,6 +846,12 @@
   <data name="Api_ReportedUserNotFound" xml:space="preserve">
     <value>Không tìm thấy người bị báo cáo</value>
   </data>
+  <data name="Api_AddressTooShort" xml:space="preserve">
+    <value>Vui lòng nhập địa chỉ cụ thể hơn (số nhà, đường, phường, quận).</value>
+  </data>
+  <data name="Api_AddressNotFound" xml:space="preserve">
+    <value>Không tìm thấy vị trí trên bản đồ cho địa chỉ này. Bạn hãy mở bản đồ và tự kéo ghim.</value>
+  </data>
   <data name="Api_RoomNotFound" xml:space="preserve">
     <value>Không tìm thấy phòng</value>
   </data>
@@ -1142,5 +1148,17 @@
   </data>
   <data name="Noti_ViewingDeclinedBody" xml:space="preserve">
     <value>{0} đã từ chối lịch xem phòng tại {1} vào lúc {2}.</value>
+  </data>
+  <data name="Api_NeedFullProfile" xml:space="preserve">
+    <value>Vui lòng cập nhật đầy đủ thông tin cá nhân trước khi đăng bài lần đầu: {0}.</value>
+  </data>
+  <data name="PhoneNumber" xml:space="preserve">
+    <value>Số điện thoại</value>
+  </data>
+  <data name="DateOfBirth" xml:space="preserve">
+    <value>Ngày sinh</value>
+  </data>
+  <data name="Avatar" xml:space="preserve">
+    <value>Ảnh đại diện</value>
   </data>
 </root>

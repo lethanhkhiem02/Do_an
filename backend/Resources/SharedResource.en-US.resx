@@ -846,6 +846,12 @@
   <data name="Api_ReportedUserNotFound" xml:space="preserve">
     <value>Reported user not found</value>
   </data>
+  <data name="Api_AddressTooShort" xml:space="preserve">
+    <value>Please enter a more specific address (house number, street, ward, district).</value>
+  </data>
+  <data name="Api_AddressNotFound" xml:space="preserve">
+    <value>No map location was found for this address. Please open the map and drag the pin yourself.</value>
+  </data>
   <data name="Api_RoomNotFound" xml:space="preserve">
     <value>Room not found</value>
   </data>
@@ -1142,5 +1148,17 @@
   </data>
   <data name="Noti_ViewingDeclinedBody" xml:space="preserve">
     <value>{0} declined the viewing of the room at {1} on {2}.</value>
+  </data>
+  <data name="Api_NeedFullProfile" xml:space="preserve">
+    <value>Please complete your personal information before your first post: {0}.</value>
+  </data>
+  <data name="PhoneNumber" xml:space="preserve">
+    <value>Phone number</value>
+  </data>
+  <data name="DateOfBirth" xml:space="preserve">
+    <value>Date of birth</value>
+  </data>
+  <data name="Avatar" xml:space="preserve">
+    <value>Profile photo</value>
   </data>
 </root>

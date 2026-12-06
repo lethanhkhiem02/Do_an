@@ -452,4 +452,44 @@ const Map<String, String> tuDienBoSung = {
   'Ký túc xá giá rẻ': 'Affordable dormitory',
   'Phòng Bình Thạnh có máy lạnh, gác lửng': 'Binh Thanh room with AC, mezzanine',
   'Không tìm thấy phòng phù hợp với mô tả AI.': 'No rooms matched your AI description.',
+
+  // --- Màn "Thông tin chủ trọ" + bắt buộc hoàn thiện hồ sơ khi đăng bài.
+  'Xem chủ trọ & phòng': 'View landlord & rooms',
+  'Thông tin chủ trọ': 'Landlord information',
+  'Không tải được thông tin chủ trọ.': 'Could not load the landlord information.',
+  'Danh sách phòng của chủ trọ': "Landlord's room list",
+  'Nhắn tin với chủ trọ': 'Message the landlord',
+  'Tổng phòng': 'Total rooms',
+  'Đang cho thuê': 'Currently renting',
+  'Xác thực': 'Verification',
+  'Ảnh đại diện': 'Profile photo',
+  'Chạm vào ảnh để tải ảnh đại diện (Bắt buộc)':
+      'Tap the photo to upload a profile photo (required)',
+  'Chạm vào ảnh để thay đổi ảnh đại diện': 'Tap the photo to change your profile photo',
+  'Thiếu thông tin cá nhân': 'Missing personal information',
+  'Cần bổ sung thông tin cá nhân': 'Personal information needed',
+  'Vui lòng cập nhật đầy đủ thông tin trước khi đăng bài lần đầu':
+      'Please complete your information before your first post',
+  'Cập nhật hồ sơ': 'Update profile',
+  'Cập nhật ngay': 'Update now',
+  'Để sau': 'Later',
+  'Đóng': 'Close',
+
+  // --- Hai lý do báo cáo mới trong danh sách _lyDoBaoCao.
+  'Thông tin của người đăng không chính xác': "The poster's information is inaccurate",
+  'Ảnh đại diện không chính xác': 'The profile photo is inaccurate',
+
+  // --- Nút "Tự ghim vị trí theo địa chỉ" trong màn đăng phòng.
+  'Tự ghim vị trí theo địa chỉ': 'Auto-pin location from address',
+  'Nhập địa chỉ cụ thể trước rồi hãy tự ghim.':
+      'Enter a specific address before auto-pinning.',
+  'Đã ghim đúng vị trí theo địa chỉ. Mở bản đồ nếu bạn muốn chỉnh lại.':
+      'Location pinned from the address. Open the map to adjust it.',
+  'Không tìm thấy số nhà cụ thể. Đã ghim vào giữa khu vực, hãy mở bản đồ kéo ghim cho đúng.':
+      'The exact house number was not found. The pin sits in the middle of the area, so open the map and drag it.',
+  'Không tìm thấy số nhà cụ thể. Đã ghim vào khu vực':
+      'The exact house number was not found. Pinned to the area',
+  'Hãy mở bản đồ kéo ghim cho đúng.': 'Open the map and drag the pin to the right spot.',
+  'Không ghim được vị trí. Bạn hãy chọn trên bản đồ.':
+      'Could not pin the location. Please pick it on the map.',
 };

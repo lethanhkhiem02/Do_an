@@ -23,6 +23,9 @@ namespace Do_an_co_so.Data
         // --- CACHE BẢN DỊCH MÁY CHO MÔ TẢ / ĐỊA CHỈ PHÒNG ---
         public DbSet<DichNoiDung> DichNoiDungs { get; set; }
 
+        // --- CACHE ĐỊA CHỈ -> TỌA ĐỘ (NOMINATIM) CHO NÚT TỰ GHIM KHI ĐĂNG PHÒNG ---
+        public DbSet<DiaChiToaDo> DiaChiToaDos { get; set; }
+
         // --- TIỆN ÍCH XUNG QUANH PHÒNG (KẾT QUẢ QUÉT OPENSTREETMAP LÚC ĐĂNG BÀI) ---
         public DbSet<TienIchXungQuanh> TienIchXungQuanh { get; set; }
 
@@ -90,6 +93,11 @@ namespace Do_an_co_so.Data
             // Một đoạn văn bản chỉ lưu một bản dịch cho mỗi ngôn ngữ.
             modelBuilder.Entity<DichNoiDung>()
                 .HasIndex(d => new { d.NgonNgu, d.MaHash })
+                .IsUnique();
+
+            // Một địa chỉ đã chuẩn hóa chỉ tra Nominatim một lần.
+            modelBuilder.Entity<DiaChiToaDo>()
+                .HasIndex(d => d.MaHash)
                 .IsUnique();
 
             // Màn chi tiết luôn tra tiện ích theo phòng, và xóa phòng phải dọn kèm
