@@ -7,10 +7,14 @@ import 'app_config.dart';
 import 'dich.dart';
 
 class ApiException implements Exception {
-  ApiException(this.statusCode, this.message);
+  ApiException(this.statusCode, this.message, [this.code]);
 
   final int statusCode;
   final String message;
+
+  /// Mã lỗi ổn định backend gửi (`MISSING_OWNER_PROFILE`, ...) — dùng để rẽ nhánh
+  /// vì `message` đổi theo ngôn ngữ.
+  final String? code;
 
   bool get unauthorized => statusCode == 401;
   bool get forbidden => statusCode == 403;
@@ -129,17 +133,19 @@ class ApiClient {
       _ => '${x('Có lỗi xảy ra')} (${response.statusCode}).',
     };
 
+    String? maLoi;
     if (bodyText.isNotEmpty) {
       try {
         final json = jsonDecode(bodyText);
         if (json is Map) {
           message = (json['message'] ?? json['detail'] ?? json['title'] ?? message).toString();
+          maLoi = json['code']?.toString();
         }
       } on FormatException {
         // body không phải JSON thì giữ thông điệp mặc định theo mã lỗi
       }
     }
 
-    throw ApiException(response.statusCode, message);
+    throw ApiException(response.statusCode, message, maLoi);
   }
 }

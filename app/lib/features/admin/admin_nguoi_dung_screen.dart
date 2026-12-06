@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
-import '../../core/app_config.dart';
 import '../../core/formatting.dart';
 import '../../core/localization.dart';
 import '../../core/session.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
 
-/// Quản trị tài khoản: tìm kiếm, lọc theo trạng thái CCCD, khóa/mở khóa,
-/// duyệt CCCD và xóa người dùng (đúng các thao tác trang Admin của web).
+/// Quản trị tài khoản: tìm kiếm, lọc theo trạng thái xác thực, khóa/mở khóa và
+/// xóa người dùng. Duyệt ảnh CCCD chỉ còn làm được ở trang Admin của web.
 class AdminNguoiDungScreen extends StatefulWidget {
   const AdminNguoiDungScreen({super.key});
 
@@ -54,64 +53,6 @@ class _AdminNguoiDungScreenState extends State<AdminNguoiDungScreen> {
     } on ApiException catch (e) {
       if (mounted) bao(context: context, message: e.message, loi: true);
     }
-  }
-
-  Future<void> _duyetCCCD(AdminUserRow user) async {
-    final hanhDong = await showModalBottomSheet<String>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text('${sheetContext.t('CCCD của')} ${user.hoTen}',
-                  style: Theme.of(context).textTheme.titleMedium),
-            ),
-            if (user.cccdTruoc != null || user.cccdSau != null)
-              SizedBox(
-                height: 170,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
-                    if (user.cccdTruoc != null)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: AnhPhongTro(duongDan: AppConfig.cccd(user.cccdTruoc), height: 170),
-                      ),
-                    if (user.cccdSau != null)
-                      AnhPhongTro(duongDan: AppConfig.cccd(user.cccdSau), height: 170),
-                  ],
-                ),
-              ),
-            if ((user.soCCCDQuetDuoc ?? '').isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text('${sheetContext.t('Máy quét đọc được:')} ${user.soCCCDQuetDuoc}'),
-              ),
-            ListTile(
-              leading: const Icon(Icons.check_circle, color: Colors.green),
-              title: Text(sheetContext.t('Duyệt hồ sơ (chuyển các tin thành VIP miễn phí)')),
-              onTap: () => Navigator.pop(sheetContext, 'Duyet'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.cancel, color: Colors.red),
-              title: Text(sheetContext.t('Từ chối (xóa ảnh CCCD đã tải)')),
-              onTap: () => Navigator.pop(sheetContext, 'TuChoi'),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-    if (hanhDong == null) return;
-    await _api(
-      () => context.read<Session>().api.post(
-        'api/admin/nguoi-dung/${user.id}/duyet-cccd',
-        body: {'hanhDong': hanhDong},
-      ),
-    );
   }
 
   @override
@@ -195,7 +136,6 @@ class _AdminNguoiDungScreenState extends State<AdminNguoiDungScreen> {
                     onKhoa: () => _api(
                       () => context.read<Session>().api.post('api/admin/nguoi-dung/${snapshot.data![chiSo].id}/khoa'),
                     ),
-                    onDuyet: () => _duyetCCCD(snapshot.data![chiSo]),
                     onXoa: () async {
                       final user = snapshot.data![chiSo];
                       final chac = await xacNhan(
@@ -221,11 +161,10 @@ class _AdminNguoiDungScreenState extends State<AdminNguoiDungScreen> {
 }
 
 class _HangNguoiDung extends StatelessWidget {
-  const _HangNguoiDung({required this.user, required this.onKhoa, required this.onDuyet, required this.onXoa});
+  const _HangNguoiDung({required this.user, required this.onKhoa, required this.onXoa});
 
   final AdminUserRow user;
   final VoidCallback onKhoa;
-  final VoidCallback onDuyet;
   final VoidCallback onXoa;
 
   @override
@@ -272,8 +211,6 @@ class _HangNguoiDung extends StatelessWidget {
               style: TextButton.styleFrom(foregroundColor: user.trangThaiKhoa ? Colors.green : Colors.orange.shade800),
               child: Text(user.trangThaiKhoa ? context.t('Mở khóa') : context.t('Khóa tài khoản')),
             ),
-            if (choDuyet)
-              FilledButton(onPressed: onDuyet, child: Text(context.t('Duyệt CCCD'))),
             TextButton(
               onPressed: onXoa,
               style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),

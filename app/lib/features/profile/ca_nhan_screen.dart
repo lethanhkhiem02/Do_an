@@ -14,7 +14,6 @@ import '../admin/admin_nguoi_dung_screen.dart';
 import '../contracts/hop_dong_screen.dart';
 import '../rooms/phong_da_thue_screen.dart';
 import '../roommate/tim_ban_o_ghep_screen.dart';
-import 'cccd_screen.dart';
 import 'doi_mat_khau_screen.dart';
 import 'sua_ho_so_screen.dart';
 import 'vi_screen.dart';
@@ -176,18 +175,6 @@ class CaNhanScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute(builder: (_) => const TimBanOGhepScreen()),
                   ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.badge_outlined),
-                  title: Text(context.t('CCCD / xác thực danh tính')),
-                  subtitle: Text(
-                    user.cccdTruoc == null
-                        ? context.t('Chưa tải CCCD lên')
-                        : '${context.t('Đã tải ảnh, trạng thái:')} $trangThaiXacThuc',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CccdScreen())),
                 ),
                 const Divider(height: 1),
                 ListTile(

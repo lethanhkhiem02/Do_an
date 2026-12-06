@@ -117,14 +117,6 @@ class Session extends ChangeNotifier {
     await saveUser(UserProfile.fromJson(json));
   }
 
-  Future<void> taiCCCD({UploadFile? truoc, UploadFile? sau}) async {
-    final json = await api.upload('api/auth/cccd', files: [
-      if (truoc != null) truoc,
-      if (sau != null) sau,
-    ]);
-    await saveUser(UserProfile.fromJson(json));
-  }
-
   /// Backend trả token mới sau khi đổi mật khẩu vì claim trong token cũ đã lệch.
   Future<void> doiMatKhau(String matKhauCu, String matKhauMoi) async {
     _apply(await _sendAuth('api/auth/change-password', {

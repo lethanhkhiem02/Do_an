@@ -32,12 +32,9 @@ class AppConfig {
     return '$baseUrl/$clean';
   }
 
-  /// Avatar và CCCD trong CSDL chỉ lưu tên file (giống web), không kèm đường dẫn.
+  /// Avatar trong CSDL chỉ lưu tên file (giống web), không kèm đường dẫn.
   static String avatar(String? tenFile) =>
       (tenFile == null || tenFile.isEmpty) ? '' : '$baseUrl/images/avatars/$tenFile';
-
-  static String cccd(String? tenFile) =>
-      (tenFile == null || tenFile.isEmpty) ? '' : '$baseUrl/images/cccd/$tenFile';
 
   /// hub SignalR của web: wss/ws theo cổng API
   static Uri hubUrl(String accessToken) {
