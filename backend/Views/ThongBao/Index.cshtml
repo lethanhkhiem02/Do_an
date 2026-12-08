@@ -1,0 +1,116 @@
+@model List<Do_an_co_so.Api.Dtos.ThongBaoDto>
+@using Do_an_co_so.Controllers
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["NotificationInbox"].Value;
+    var soChuaDoc = ViewData["SoChuaDoc"] as int? ?? Model.Count(t => !t.DaDoc);
+
+    string TenTrangThaiLich(string? trangThai) => trangThai switch
+    {
+        LichXemPhongController.ChoXacNhan => Localizer["StatusPending"].Value,
+        LichXemPhongController.DaXacNhan => Localizer["StatusConfirmed"].Value,
+        LichXemPhongController.DaTuChoi => Localizer["StatusDeclined"].Value,
+        _ => ""
+    };
+
+    string MauTrangThai(string? trangThai) => trangThai switch
+    {
+        LichXemPhongController.ChoXacNhan => "bg-warning text-dark",
+        LichXemPhongController.DaXacNhan => "bg-success",
+        LichXemPhongController.DaTuChoi => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="fw-bold m-0">
+            <i class="bi bi-bell-fill text-primary"></i> @Localizer["NotificationInbox"]
+            @if (soChuaDoc > 0)
+            {
+                <span class="badge bg-danger">@soChuaDoc</span>
+            }
+        </h2>
+        @if (soChuaDoc > 0)
+        {
+            <form asp-action="DocTatCa" method="post" class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-primary fw-bold shadow-sm">
+                    <i class="bi bi-check2-all"></i> @Localizer["MarkAllRead"]
+                </button>
+            </form>
+        }
+    </div>
+    <hr />
+
+    @if (TempData["Loi"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Loi"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-light border text-center text-muted py-5">
+            <i class="bi bi-inbox fs-2 d-block mb-2"></i> @Localizer["NoNotifications"]
+        </div>
+    }
+    else
+    {
+        <div class="list-group shadow-sm">
+            @foreach (var t in Model)
+            {
+                <div class="list-group-item @(t.DaDoc ? "" : "list-group-item-warning") d-flex justify-content-between align-items-start gap-3 py-3">
+                    <div class="flex-grow-1">
+                        <div class="fw-bold @(t.DaDoc ? "text-muted" : "text-dark")">
+                            @if (!t.DaDoc)
+                            {
+                                <span class="badge bg-danger me-1">@Localizer["Unread"]</span>
+                            }
+                            @t.TieuDe
+                        </div>
+                        <div class="small text-muted mt-1">@t.NgayTao.ToString("HH:mm dd/MM/yyyy")</div>
+                        @if (!string.IsNullOrWhiteSpace(t.NoiDung))
+                        {
+                            <div class="mt-1">@t.NoiDung</div>
+                        }
+                        @if (t.NgayHen.HasValue)
+                        {
+                            <div class="small mt-1">
+                                <i class="bi bi-calendar-event"></i> @t.NgayHen?.ToString("HH:mm dd/MM/yyyy")
+                                <span class="badge @MauTrangThai(t.TrangThaiLich) ms-2">@TenTrangThaiLich(t.TrangThaiLich)</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="text-end" style="min-width: 190px;">
+                        @if (t.MaLichXemPhong.HasValue)
+                        {
+                            <a asp-controller="LichXemPhong" asp-action="Index" class="btn btn-sm btn-primary fw-bold mb-1 w-100">
+                                <i class="bi bi-calendar-check"></i> @Localizer["NavAppointments"]
+                            </a>
+                        }
+                        @if (t.PhongTroId.HasValue)
+                        {
+                            <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@t.PhongTroId"
+                               class="btn btn-sm btn-outline-secondary w-100 mb-1">@Localizer["ViewRoom"]</a>
+                        }
+                        @if (!t.DaDoc)
+                        {
+                            <form asp-action="DaDoc" asp-route-id="@t.Id" method="post" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-success w-100">
+                                    <i class="bi bi-envelope-open"></i> @Localizer["MarkAsRead"]
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

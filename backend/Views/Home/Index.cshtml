@@ -5,6 +5,7 @@
 
 @{
     ViewData["Title"] = Localizer["Home"];
+    var dich = (Func<string?, string>)ViewBag.Dich;
 }
 
 <style>
@@ -79,7 +80,7 @@
 
                         @if (!string.IsNullOrEmpty(firstImage))
                         {
-                            <img src="~/images/@firstImage" class="card-img-top" alt="Hình phòng trọ" style="height: 250px; object-fit: cover; border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                            <img src="~/images/@firstImage" class="card-img-top" alt="@Localizer["RoomPhotoAlt"]" style="height: 250px; object-fit: cover; border-top-left-radius: 12px; border-top-right-radius: 12px;">
                         }
                         else
                         {
@@ -114,9 +115,9 @@
                                     <span class="text-muted" style="font-size: 0.85rem;">@Localizer["NoReview"]</span>
                                 }
                             </div>
-                            <p class="card-text text-truncate" style="max-width: 100%;">@item.MoTa</p>
+                            <p class="card-text text-truncate" style="max-width: 100%;">@dich(item.MoTa)</p>
 
-                            <p class="card-text"><small class="text-muted">📍 @item.DiaChi</small></p>
+                            <p class="card-text"><small class="text-muted">📍 @dich(item.DiaChi)</small></p>
                         </div>
                         <div class="card-footer bg-transparent border-top-0 pb-3">
                             <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary w-100 fw-bold rounded-pill">@Localizer["ViewDetails"]</a>

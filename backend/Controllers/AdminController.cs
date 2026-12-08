@@ -1,9 +1,11 @@
 ﻿using Do_an_co_so.Data;
 using Do_an_co_so.Models;
+using Do_an_co_so.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -14,11 +16,18 @@ namespace Do_an_co_so.Controllers
     {
         private readonly UserManager<AppUser> _userManager;
         private readonly ApplicationDbContext _context;
+        private readonly Services.NoiDungDichService _dich;
+        private readonly GiaiNganPhatCocService _phatCoc;
+        private readonly IStringLocalizer<SharedResource> _localizer;
 
-        public AdminController(UserManager<AppUser> userManager, ApplicationDbContext context)
+        public AdminController(UserManager<AppUser> userManager, ApplicationDbContext context,
+            Services.NoiDungDichService dich, GiaiNganPhatCocService phatCoc, IStringLocalizer<SharedResource> localizer)
         {
             _userManager = userManager;
             _context = context;
+            _dich = dich;
+            _phatCoc = phatCoc;
+            _localizer = localizer;
         }
 
         public async Task<IActionResult> Index()
@@ -92,6 +101,8 @@ namespace Do_an_co_so.Controllers
 
         public async Task<IActionResult> QuanLyBaoCao()
         {
+            await _phatCoc.QuetDenHanAsync();
+
             var danhSachBaoCao = await _context.BaoCaos
                 .Include(b => b.NguoiBaoCao)
                 .Include(b => b.NguoiBiBaoCao)
@@ -99,6 +110,21 @@ namespace Do_an_co_so.Controllers
                     .ThenInclude(p => p.ChuTro)
                 .OrderByDescending(b => b.NgayBaoCao)
                 .ToListAsync();
+
+            // Nối phiếu phạt hủy cọc mới nhất vào từng báo cáo theo (phòng, người báo cáo)
+            // để biết đơn nào còn hoàn cọc được.
+            var phatCoc = await _context.HoaDons
+                .AsNoTracking()
+                .Where(h => h.LoaiHoaDon == "PhatCoc")
+                .ToListAsync();
+
+            ViewBag.PhatCoc = phatCoc
+                .GroupBy(h => $"{h.PhongTroId}|{h.NguoiThueId}")
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(h => h.NgayGiaoDich).First());
+
+            var dich = await _dich.TaoHamDichAsync(danhSachBaoCao
+                .SelectMany(b => new string?[] { b.LyDo, b.ChiTiet, b.PhongTro?.DiaChi }));
+            ViewBag.Dich = dich;
 
             return View(danhSachBaoCao);
         }
@@ -111,7 +137,52 @@ namespace Do_an_co_so.Controllers
             {
                 report.DaXuLy = true;
                 await _context.SaveChangesAsync();
+                TempData["ThanhCong"] = _localizer["Api_ReportResolved"].Value;
             }
+            return RedirectToAction("QuanLyBaoCao");
+        }
+
+        // Tố cáo "phòng không giống tin đăng" là đúng: trả phần tiền phạt hủy cọc về ví người báo cáo.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> HoanCocNguoiBaoCao(int id)
+        {
+            var report = await _context.BaoCaos.FirstOrDefaultAsync(b => b.Id == id);
+            if (report == null)
+            {
+                TempData["Loi"] = _localizer["Api_ReportNotFound"].Value;
+                return RedirectToAction("QuanLyBaoCao");
+            }
+            if (report.PhongTroId == null)
+            {
+                TempData["Loi"] = _localizer["Api_ReportHasNoRoom"].Value;
+                return RedirectToAction("QuanLyBaoCao");
+            }
+
+            var phatCoc = await _context.HoaDons
+                .Where(h => h.LoaiHoaDon == "PhatCoc"
+                    && h.PhongTroId == report.PhongTroId
+                    && h.NguoiThueId == report.NguoiBaoCaoId)
+                .OrderByDescending(h => h.NgayGiaoDich)
+                .FirstOrDefaultAsync();
+
+            if (phatCoc == null)
+            {
+                TempData["Loi"] = _localizer["Api_NoDepositPenalty"].Value;
+                return RedirectToAction("QuanLyBaoCao");
+            }
+
+            var (thanhCong, trangThai) = await _phatCoc.HoanVeNguoiBaoCaoAsync(phatCoc.Id, report.NguoiBaoCaoId);
+            if (!thanhCong)
+            {
+                TempData["Loi"] = _localizer["Api_PenaltyAlreadySettled", trangThai ?? ""].Value;
+                return RedirectToAction("QuanLyBaoCao");
+            }
+
+            report.DaXuLy = true;
+            await _context.SaveChangesAsync();
+            TempData["ThanhCong"] = _localizer["Api_PenaltyRefunded", phatCoc.TienChuTroNhan.ToString("N0")].Value;
+
             return RedirectToAction("QuanLyBaoCao");
         }
 

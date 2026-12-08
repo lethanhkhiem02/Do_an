@@ -12,11 +12,13 @@ namespace Do_an_co_so.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<AppUser> _userManager;
+        private readonly Services.NoiDungDichService _dich;
 
-        public UserController(ApplicationDbContext context, UserManager<AppUser> userManager)
+        public UserController(ApplicationDbContext context, UserManager<AppUser> userManager, Services.NoiDungDichService dich)
         {
             _context = context;
             _userManager = userManager;
+            _dich = dich;
         }
 
         // Trang cá nhân của người dùng (Chủ trọ)
@@ -35,6 +37,11 @@ namespace Do_an_co_so.Controllers
 
             // Truyền thông tin Chủ trọ qua ViewBag để giao diện sử dụng
             ViewBag.ChuTro = user;
+
+            // Địa chỉ + mô tả là chữ tiếng Việt do chủ trọ gõ, bản EN phải qua máy dịch.
+            ViewBag.Dich = await _dich.TaoHamDichAsync(danhSachPhong
+                .SelectMany(p => new string?[] { p.DiaChi, p.MoTa })
+                .Append(user.DiaChi));
 
             // Truyền danh sách phòng vào Model
             return View(danhSachPhong);

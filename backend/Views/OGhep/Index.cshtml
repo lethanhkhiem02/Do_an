@@ -1,0 +1,154 @@
+@model Do_an_co_so.Models.OGhepWebViewModel
+@using Do_an_co_so.Models
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["RoommateTitle"];
+
+    string TheoBang(string? giaTri, (string goc, string? key)[] bang)
+    {
+        var hop = bang.FirstOrDefault(c => string.Equals(c.goc, (giaTri ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+        return hop.key == null ? (giaTri ?? "") : Localizer[hop.key].Value;
+    }
+
+    string TenGioGiac(string? g) => TheoBang(g, new (string, string?)[]
+    {
+        ("Ngủ sớm", "RoutineEarly"), ("Cú đêm", "RoutineNightOwl"), ("Linh hoạt", "RoutineFlexible"),
+    });
+
+    string TenGioiTinh(string? g) => TheoBang(g, new (string, string?)[]
+    {
+        ("Nam", "GenderMale"), ("Nữ", "GenderFemale"), ("Không yêu cầu", "GenderNoPreference"),
+    });
+
+    string TenThoiGian(string? t) => TheoBang(t, new (string, string?)[]
+    {
+        ("Ngay lập tức", "MoveInNow"), ("Trong tuần", "MoveInWeek"), ("Trong tháng", "MoveInMonth"), ("Linh hoạt", "RoutineFlexible"),
+    });
+
+    string Ico(bool dat) => dat ? "bi-check-circle-fill text-success" : "bi-dash-circle text-muted";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-people-fill text-primary"></i> @Localizer["RoommateTitle"]</h2>
+            <div class="text-muted small">@Localizer["RoommateIntro"]</div>
+        </div>
+        <a asp-action="HoSo" class="btn btn-outline-primary fw-bold">
+            <i class="bi bi-person-gear"></i> @Localizer["RoommateEditProfile"]
+        </a>
+    </div>
+
+    @if (Model.CuaMinh == null)
+    {
+        <div class="alert alert-info">@Localizer["RoommateNoProfileYet"]</div>
+    }
+
+    <form method="get" class="row g-2 align-items-end mb-4">
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">@Localizer["RoommateFilterNeed"]</label>
+            <select name="loaiNhuCau" class="form-select">
+                <option value="">@Localizer["All"]</option>
+                <option value="da_co_phong" selected="@(Model.LoaiNhuCau == "da_co_phong")">@Localizer["RoommateHasRoom"]</option>
+                <option value="chua_co_phong" selected="@(Model.LoaiNhuCau == "chua_co_phong")">@Localizer["RoommateNoRoom"]</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-bold">@Localizer["RoommateArea"]</label>
+            <input type="text" name="khuVuc" value="@Model.KhuVuc" class="form-control" placeholder="@Localizer["RoommateAreaPlaceholder"]">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">@Localizer["RoommateMaxBudget"]</label>
+            <input type="number" name="giaToiDa" min="0" step="100000" value="@Model.GiaToiDa" class="form-control" placeholder="2000000">
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary fw-bold">@Localizer["FilterBtn"]</button>
+        </div>
+    </form>
+
+    @if (!Model.GoiY.Any())
+    {
+        <div class="alert alert-secondary text-center py-5">@Localizer["RoommateEmpty"]</div>
+    }
+
+    <div class="row g-3">
+        @foreach (var h in Model.GoiY)
+        {
+            <div class="col-lg-6">
+                <div class="card h-100 shadow-sm border-0">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="fw-bold fs-5">@(string.IsNullOrWhiteSpace(h.HoTen) ? Localizer["AnonymousUser"].Value : h.HoTen)</div>
+                                <div class="small text-muted">@h.NgayCapNhat.ToString("dd/MM/yyyy")</div>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge fs-6 @(h.PhanTramPhuHop >= 70 ? "bg-success" : h.PhanTramPhuHop >= 50 ? "bg-warning text-dark" : "bg-secondary")">
+                                    @h.PhanTramPhuHop%
+                                </span>
+                                <div class="small text-muted">@Localizer["MatchScore"]</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <span class="badge @(h.DaCoPhong ? "bg-success-subtle text-success border border-success-subtle" : "bg-info-subtle text-info border border-info-subtle")">
+                                <i class="bi @(h.DaCoPhong ? "bi-key-fill" : "bi-search") me-1"></i>
+                                @(h.DaCoPhong ? Localizer["RoommateHasRoom"].Value : Localizer["RoommateNoRoom"].Value)
+                            </span>
+                            @if (h.UuTienBoTro == 1)
+                            {
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@Localizer["RoommateComplement"]</span>
+                            }
+                        </div>
+
+                        <div class="row small g-1 mb-2">
+                            <div class="col-6"><i class="bi bi-geo-alt me-1"></i>@(string.IsNullOrWhiteSpace(h.KhuVucMongMuon) ? "-" : h.KhuVucMongMuon)</div>
+                            <div class="col-6"><i class="bi bi-moon-stars me-1"></i>@TenGioGiac(h.GioGiacSinhHoat)</div>
+                            <div class="col-6"><i class="bi bi-gender-ambiguous me-1"></i>@TenGioiTinh(h.GioiTinhUuTien)</div>
+                            <div class="col-6"><i class="bi bi-cash-coin me-1"></i>@((h.GiaChiaMoiNguoi ?? h.NganSachToiDa).ToString("N0")) @Localizer["CurrencyUnit"]</div>
+                            @if (!string.IsNullOrWhiteSpace(h.ThoiGianDonVao))
+                            {
+                                <div class="col-6"><i class="bi bi-calendar-event me-1"></i>@TenThoiGian(h.ThoiGianDonVao)</div>
+                            }
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-3 small mb-2">
+                            <span><i class="@Ico(h.KhongHutThuoc)"></i> @Localizer["RoommateNoSmoking"]</span>
+                            <span><i class="@Ico(h.UaSachSe)"></i> @Localizer["RoommateClean"]</span>
+                            <span><i class="@Ico(h.CoNauAn)"></i> @Localizer["RoommateCook"]</span>
+                            <span><i class="@Ico(h.CoNuoiPet)"></i> @Localizer["RoommatePets"]</span>
+                        </div>
+
+                        @if (h.PhongTro != null)
+                        {
+                            <div class="border rounded p-2 small mb-2">
+                                <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@h.PhongTro.Id" class="fw-bold text-decoration-none">
+                                    @(string.IsNullOrWhiteSpace(h.PhongTro.MoTa) ? $"#{h.PhongTro.Id}" : h.PhongTro.MoTa)
+                                </a>
+                                <div class="text-muted">@h.PhongTro.DiaChi - @h.PhongTro.Gia.ToString("N0") @Localizer["CurrencyUnit"]</div>
+                            </div>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(h.DiaChiPhongHienTai))
+                        {
+                            <div class="small text-muted mb-2"><i class="bi bi-house-door me-1"></i>@h.DiaChiPhongHienTai</div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(h.MoTaThem))
+                        {
+                            <p class="small mb-2">@h.MoTaThem</p>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(h.PhoneNumber))
+                        {
+                            <a href="tel:@h.PhoneNumber" class="btn btn-sm btn-outline-success fw-bold">
+                                <i class="bi bi-telephone"></i> @h.PhoneNumber
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

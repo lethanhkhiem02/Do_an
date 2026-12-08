@@ -1,0 +1,97 @@
+@model Do_an_co_so.Models.ViWebViewModel
+@using Do_an_co_so.Models
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["WalletTitle"];
+
+    string TenLoai(string loai) => loai switch
+    {
+        "ThuePhong" => Localizer["InvoiceRental"].Value,
+        "DatCoc" => Localizer["InvoiceDeposit"].Value,
+        "PhatCoc" => Localizer["InvoicePenalty"].Value,
+        _ => loai
+    };
+
+    string TenTrangThai(string tt) => tt switch
+    {
+        "HoanThanh" => Localizer["TxnStatusCompleted"].Value,
+        "TamGiu" => Localizer["TxnStatusHeld"].Value,
+        "GiaiNgan" => Localizer["TxnStatusReleased"].Value,
+        "HoanTien" => Localizer["TxnStatusRefunded"].Value,
+        "ChoGiaiNgan" => Localizer["TxnStatusPendingRelease"].Value,
+        "PhatChoChuTro" => Localizer["TxnStatusToLandlord"].Value,
+        "HoanChoNguoiBaoCao" => Localizer["TxnStatusToReporter"].Value,
+        _ => tt
+    };
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <h2 class="fw-bold mb-0"><i class="bi bi-wallet2 text-success"></i> @Localizer["WalletTitle"]</h2>
+        @if (Model.LaChuTro)
+        {
+            <a asp-controller="PhongTro" asp-action="NapTien" class="btn btn-success fw-bold">
+                <i class="bi bi-plus-circle"></i> @Localizer["WalletTopUp"]
+            </a>
+        }
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm bg-success text-white">
+                <div class="card-body">
+                    <div class="small text-white-50">@Localizer["WalletBalance"]</div>
+                    <div class="fs-3 fw-bold">@Model.SoDu.ToString("N0") @Localizer["CurrencyUnit"]</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="fw-bold mb-2">@Localizer["TransactionHistory"]</h4>
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-dark text-center">
+                <tr>
+                    <th>@Localizer["TxnDate"]</th>
+                    <th>@Localizer["TxnRoom"]</th>
+                    <th>@Localizer["TxnType"]</th>
+                    <th class="text-end">@Localizer["TxnAmount"]</th>
+                    <th class="text-end">@Localizer["TxnCommission"]</th>
+                    <th>@Localizer["Status"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.GiaoDich.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">@Localizer["NoTransactions"]</td></tr>
+                }
+                @foreach (var g in Model.GiaoDich)
+                {
+                    var h = g.HoaDon;
+                    var soTien = g.LaThu ? h.TienChuTroNhan : h.TongTien;
+                    <tr class="@(g.LaThu ? "table-success" : "")">
+                        <td class="text-nowrap">@h.NgayGiaoDich.ToString("HH:mm dd/MM/yyyy")</td>
+                        <td>
+                            <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@h.PhongTroId" class="fw-bold text-decoration-none">
+                                @(string.IsNullOrWhiteSpace(h.TenPhong) ? $"#{h.PhongTroId}" : h.TenPhong)
+                            </a>
+                            <div class="small text-muted">@h.DiaChiPhong</div>
+                        </td>
+                        <td class="text-center">@TenLoai(h.LoaiHoaDon)</td>
+                        <td class="text-end fw-bold @(g.LaThu ? "text-success" : "text-danger")">
+                            @(g.LaThu ? "+" : "-")@soTien.ToString("N0") @Localizer["CurrencyUnit"]
+                        </td>
+                        <td class="text-end text-muted">@h.TienHoaHong.ToString("N0") @Localizer["CurrencyUnit"]</td>
+                        <td class="text-center">
+                            <span class="badge @(h.TrangThai == "HoanThanh" || h.TrangThai == "GiaiNgan" ? "bg-success" : h.TrangThai == "HoanTien" || h.TrangThai == "HoanChoNguoiBaoCao" ? "bg-secondary" : "bg-warning text-dark")">
+                                @TenTrangThai(h.TrangThai)
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

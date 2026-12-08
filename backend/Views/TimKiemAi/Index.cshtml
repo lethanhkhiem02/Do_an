@@ -1,0 +1,94 @@
+@model Do_an_co_so.Models.AiTimKiemViewModel
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["AiSearchTitle"];
+}
+
+<div class="container mt-4 mb-5">
+    <h2 class="fw-bold mb-1"><i class="bi bi-stars text-primary"></i> @Localizer["AiSearchTitle"]</h2>
+    <p class="text-muted">@Localizer["AiSearchHint"]</p>
+
+    <form method="get" class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <div class="input-group input-group-lg">
+                <input type="text" name="moTa" value="@Model.MoTa" class="form-control"
+                       placeholder="@Localizer["AiSearchPlaceholder"]" maxlength="300" autofocus>
+                <button type="submit" class="btn btn-primary fw-bold px-4">@Localizer["AiSearchBtn"]</button>
+            </div>
+            <div class="small text-muted mt-2">@Localizer["AiSearchExamples"]</div>
+        </div>
+    </form>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Loi))
+    {
+        <div class="alert alert-danger">@Model.Loi</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.MoTa) && string.IsNullOrWhiteSpace(Model.Loi))
+    {
+        @if (!string.IsNullOrWhiteSpace(Model.ThongBao))
+        {
+            <div class="alert alert-info">@Model.ThongBao</div>
+        }
+
+        @if (Model.CacTieuChi.Any())
+        {
+            <div class="mb-3">
+                <span class="fw-bold me-2">@Localizer["AiSearchCriteria"]</span>
+                @foreach (var tieuChi in Model.CacTieuChi)
+                {
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle me-1">@tieuChi</span>
+                }
+            </div>
+        }
+
+        @if (!Model.KetQua.Any())
+        {
+            <div class="alert alert-secondary text-center py-5">@Localizer["AiSearchNoResult"]</div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var p in Model.KetQua)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100 shadow-sm border-0">
+                            <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@p.PhongTroId">
+                                @if (!string.IsNullOrWhiteSpace(p.Anh))
+                                {
+                                    <img src="/@p.Anh" class="card-img-top" style="height: 170px; object-fit: cover;" alt="@p.TenPhong"
+                                         onerror="this.style.display='none'">
+                                }
+                                else
+                                {
+                                    <div class="d-flex align-items-center justify-content-center bg-light text-muted" style="height: 170px">
+                                        <i class="bi bi-image fs-1"></i>
+                                    </div>
+                                }
+                            </a>
+                            <div class="card-body">
+                                <h6 class="fw-bold text-truncate">@p.TenPhong</h6>
+                                <div class="small text-muted mb-1"><i class="bi bi-geo-alt me-1"></i>@p.DiaChi</div>
+                                <div class="text-danger fw-bold">@p.Gia.ToString("N0") đ @Localizer["VNDPerMonth"]</div>
+                                <div class="small text-muted mt-1">
+                                    @if (p.SoDanhGia > 0)
+                                    {
+                                        <span><i class="bi bi-star-fill text-warning"></i> @p.TrungBinhSao.ToString("0.0") (@p.SoDanhGia)</span>
+                                    }
+                                    @if (p.KhoangCach > 0)
+                                    {
+                                        <span class="ms-2"><i class="bi bi-signpost-split me-1"></i>@((p.KhoangCach / 1000).ToString("0.0")) km</span>
+                                    }
+                                </div>
+                                <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@p.PhongTroId"
+                                   class="btn btn-sm btn-outline-primary w-100 mt-2 fw-bold">@Localizer["ViewRoom"]</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>

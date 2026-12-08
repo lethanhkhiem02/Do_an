@@ -4,6 +4,7 @@ using Do_an_co_so.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -20,17 +21,21 @@ namespace Do_an_co_so.Controllers
         private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly UserManager<AppUser> _userManager;
         private readonly ImageModerationService _imageModeration;
+        private readonly IStringLocalizer<SharedResource> _localizer;
+        private readonly NoiDungDichService _dich;
 
         private const string VNP_TMNCODE = Services.VnPayOptions.TmnCode;
         private const string VNP_HASHSECRET = Services.VnPayOptions.HashSecret;
         private const string VNP_URL = Services.VnPayOptions.Url;
 
-        public PhongTroController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, UserManager<AppUser> userManager, ImageModerationService imageModeration)
+        public PhongTroController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, UserManager<AppUser> userManager, ImageModerationService imageModeration, IStringLocalizer<SharedResource> localizer, NoiDungDichService dich)
         {
             _context = context;
             _webHostEnvironment = webHostEnvironment;
             _userManager = userManager;
             _imageModeration = imageModeration;
+            _localizer = localizer;
+            _dich = dich;
         }
 
         [Authorize(Roles = "ChuTro")]
@@ -46,7 +51,7 @@ namespace Do_an_co_so.Controllers
                 var user = await _userManager.GetUserAsync(User);
                 if (user != null && user.TrangThaiKhoa)
                 {
-                    return Content("❌ TÀI KHOẢN CỦA BẠN ĐÃ BỊ KHÓA VÀ KHÔNG THỂ ĐĂNG PHÒNG MỚI.");
+                    return Content(_localizer["Api_LockedPostRoom"].Value);
                 }
 
                 phongTro.ChuTroId = user.Id;
@@ -114,7 +119,7 @@ namespace Do_an_co_so.Controllers
                 var currentUser = await _userManager.GetUserAsync(User);
                 if (currentUser != null && currentUser.TrangThaiKhoa)
                 {
-                    return Content("❌ TÀI KHOẢN CỦA BẠN ĐÃ BỊ KHÓA NÊN KHÔNG THỂ XEM CHI TIẾT PHÒNG. Vui lòng liên hệ Admin.");
+                    return Content(_localizer["Api_LockedViewRoom"].Value);
                 }
 
                 // 🔥 LOGIC KIỂM TRA: User phải có hóa đơn THUÊ PHÒNG và đã HOÀN THÀNH
@@ -140,8 +145,16 @@ namespace Do_an_co_so.Controllers
                 await _context.SaveChangesAsync();
             }
 
-            ViewBag.DanhGias = await _context.DanhGias.Include(d => d.User)
+            var danhSachDanhGia = await _context.DanhGias.Include(d => d.User)
                 .Where(d => d.PhongTroId == id).OrderByDescending(d => d.NgayTao).ToListAsync();
+            ViewBag.DanhGias = danhSachDanhGia;
+
+            // Địa chỉ, mô tả và nhận xét do người dùng viết tiếng Việt nên chế độ EN phải
+            // mang hết vào một lô dịch; tên riêng (tên chủ trọ) giữ nguyên mọi ngôn ngữ.
+            ViewBag.Dich = await _dich.TaoHamDichAsync(danhSachDanhGia
+                .Select(d => d.NoiDung)
+                .Append(phongTro.DiaChi)
+                .Append(phongTro.MoTa));
 
             ViewBag.CanReview = canReview; // 🔥 ĐẨY CỜ NÀY RA VIEW ĐỂ ẨN/HIỆN FORM
 
@@ -163,7 +176,7 @@ namespace Do_an_co_so.Controllers
 
             if (!hasRented)
             {
-                TempData["Error"] = "❌ Lỗi: Bạn chỉ có thể đánh giá sau khi đã thuê và thanh toán phòng này!";
+                TempData["Error"] = _localizer["Api_ReviewAfterPaidOnly"].Value;
                 return RedirectToAction("Details", new { id = phongTroId });
             }
 
@@ -177,7 +190,7 @@ namespace Do_an_co_so.Controllers
             });
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "🎉 Cảm ơn bạn đã để lại đánh giá chân thực!";
+            TempData["Success"] = _localizer["Api_ThanksReview"].Value;
             return RedirectToAction("Details", new { id = phongTroId });
         }
 
@@ -187,7 +200,7 @@ namespace Do_an_co_so.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null || user.TrangThaiKhoa)
             {
-                TempData["Error"] = "❌ Bạn không có quyền thực hiện thao tác này.";
+                TempData["Error"] = _localizer["Api_NoPermission"].Value;
                 return RedirectToAction("Details", new { id = phongTroId });
             }
 
@@ -203,7 +216,7 @@ namespace Do_an_co_so.Controllers
 
             _context.BaoCaos.Add(report);
             await _context.SaveChangesAsync();
-            TempData["Success"] = "🚩 Cảm ơn bạn! Báo cáo lừa đảo đã được gửi tới Admin. Chúng tôi sẽ kiểm tra và xử lý ngay lập tức.";
+            TempData["Success"] = _localizer["Api_ReportRoomSent"].Value;
 
             return RedirectToAction("Details", new { id = phongTroId });
         }
@@ -217,13 +230,13 @@ namespace Do_an_co_so.Controllers
         public async Task<IActionResult> ThanhToanThuePhong(int id)
         {
             var user = await _userManager.GetUserAsync(User);
-            if (user != null && user.TrangThaiKhoa) return Content("Tài khoản đang bị khóa.");
+            if (user != null && user.TrangThaiKhoa) return Content(_localizer["Api_AccountLocked"].Value);
 
             var phong = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id);
 
             if (phong == null || phong.DaChoThue || (!string.IsNullOrEmpty(phong.NguoiDatCocId) && phong.NguoiDatCocId != user.Id))
             {
-                TempData["Error"] = "❌ Phòng này đã được cho thuê hoặc đang được người khác giữ chỗ.";
+                TempData["Error"] = _localizer["Api_RentTakenOrHeld"].Value;
                 return RedirectToAction("Details", new { id = id });
             }
 
@@ -298,10 +311,10 @@ namespace Do_an_co_so.Controllers
                     });
 
                     await _context.SaveChangesAsync();
-                    TempData["Success"] = "🎉 Thuê phòng thành công qua VNPay!";
+                    TempData["Success"] = _localizer["Api_RentSuccess"].Value;
                 }
             }
-            else TempData["Error"] = "❌ Giao dịch thất bại hoặc bị hủy.";
+            else TempData["Error"] = _localizer["Api_TransactionFailed", _localizer["Verb_ThanhToan"].Value].Value;
 
             return RedirectToAction("Details", new { id = phongId });
         }
@@ -311,19 +324,19 @@ namespace Do_an_co_so.Controllers
         public async Task<IActionResult> DatCocPhong(int id)
         {
             var user = await _userManager.GetUserAsync(User);
-            if (user != null && user.TrangThaiKhoa) return Content("Tài khoản đang bị khóa.");
+            if (user != null && user.TrangThaiKhoa) return Content(_localizer["Api_AccountLocked"].Value);
 
             var phong = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id);
 
             if (phong == null || phong.DaChoThue || !string.IsNullOrEmpty(phong.NguoiDatCocId))
             {
-                TempData["Error"] = "❌ Phòng này đã được cho thuê hoặc đang được người khác đặt cọc.";
+                TempData["Error"] = _localizer["Api_RentTakenOrDeposited"].Value;
                 return RedirectToAction("Details", new { id = id });
             }
 
             if (phong.Gia <= 500000)
             {
-                TempData["Error"] = "❌ Giá phòng quá thấp để hỗ trợ tính năng đặt cọc riêng.";
+                TempData["Error"] = _localizer["Api_RentTooCheapToDeposit"].Value;
                 return RedirectToAction("Details", new { id = id });
             }
 
@@ -389,10 +402,10 @@ namespace Do_an_co_so.Controllers
                     });
 
                     await _context.SaveChangesAsync();
-                    TempData["Success"] = $"🎉 Đặt cọc 500.000 VNĐ thành công! Tiền đang được Hệ thống tạm giữ để đảm bảo an toàn cho bạn trong {soNgayGiu} ngày.";
+                    TempData["Success"] = _localizer["Api_DepositDone", tongTienCoc.ToString("N0"), soNgayGiu].Value;
                 }
             }
-            else TempData["Error"] = "❌ Đặt cọc thất bại hoặc bị hủy.";
+            else TempData["Error"] = _localizer["Api_TransactionFailed", _localizer["Verb_DatCoc"].Value].Value;
 
             return RedirectToAction("Details", new { id = phongId });
         }
@@ -406,7 +419,7 @@ namespace Do_an_co_so.Controllers
 
             if (phong == null || phong.NguoiDatCocId != user.Id)
             {
-                TempData["Error"] = "❌ Lỗi: Bạn chưa đặt cọc phòng này.";
+                TempData["Error"] = _localizer["Api_NoDepositForRoom"].Value;
                 return RedirectToAction("Details", new { id = id });
             }
 
@@ -483,45 +496,81 @@ namespace Do_an_co_so.Controllers
                     });
 
                     await _context.SaveChangesAsync();
-                    TempData["Success"] = "🎉 Thuê phòng thành công! Tiền cọc và tiền thuê đã được giải ngân cho chủ trọ.";
+                    TempData["Success"] = _localizer["Api_RentPaidSuccess"].Value;
                 }
             }
-            else TempData["Error"] = "❌ Thanh toán thất bại hoặc bị hủy.";
+            else TempData["Error"] = _localizer["Api_TransactionFailed", _localizer["Verb_ThanhToan"].Value].Value;
 
             return RedirectToAction("Details", new { id = phongId });
         }
 
         // =========================================================================================
-        // TÍNH NĂNG HOÀN TIỀN CỌC (ESCROW REFUND)
+        // TÍNH NĂNG HỦY CỌC (HOÀN 1 PHẦN, PHẠT 1 PHẦN, TREO CHỜ PHÂN XỬ)
         // =========================================================================================
         [HttpPost]
         [Authorize(Roles = "SinhVien")]
         public async Task<IActionResult> HuyDatCoc(int id)
         {
             var user = await _userManager.GetUserAsync(User);
+            if (user == null) return RedirectToAction("Index", "Home");
+
+            if (user.TrangThaiKhoa)
+            {
+                TempData["Error"] = _localizer["Api_AccountLocked"].Value;
+                return RedirectToAction("Details", new { id = id });
+            }
+
             var phong = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id);
             var admin = await _userManager.FindByEmailAsync("admin@gmail.com");
 
             if (phong == null || phong.NguoiDatCocId != user.Id)
             {
-                TempData["Error"] = "❌ Lỗi: Bạn không có quyền hủy cọc phòng này.";
+                TempData["Error"] = _localizer["Api_NoCancelDepositRight"].Value;
                 return RedirectToAction("Details", new { id = id });
             }
 
-            decimal tienCoc = phong.TienCoc ?? 500000m;
-            if (admin != null) admin.SoDu -= tienCoc;
-            user.SoDu += tienCoc;
+            // Cọc đã giải ngân (phòng chốt cho thuê / đã ký hợp đồng) thì không còn gì để hủy.
+            if (phong.DaChoThue)
+            {
+                TempData["Error"] = _localizer["Api_DepositAlreadySettled"].Value;
+                return RedirectToAction("Details", new { id = id });
+            }
+
+            decimal tienCoc = phong.TienCoc ?? VnPayOptions.TienDatCocGiuCho;
+            decimal tienHoan = Math.Round(tienCoc * (1 - VnPayOptions.TyLePhatHuyCoc), 0, MidpointRounding.AwayFromZero);
+            decimal tienPhat = tienCoc - tienHoan;
+
+            // Chỉ phần hoàn rời khỏi ví nền tảng; phần phạt vẫn nằm ở admin, treo chờ phân xử.
+            if (admin != null) admin.SoDu -= tienHoan;
+            user.SoDu += tienHoan;
+
+            var hoaDonCoc = await _context.HoaDons.FirstOrDefaultAsync(h => h.PhongTroId == phong.Id && h.NguoiThueId == user.Id && h.TrangThai == "TamGiu");
+            if (hoaDonCoc != null) hoaDonCoc.TrangThai = "HoanTien";
+
+            _context.HoaDons.Add(new HoaDon
+            {
+                PhongTroId = phong.Id,
+                NguoiThueId = user.Id,
+                TongTien = tienPhat,
+                TienHoaHong = 0,
+                TienChuTroNhan = tienPhat,
+                NgayGiaoDich = DateTime.Now,
+                LoaiHoaDon = "PhatCoc",
+                TrangThai = "ChoGiaiNgan"
+            });
+
+            int soNgayCho = VnPayOptions.SoNgayChoXuLyPhatCoc;
+            var hanCho = DateTime.Now.AddDays(soNgayCho);
 
             phong.NguoiDatCocId = null;
             phong.TienCoc = null;
             phong.HanDatCoc = null;
 
-            var hoaDonCoc = await _context.HoaDons.FirstOrDefaultAsync(h => h.PhongTroId == phong.Id && h.NguoiThueId == user.Id && h.TrangThai == "TamGiu");
-            if (hoaDonCoc != null) hoaDonCoc.TrangThai = "HoanTien";
-
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = $"✔️ Hủy cọc thành công! Hệ thống đã hoàn lại {tienCoc.ToString("N0")} VNĐ vào ví của bạn.";
+            TempData["Success"] = _localizer["Api_DepositCancelled",
+                tienHoan.ToString("N0"), tienPhat.ToString("N0"),
+                soNgayCho.ToString(), hanCho.ToString("dd/MM/yyyy")].Value;
             return RedirectToAction("Details", new { id = id });
         }
         // =========================================================================================
@@ -530,9 +579,10 @@ namespace Do_an_co_so.Controllers
         public async Task<IActionResult> QuanLyPhong()
         {
             var user = await _userManager.GetUserAsync(User);
-            if (user != null && user.TrangThaiKhoa) return Content("Tài khoản đang bị khóa.");
+            if (user != null && user.TrangThaiKhoa) return Content(_localizer["Api_AccountLocked"].Value);
 
             var ds = await _context.PhongTro.Where(p => p.ChuTroId == user.Id).OrderByDescending(p => p.IsVip).ToListAsync();
+            ViewBag.Dich = await _dich.TaoHamDichAsync(ds.SelectMany(p => new[] { p.DiaChi, p.MoTa }));
             return View(ds);
         }
 
@@ -541,7 +591,7 @@ namespace Do_an_co_so.Controllers
         public async Task<IActionResult> XacNhanChoThue(int id)
         {
             var user = await _userManager.GetUserAsync(User);
-            if (user != null && user.TrangThaiKhoa) return Content("Tài khoản đang bị khóa.");
+            if (user != null && user.TrangThaiKhoa) return Content(_localizer["Api_AccountLocked"].Value);
 
             var phong = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id && p.ChuTroId == user.Id);
             if (phong == null) return NotFound();
@@ -552,7 +602,7 @@ namespace Do_an_co_so.Controllers
             phong.HanDatCoc = null;
 
             await _context.SaveChangesAsync();
-            TempData["Success"] = "🎉 Xác nhận cho thuê phòng thành công! Tin đăng này đã chính thức đóng.";
+            TempData["Success"] = _localizer["Api_MarkRentedDone"].Value;
             return RedirectToAction("QuanLyPhong");
         }
 
@@ -561,7 +611,7 @@ namespace Do_an_co_so.Controllers
         public async Task<IActionResult> MoLaiPhong(int id)
         {
             var user = await _userManager.GetUserAsync(User);
-            if (user != null && user.TrangThaiKhoa) return Content("Tài khoản đang bị khóa.");
+            if (user != null && user.TrangThaiKhoa) return Content(_localizer["Api_AccountLocked"].Value);
 
             var phong = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id && p.ChuTroId == user.Id);
             if (phong == null) return NotFound();
@@ -569,7 +619,7 @@ namespace Do_an_co_so.Controllers
             phong.DaChoThue = false;
 
             await _context.SaveChangesAsync();
-            TempData["Success"] = "🔄 Đã mở lại phòng! Tin đăng sẽ xuất hiện lại trên hệ thống tìm kiếm cho sinh viên.";
+            TempData["Success"] = _localizer["Api_ReopenedRoom"].Value;
             return RedirectToAction("QuanLyPhong");
         }
 
@@ -586,7 +636,7 @@ namespace Do_an_co_so.Controllers
         }
 
         [AllowAnonymous]
-        public async Task<IActionResult> TimKiem(string truongId, double? radius, decimal? minPrice, decimal? maxPrice, string sortBy)
+        public async Task<IActionResult> TimKiem(string truongId, double? radius, decimal? minPrice, decimal? maxPrice, string sortBy, string? loaiHinh)
         {
             var dsTruong = GetDanhSachTruong();
             ViewBag.DanhSachTruong = dsTruong;
@@ -596,6 +646,7 @@ namespace Do_an_co_so.Controllers
             ViewBag.MinPrice = minPrice;
             ViewBag.MaxPrice = maxPrice;
             ViewBag.SortBy = string.IsNullOrEmpty(sortBy) ? "distance_asc" : sortBy;
+            ViewBag.LoaiHinh = loaiHinh;
 
             var query = _context.PhongTro
                 .Include(p => p.ChuTro)
@@ -604,6 +655,10 @@ namespace Do_an_co_so.Controllers
 
             if (minPrice.HasValue) query = query.Where(p => p.Gia >= minPrice.Value);
             if (maxPrice.HasValue) query = query.Where(p => p.Gia <= maxPrice.Value);
+
+            // Ô "loại hình phòng" để trống nghĩa là không lọc, khác với API mặc định PhongRieng.
+            if (Enum.TryParse<LoaiHinhPhong>(loaiHinh, ignoreCase: true, out var loaiHinhPhong))
+                query = query.Where(p => p.LoaiHinh == loaiHinhPhong);
 
             var listPhong = await query.ToListAsync();
 
@@ -634,6 +689,10 @@ namespace Do_an_co_so.Controllers
                 "price_desc" => ketQua.OrderByDescending(k => k.PhongTro.IsVip).ThenByDescending(k => k.PhongTro.Gia).ToList(),
                 _ => ketQua.OrderByDescending(k => k.PhongTro.IsVip).ThenBy(k => k.KhoangCach).ToList()
             };
+
+            // Địa chỉ phòng được ưu tiên trong lô dịch, tên trường đại học xếp sau.
+            ViewBag.Dich = await _dich.TaoHamDichAsync(ketQua.Select(k => k.PhongTro.DiaChi)
+                .Concat(dsTruong.Select(t => t.TenTruong)));
             return View(ketQua);
         }
 
@@ -699,7 +758,7 @@ namespace Do_an_co_so.Controllers
         public async Task<IActionResult> PhongDaThue()
         {
             var user = await _userManager.GetUserAsync(User);
-            if (user != null && user.TrangThaiKhoa) return Content("Tài khoản đang bị khóa.");
+            if (user != null && user.TrangThaiKhoa) return Content(_localizer["Api_AccountLocked"].Value);
 
             var danhSachThue = await _context.HoaDons
                 .Include(h => h.PhongTro)
@@ -708,6 +767,8 @@ namespace Do_an_co_so.Controllers
                 .OrderByDescending(h => h.NgayGiaoDich)
                 .ToListAsync();
 
+            ViewBag.Dich = await _dich.TaoHamDichAsync(danhSachThue
+                .SelectMany(h => new string?[] { h.PhongTro?.DiaChi, h.PhongTro?.MoTa }));
             return View(danhSachThue);
         }
 
@@ -724,7 +785,7 @@ namespace Do_an_co_so.Controllers
         {
             if (soTien < 10000)
             {
-                TempData["Error"] = "❌ Số tiền nạp tối thiểu là 10.000đ";
+                TempData["Error"] = _localizer["Api_MinTopUp", (10000m).ToString("N0")].Value;
                 return RedirectToAction("NapTien");
             }
 
@@ -778,12 +839,12 @@ namespace Do_an_co_so.Controllers
                 {
                     user.SoDu += soTienNap;
                     await _userManager.UpdateAsync(user);
-                    TempData["Success"] = $"🎉 Nạp thành công {soTienNap.ToString("N0")}đ vào ví!";
+                    TempData["Success"] = _localizer["Api_TopUpDone", soTienNap.ToString("N0")].Value;
                 }
             }
             else
             {
-                TempData["Error"] = "❌ Nạp tiền thất bại hoặc giao dịch bị hủy.";
+                TempData["Error"] = _localizer["Api_TopUpFailed"].Value;
             }
 
             return RedirectToAction("QuanLyPhong", "PhongTro");

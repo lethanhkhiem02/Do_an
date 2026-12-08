@@ -919,7 +919,7 @@
     <value>The report about the offending user was sent to Admin.</value>
   </data>
   <data name="Api_NotEnoughForVip" xml:space="preserve">
-    <value>Your wallet does not have the {0}đ needed to post a VIP listing.</value>
+    <value>Your wallet does not have the {0} VND needed to post a VIP listing.</value>
   </data>
   <data name="Api_RoomDeleted" xml:space="preserve">
     <value>Listing deleted.</value>
@@ -967,7 +967,7 @@
     <value>VNPay's sandbox has locked this project's merchant account (error 71), so this is a simulated page used to test the money flow. No real money is charged.</value>
   </data>
   <data name="Api_DemoAmount" xml:space="preserve">
-    <value>Amount: {0}đ</value>
+    <value>Amount: {0} VND</value>
   </data>
   <data name="Api_DemoRef" xml:space="preserve">
     <value>Transaction: {0}</value>
@@ -979,10 +979,10 @@
     <value>Cancel payment</value>
   </data>
   <data name="Api_DepositDone" xml:space="preserve">
-    <value>Deposit of {0}đ paid. The room is held for you for {1} days.</value>
+    <value>Deposit of {0} VND paid. The room is held for you for {1} days.</value>
   </data>
   <data name="Api_DepositCancelled" xml:space="preserve">
-    <value>Deposit cancelled! {0}đ (50%) was refunded to your wallet. The other {1}đ is held and will be paid to the landlord after {2} days unless a complaint is filed (deadline: {3}).</value>
+    <value>Deposit cancelled! {0} VND (50%) was refunded to your wallet. The other {1} VND is held and will be paid to the landlord after {2} days unless a complaint is filed (deadline: {3}).</value>
   </data>
   <data name="Api_DepositAlreadySettled" xml:space="preserve">
     <value>This room is already rented and the deposit has been released, so it can no longer be cancelled.</value>
@@ -997,10 +997,10 @@
     <value>This penalty has already been settled (status: {0}) and cannot be refunded again.</value>
   </data>
   <data name="Api_PenaltyRefunded" xml:space="preserve">
-    <value>Refunded {0}đ of the deposit penalty to the reporter and marked the report as resolved.</value>
+    <value>Refunded {0} VND of the deposit penalty to the reporter and marked the report as resolved.</value>
   </data>
   <data name="Api_TopUpDone" xml:space="preserve">
-    <value>{0}đ has been added to your wallet.</value>
+    <value>{0} VND has been added to your wallet.</value>
   </data>
   <data name="Api_TopUpFailed" xml:space="preserve">
     <value>Top-up failed or the transaction was cancelled.</value>
@@ -1160,5 +1160,962 @@
   </data>
   <data name="Avatar" xml:space="preserve">
     <value>Profile photo</value>
+  </data>
+  <data name="NavAiWarnings" xml:space="preserve">
+    <value>AI warnings</value>
+  </data>
+  <data name="AiWarningQueue" xml:space="preserve">
+    <value>Abnormal image warning queue</value>
+  </data>
+  <data name="WarningStatus" xml:space="preserve">
+    <value>Handling status</value>
+  </data>
+  <data name="AllStatuses" xml:space="preserve">
+    <value>All statuses</value>
+  </data>
+  <data name="NotHandledYet" xml:space="preserve">
+    <value>Unhandled</value>
+  </data>
+  <data name="Handled" xml:space="preserve">
+    <value>Handled</value>
+  </data>
+  <data name="WarningUnreadCount" xml:space="preserve">
+    <value>Unhandled warnings</value>
+  </data>
+  <data name="WarningDate" xml:space="preserve">
+    <value>Warning date</value>
+  </data>
+  <data name="ViolationType" xml:space="preserve">
+    <value>Violation type</value>
+  </data>
+  <data name="WarningDuplicateImage" xml:space="preserve">
+    <value>Duplicate image</value>
+  </data>
+  <data name="WarningStockImage" xml:space="preserve">
+    <value>Stock image online</value>
+  </data>
+  <data name="WarningSpamPosts" xml:space="preserve">
+    <value>Spammy posts</value>
+  </data>
+  <data name="WarningUnknown" xml:space="preserve">
+    <value>Other violation</value>
+  </data>
+  <data name="WarningEvidence" xml:space="preserve">
+    <value>Evidence</value>
+  </data>
+  <data name="NoEvidenceImage" xml:space="preserve">
+    <value>No evidence image</value>
+  </data>
+  <data name="NoWarningsFound" xml:space="preserve">
+    <value>No warnings match the current filter.</value>
+  </data>
+  <data name="MarkHandled" xml:space="preserve">
+    <value>Mark handled</value>
+  </data>
+  <data name="ConfirmMarkHandled" xml:space="preserve">
+    <value>Confirm that this warning has been handled?</value>
+  </data>
+  <data name="ConfirmLockLandlord" xml:space="preserve">
+    <value>Lock this landlord account and mark the warning handled?</value>
+  </data>
+  <data name="WarningNotFound" xml:space="preserve">
+    <value>The requested warning was not found.</value>
+  </data>
+  <data name="NavUtilities" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="NavNotifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="NotificationInbox" xml:space="preserve">
+    <value>Notification inbox</value>
+  </data>
+  <data name="MarkAllRead" xml:space="preserve">
+    <value>Mark all as read</value>
+  </data>
+  <data name="MarkAsRead" xml:space="preserve">
+    <value>Mark as read</value>
+  </data>
+  <data name="Unread" xml:space="preserve">
+    <value>Unread</value>
+  </data>
+  <data name="NoNotifications" xml:space="preserve">
+    <value>No notifications yet.</value>
+  </data>
+  <data name="NavAppointments" xml:space="preserve">
+    <value>Viewing appointments</value>
+  </data>
+  <data name="AppointmentManagement" xml:space="preserve">
+    <value>Viewing appointment management</value>
+  </data>
+  <data name="AppointmentsYouBooked" xml:space="preserve">
+    <value>Appointments you booked</value>
+  </data>
+  <data name="ViewingRequestsForYou" xml:space="preserve">
+    <value>Viewing requests sent to you</value>
+  </data>
+  <data name="AppointmentRoom" xml:space="preserve">
+    <value>Room</value>
+  </data>
+  <data name="AppointmentTime" xml:space="preserve">
+    <value>Appointment time</value>
+  </data>
+  <data name="AppointmentNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="AppointmentNotePlaceholder" xml:space="preserve">
+    <value>Note for the landlord (max 300 characters)</value>
+  </data>
+  <data name="NoAppointments" xml:space="preserve">
+    <value>No appointments yet.</value>
+  </data>
+  <data name="AppointmentRequested" xml:space="preserve">
+    <value>Your viewing request has been sent to the landlord.</value>
+  </data>
+  <data name="BookViewing" xml:space="preserve">
+    <value>Book a viewing</value>
+  </data>
+  <data name="BookViewingHint" xml:space="preserve">
+    <value>Only the account currently holding the room with a deposit can book a viewing.</value>
+  </data>
+  <data name="NoDepositedRoomForViewing" xml:space="preserve">
+    <value>You have not placed a deposit, so you cannot book a viewing yet.</value>
+  </data>
+  <data name="SubmitAppointment" xml:space="preserve">
+    <value>Send request</value>
+  </data>
+  <data name="StatusPending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="StatusConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="StatusDeclined" xml:space="preserve">
+    <value>Declined</value>
+  </data>
+  <data name="Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="ConfirmAcceptAppointment" xml:space="preserve">
+    <value>Accept this appointment?</value>
+  </data>
+  <data name="ConfirmDeclineAppointment" xml:space="preserve">
+    <value>Decline this appointment?</value>
+  </data>
+  <data name="AiAssistantOpen" xml:space="preserve">
+    <value>Open the AI assistant</value>
+  </data>
+  <data name="AiAssistantName" xml:space="preserve">
+    <value>RoomFinder Assistant</value>
+  </data>
+  <data name="AiAssistantGreeting" xml:space="preserve">
+    <value>👋 Hi! I am the automatic assistant helping students find rental rooms. How can I help?</value>
+  </data>
+  <data name="AiAskPlaceholder" xml:space="preserve">
+    <value>Type a question...</value>
+  </data>
+  <data name="AiTyping" xml:space="preserve">
+    <value>Typing...</value>
+  </data>
+  <data name="AiError" xml:space="preserve">
+    <value>The system is busy, please try again later.</value>
+  </data>
+  <data name="FooterTagline" xml:space="preserve">
+    <value>The leading room search solution for students.</value>
+  </data>
+  <data name="AboutUs" xml:space="preserve">
+    <value>About us</value>
+  </data>
+  <data name="Support" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="PrivacyPolicy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="PostingGuide" xml:space="preserve">
+    <value>Posting guide</value>
+  </data>
+  <data name="Contact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="FooterAddress" xml:space="preserve">
+    <value>Binh Thanh District, Ho Chi Minh City</value>
+  </data>
+  <data name="FooterCopyright" xml:space="preserve">
+    <value>Student room finding platform</value>
+  </data>
+  <data name="NavContracts" xml:space="preserve">
+    <value>Rental contracts</value>
+  </data>
+  <data name="ContractManagement" xml:space="preserve">
+    <value>Rental contracts</value>
+  </data>
+  <data name="ContractDetailTitle" xml:space="preserve">
+    <value>Rental contract detail</value>
+  </data>
+  <data name="ContractTitle" xml:space="preserve">
+    <value>RENTAL CONTRACT</value>
+  </data>
+  <data name="ContractCode" xml:space="preserve">
+    <value>Contract no.</value>
+  </data>
+  <data name="ContractRoom" xml:space="preserve">
+    <value>Rented room</value>
+  </data>
+  <data name="ContractParties" xml:space="preserve">
+    <value>Parties</value>
+  </data>
+  <data name="ContractPartyA" xml:space="preserve">
+    <value>Party A (landlord)</value>
+  </data>
+  <data name="ContractPartyB" xml:space="preserve">
+    <value>Party B (student)</value>
+  </data>
+  <data name="ContractBirthDay" xml:space="preserve">
+    <value>Date of birth</value>
+  </data>
+  <data name="ContractRent" xml:space="preserve">
+    <value>Rent price</value>
+  </data>
+  <data name="ContractTermTitle" xml:space="preserve">
+    <value>Lease term</value>
+  </data>
+  <data name="ContractStartDate" xml:space="preserve">
+    <value>Start date</value>
+  </data>
+  <data name="ContractEndDate" xml:space="preserve">
+    <value>End date</value>
+  </data>
+  <data name="ContractCreatedOn" xml:space="preserve">
+    <value>Created on</value>
+  </data>
+  <data name="ContractSignA" xml:space="preserve">
+    <value>Signed by party A</value>
+  </data>
+  <data name="ContractSignB" xml:space="preserve">
+    <value>Signed by party B</value>
+  </data>
+  <data name="ContractNotSignedYet" xml:space="preserve">
+    <value>Not signed yet</value>
+  </data>
+  <data name="ContractWaitingYourSign" xml:space="preserve">
+    <value>This contract is waiting for your signature to take effect.</value>
+  </data>
+  <data name="ContractCreateHint" xml:space="preserve">
+    <value>Creating the contract counts as party A's signature. It takes effect once party B signs.</value>
+  </data>
+  <data name="CreateContract" xml:space="preserve">
+    <value>Create contract</value>
+  </data>
+  <data name="SelectRoomForContract" xml:space="preserve">
+    <value>Select a rented room to create a contract</value>
+  </data>
+  <data name="ViewContract" xml:space="preserve">
+    <value>View contract</value>
+  </data>
+  <data name="SignContract" xml:space="preserve">
+    <value>Agree and sign</value>
+  </data>
+  <data name="CancelContract" xml:space="preserve">
+    <value>Cancel contract</value>
+  </data>
+  <data name="ConfirmSignContract" xml:space="preserve">
+    <value>Confirm that you sign this contract?</value>
+  </data>
+  <data name="ConfirmCancelContract" xml:space="preserve">
+    <value>Cancel this contract that is still waiting for signatures?</value>
+  </data>
+  <data name="NoContracts" xml:space="preserve">
+    <value>No contracts yet.</value>
+  </data>
+  <data name="StatusWaitingSign" xml:space="preserve">
+    <value>Awaiting signature</value>
+  </data>
+  <data name="StatusSigned" xml:space="preserve">
+    <value>Signed</value>
+  </data>
+  <data name="StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="ContractTermRange" xml:space="preserve">
+    <value>The lease term must be between 1 and 120 months.</value>
+  </data>
+  <data name="ContractCreated" xml:space="preserve">
+    <value>Contract created and waiting for the other party to sign.</value>
+  </data>
+  <data name="ContractFullySigned" xml:space="preserve">
+    <value>Both signatures are in place and the contract is effective.</value>
+  </data>
+  <data name="ContractSignedWaitOther" xml:space="preserve">
+    <value>You have signed; waiting for the other party.</value>
+  </data>
+  <data name="NavWallet" xml:space="preserve">
+    <value>My wallet</value>
+  </data>
+  <data name="WalletTitle" xml:space="preserve">
+    <value>My wallet</value>
+  </data>
+  <data name="WalletBalance" xml:space="preserve">
+    <value>Available balance</value>
+  </data>
+  <data name="WalletTopUp" xml:space="preserve">
+    <value>Top up wallet</value>
+  </data>
+  <data name="TransactionHistory" xml:space="preserve">
+    <value>Transaction history</value>
+  </data>
+  <data name="NoTransactions" xml:space="preserve">
+    <value>No transactions yet</value>
+  </data>
+  <data name="TxnDate" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="TxnRoom" xml:space="preserve">
+    <value>Room</value>
+  </data>
+  <data name="TxnType" xml:space="preserve">
+    <value>Transaction type</value>
+  </data>
+  <data name="TxnAmount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="TxnCommission" xml:space="preserve">
+    <value>Platform fee</value>
+  </data>
+  <data name="InvoiceRental" xml:space="preserve">
+    <value>Room rent</value>
+  </data>
+  <data name="InvoiceDeposit" xml:space="preserve">
+    <value>Holding deposit</value>
+  </data>
+  <data name="InvoicePenalty" xml:space="preserve">
+    <value>Deposit cancellation penalty</value>
+  </data>
+  <data name="TxnStatusCompleted" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="TxnStatusHeld" xml:space="preserve">
+    <value>Held in escrow</value>
+  </data>
+  <data name="TxnStatusReleased" xml:space="preserve">
+    <value>Released</value>
+  </data>
+  <data name="TxnStatusRefunded" xml:space="preserve">
+    <value>Refunded</value>
+  </data>
+  <data name="TxnStatusPendingRelease" xml:space="preserve">
+    <value>Awaiting release</value>
+  </data>
+  <data name="TxnStatusToLandlord" xml:space="preserve">
+    <value>Forfeited to landlord</value>
+  </data>
+  <data name="TxnStatusToReporter" xml:space="preserve">
+    <value>Refunded to reporter</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="FilterBtn" xml:space="preserve">
+    <value>Apply filters</value>
+  </data>
+  <data name="AnonymousUser" xml:space="preserve">
+    <value>Anonymous user</value>
+  </data>
+  <data name="NavRoommates" xml:space="preserve">
+    <value>Roommate matching</value>
+  </data>
+  <data name="RoommateTitle" xml:space="preserve">
+    <value>Find a roommate</value>
+  </data>
+  <data name="RoommateIntro" xml:space="preserve">
+    <value>Compare habits, area and budget to find a roommate that fits.</value>
+  </data>
+  <data name="RoommateEditProfile" xml:space="preserve">
+    <value>My roommate profile</value>
+  </data>
+  <data name="RoommateProfileTitle" xml:space="preserve">
+    <value>Roommate profile</value>
+  </data>
+  <data name="RoommateProfileHint" xml:space="preserve">
+    <value>This information is used to score compatibility and is shown to people searching.</value>
+  </data>
+  <data name="RoommateNoProfileYet" xml:space="preserve">
+    <value>You have not saved a roommate profile yet, so compatibility scores are only indicative.</value>
+  </data>
+  <data name="RoommateProfileSaved" xml:space="preserve">
+    <value>Roommate profile saved.</value>
+  </data>
+  <data name="RoommateAreaRequired" xml:space="preserve">
+    <value>Please enter the area where you want to live.</value>
+  </data>
+  <data name="RoommateFilterNeed" xml:space="preserve">
+    <value>Situation</value>
+  </data>
+  <data name="RoommateHasRoom" xml:space="preserve">
+    <value>Has a room</value>
+  </data>
+  <data name="RoommateNoRoom" xml:space="preserve">
+    <value>Needs a room</value>
+  </data>
+  <data name="RoommateHasRoomHint" xml:space="preserve">
+    <value>I already have a room and need someone to split the cost.</value>
+  </data>
+  <data name="RoommateNoRoomHint" xml:space="preserve">
+    <value>I do not have a room yet and want to share or rent together.</value>
+  </data>
+  <data name="RoommateArea" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="RoommateAreaPlaceholder" xml:space="preserve">
+    <value>e.g. Go Vap, Thu Duc</value>
+  </data>
+  <data name="RoommateMaxBudget" xml:space="preserve">
+    <value>Maximum cost per person</value>
+  </data>
+  <data name="RoommateBudget" xml:space="preserve">
+    <value>Maximum budget</value>
+  </data>
+  <data name="RoommateComplement" xml:space="preserve">
+    <value>Great match</value>
+  </data>
+  <data name="RoommateLinkRoom" xml:space="preserve">
+    <value>Link an existing room</value>
+  </data>
+  <data name="RoommateLinkRoomHint" xml:space="preserve">
+    <value>Only rooms posted by you are listed.</value>
+  </data>
+  <data name="RoommateCurrentAddress" xml:space="preserve">
+    <value>Current room address</value>
+  </data>
+  <data name="RoommateSharePrice" xml:space="preserve">
+    <value>Share per person</value>
+  </data>
+  <data name="RoommateMoveIn" xml:space="preserve">
+    <value>Moving-in time</value>
+  </data>
+  <data name="RoommateHabits" xml:space="preserve">
+    <value>Living habits</value>
+  </data>
+  <data name="RoommateNote" xml:space="preserve">
+    <value>More details</value>
+  </data>
+  <data name="RoommateVisible" xml:space="preserve">
+    <value>Make my profile visible to others</value>
+  </data>
+  <data name="RoommateNoSmoking" xml:space="preserve">
+    <value>No smoking</value>
+  </data>
+  <data name="RoommateClean" xml:space="preserve">
+    <value>Tidy and clean</value>
+  </data>
+  <data name="RoommateCook" xml:space="preserve">
+    <value>Cooks</value>
+  </data>
+  <data name="RoommatePets" xml:space="preserve">
+    <value>Has pets</value>
+  </data>
+  <data name="MatchScore" xml:space="preserve">
+    <value>match</value>
+  </data>
+  <data name="RoutineTitle" xml:space="preserve">
+    <value>Daily routine</value>
+  </data>
+  <data name="RoutineEarly" xml:space="preserve">
+    <value>Early sleeper</value>
+  </data>
+  <data name="RoutineNightOwl" xml:space="preserve">
+    <value>Night owl</value>
+  </data>
+  <data name="RoutineFlexible" xml:space="preserve">
+    <value>Flexible</value>
+  </data>
+  <data name="GenderPrefTitle" xml:space="preserve">
+    <value>Preferred gender</value>
+  </data>
+  <data name="GenderMale" xml:space="preserve">
+    <value>Male</value>
+  </data>
+  <data name="GenderFemale" xml:space="preserve">
+    <value>Female</value>
+  </data>
+  <data name="GenderNoPreference" xml:space="preserve">
+    <value>No preference</value>
+  </data>
+  <data name="MoveInNow" xml:space="preserve">
+    <value>Immediately</value>
+  </data>
+  <data name="MoveInWeek" xml:space="preserve">
+    <value>Within a week</value>
+  </data>
+  <data name="MoveInMonth" xml:space="preserve">
+    <value>Within a month</value>
+  </data>
+  <data name="AmenitiesNearby" xml:space="preserve">
+    <value>Nearby amenities</value>
+  </data>
+  <data name="AmenityScannedOn" xml:space="preserve">
+    <value>Scanned on</value>
+  </data>
+  <data name="AmenityNone" xml:space="preserve">
+    <value>No nearby amenity data for this area yet.</value>
+  </data>
+  <data name="AmenityNoneYet" xml:space="preserve">
+    <value>This room has not been scanned for nearby amenities.</value>
+  </data>
+  <data name="AmenityScan" xml:space="preserve">
+    <value>Scan nearby amenities</value>
+  </data>
+  <data name="AmenityScanDone" xml:space="preserve">
+    <value>Found {0} amenities around this room.</value>
+  </data>
+  <data name="ConfirmScanAmenities" xml:space="preserve">
+    <value>Scan this room again? The previous results will be replaced.</value>
+  </data>
+  <data name="AmenityMore" xml:space="preserve">
+    <value>more</value>
+  </data>
+  <data name="AmenityBusStop" xml:space="preserve">
+    <value>Bus stop</value>
+  </data>
+  <data name="AmenitySupermarket" xml:space="preserve">
+    <value>Supermarket</value>
+  </data>
+  <data name="AmenityCafe" xml:space="preserve">
+    <value>Cafe</value>
+  </data>
+  <data name="AmenityFuel" xml:space="preserve">
+    <value>Fuel station</value>
+  </data>
+  <data name="AmenityConvenience" xml:space="preserve">
+    <value>Convenience store</value>
+  </data>
+  <data name="NavAiSearch" xml:space="preserve">
+    <value>AI room search</value>
+  </data>
+  <data name="AiSearchTitle" xml:space="preserve">
+    <value>Search rooms by description</value>
+  </data>
+  <data name="AiSearchHint" xml:space="preserve">
+    <value>Describe what you need and the system extracts the criteria and filters rooms for you.</value>
+  </data>
+  <data name="AiSearchPlaceholder" xml:space="preserve">
+    <value>e.g. room near Pedagogy University, under VND 3 million, mezzanine, free hours</value>
+  </data>
+  <data name="AiSearchBtn" xml:space="preserve">
+    <value>Search with AI</value>
+  </data>
+  <data name="AiSearchExamples" xml:space="preserve">
+    <value>Try: “female boarding house in Go Vap for 1.5 million”, “duplex in District 2 with elevator”.</value>
+  </data>
+  <data name="AiSearchCriteria" xml:space="preserve">
+    <value>Criteria detected:</value>
+  </data>
+  <data name="AiSearchNoResult" xml:space="preserve">
+    <value>No room matched. Try a broader description.</value>
+  </data>
+  <data name="AiSearchUnavailable" xml:space="preserve">
+    <value>AI search is unavailable right now, please try again later.</value>
+  </data>
+  <data name="ConfirmCancelDepositPenalty" xml:space="preserve">
+    <value>Cancel the deposit? {0} VND (50%) is refunded to your wallet, while {1} VND is forfeited and paid to the landlord after {2} days unless a complaint is filed. You will lose the room hold.</value>
+  </data>
+  <data name="CloseBtn" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ProfileOf" xml:space="preserve">
+    <value>{0}'s profile</value>
+  </data>
+  <data name="Landlord" xml:space="preserve">
+    <value>Landlord</value>
+  </data>
+  <data name="EmailLabel" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="PhoneLabel" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="AgeLabel" xml:space="preserve">
+    <value>Age</value>
+  </data>
+  <data name="YearsOldUnit" xml:space="preserve">
+    <value>years old</value>
+  </data>
+  <data name="MessageLandlord" xml:space="preserve">
+    <value>Message the landlord</value>
+  </data>
+  <data name="RoomsForRentCount" xml:space="preserve">
+    <value>Rooms for rent ({0})</value>
+  </data>
+  <data name="LandlordNoRooms" xml:space="preserve">
+    <value>This landlord has not posted any rooms yet.</value>
+  </data>
+  <data name="RentalHistoryTitle" xml:space="preserve">
+    <value>Rented Rooms</value>
+  </data>
+  <data name="RentalHistoryHeading" xml:space="preserve">
+    <value>Your rental history</value>
+  </data>
+  <data name="RentalHistoryNote" xml:space="preserve">
+    <value>Rooms you have paid for successfully through VNPay.</value>
+  </data>
+  <data name="RoomDeleted" xml:space="preserve">
+    <value>Room removed</value>
+  </data>
+  <data name="AmountPaid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="RentalDate" xml:space="preserve">
+    <value>Rental date</value>
+  </data>
+  <data name="PickupContactInfo" xml:space="preserve">
+    <value>Contact for handing over the room:</value>
+  </data>
+  <data name="Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="NotUpdated" xml:space="preserve">
+    <value>Not updated</value>
+  </data>
+  <data name="ViewAndReview" xml:space="preserve">
+    <value>View &amp; review</value>
+  </data>
+  <data name="SendMessage" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="NoRoomsRented" xml:space="preserve">
+    <value>You have not rented any rooms yet.</value>
+  </data>
+  <data name="BackToHomeFindRoom" xml:space="preserve">
+    <value>Back to the home page to find a room</value>
+  </data>
+  <data name="RoomPhotoAlt" xml:space="preserve">
+    <value>Room photo</value>
+  </data>
+  <data name="Api_MinTopUp" xml:space="preserve">
+    <value>The minimum top-up amount is {0} VND.</value>
+  </data>
+  <data name="RoommateStatusTitle" xml:space="preserve">
+    <value>Roommate status</value>
+  </data>
+  <data name="RoommateEmpty" xml:space="preserve">
+    <value>No matches for your criteria yet. Update your roommate profile or loosen the filters to see more results.</value>
+  </data>
+  <data name="ChatWithUser" xml:space="preserve">
+    <value>Chat with {0}</value>
+  </data>
+  <data name="DefaultUserName" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="BackToInbox" xml:space="preserve">
+    <value>Back to inbox</value>
+  </data>
+  <data name="OnlineNow" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="ReportShort" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="ChatStartHint" xml:space="preserve">
+    <value>Send the first message to start the conversation!</value>
+  </data>
+  <data name="DateToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="DateYesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="ReportUserTitle" xml:space="preserve">
+    <value>REPORT THIS USER</value>
+  </data>
+  <data name="ReportUserNote" xml:space="preserve">
+    <value>If this user threatens, insults or scams you, report them right away so Admin can lock the account.</value>
+  </data>
+  <data name="ChatReason1" xml:space="preserve">
+    <value>Hostile language, swearing, insults</value>
+  </data>
+  <data name="ChatReason2" xml:space="preserve">
+    <value>Harassment or repeated nuisance</value>
+  </data>
+  <data name="ChatReason3" xml:space="preserve">
+    <value>Fraud / property theft</value>
+  </data>
+  <data name="ChatReason4" xml:space="preserve">
+    <value>Spam messages</value>
+  </data>
+  <data name="ChatReason5" xml:space="preserve">
+    <value>Other reason...</value>
+  </data>
+  <data name="ReportDetailPlaceholder" xml:space="preserve">
+    <value>More details about the violation...</value>
+  </data>
+  <data name="ImageUploadError" xml:space="preserve">
+    <value>Image upload failed</value>
+  </data>
+  <data name="DefaultDaysHint30" xml:space="preserve">
+    <value>Default: 30 days</value>
+  </data>
+  <data name="DefaultDaysHint7" xml:space="preserve">
+    <value>Default: 7 days</value>
+  </data>
+  <data name="FullAddressRequired" xml:space="preserve">
+    <value>Please choose Province, District, Ward and the house number!</value>
+  </data>
+  <data name="MapMovedToArea" xml:space="preserve">
+    <value>This exact house number was not found. The map moved to the area: </value>
+  </data>
+  <data name="MapDragPinHint" xml:space="preserve">
+    <value>. Please drag the pin onto the exact location of your house!</value>
+  </data>
+  <data name="MapAreaNotFound" xml:space="preserve">
+    <value>This area still cannot be found. Please drag the pin to the right spot yourself!</value>
+  </data>
+  <data name="MapNoCoords" xml:space="preserve">
+    <value>The map could not resolve exact coordinates. You can drag and drop the pin by hand!</value>
+  </data>
+  <data name="LocatingSpinner" xml:space="preserve">
+    <value>⏳ Locating...</value>
+  </data>
+  <data name="LocationBlocked" xml:space="preserve">
+    <value>❌ Could not get your location. Check that the browser is allowed to access it.</value>
+  </data>
+  <data name="GeolocationUnsupported" xml:space="preserve">
+    <value>❌ Your browser does not support GPS geolocation.</value>
+  </data>
+  <data name="ThuDucNote" xml:space="preserve">
+    <value>Thu Duc City (former Districts 2, 9, Thu Duc)</value>
+  </data>
+  <data name="ReportMgmtTitle" xml:space="preserve">
+    <value>Fraud report management</value>
+  </data>
+  <data name="ReportMgmtHeading" xml:space="preserve">
+    <value>SYSTEM REPORT QUEUE</value>
+  </data>
+  <data name="ManageUsersBtn" xml:space="preserve">
+    <value>Manage users</value>
+  </data>
+  <data name="ColSentDate" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="ColReporter" xml:space="preserve">
+    <value>Reporter</value>
+  </data>
+  <data name="ColReported" xml:space="preserve">
+    <value>Reported account</value>
+  </data>
+  <data name="ColReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="ColDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="ColAction" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="NoReportsYet" xml:space="preserve">
+    <value>The system is clean for now — no reports yet! 🎉</value>
+  </data>
+  <data name="AnonymousShort" xml:space="preserve">
+    <value>Anonymous</value>
+  </data>
+  <data name="ReportRoomBadge" xml:space="preserve">
+    <value>Room report</value>
+  </data>
+  <data name="ViewThisRoom" xml:space="preserve">
+    <value>View this room 🔗</value>
+  </data>
+  <data name="Unnamed" xml:space="preserve">
+    <value>Unnamed</value>
+  </data>
+  <data name="ReportMessageBadge" xml:space="preserve">
+    <value>Message report</value>
+  </data>
+  <data name="HiddenAccount" xml:space="preserve">
+    <value>Hidden account</value>
+  </data>
+  <data name="DataDeleted" xml:space="preserve">
+    <value>Data was deleted</value>
+  </data>
+  <data name="NoDetailNote" xml:space="preserve">
+    <value>(none)</value>
+  </data>
+  <data name="ResolvedBadge" xml:space="preserve">
+    <value>Resolved</value>
+  </data>
+  <data name="ConfirmMarkDone" xml:space="preserve">
+    <value>Confirm that you have finished handling this report?</value>
+  </data>
+  <data name="MarkDoneBtn" xml:space="preserve">
+    <value>Mark done</value>
+  </data>
+  <data name="TopUpVipTitle" xml:space="preserve">
+    <value>Top up your VIP wallet</value>
+  </data>
+  <data name="TopUpVipNote" xml:space="preserve">
+    <value>Use your wallet balance to pin VIP posts to the top of the page</value>
+  </data>
+  <data name="TopUpAmountLabel" xml:space="preserve">
+    <value>Select the top-up amount (VND):</value>
+  </data>
+  <data name="TopUpGatewayNote" xml:space="preserve">
+    <value>You will be redirected to the VNPay payment gateway. Use a test card or NCB bank to try the transaction.</value>
+  </data>
+  <data name="TopUpPayBtn" xml:space="preserve">
+    <value>Pay via VNPay</value>
+  </data>
+  <data name="AboutUsTitle" xml:space="preserve">
+    <value>About us - RoomFinder</value>
+  </data>
+  <data name="AboutHeroTagline" xml:space="preserve">
+    <value>A pioneering PropTech platform that connects students and landlords quickly, transparently and completely safely.</value>
+  </data>
+  <data name="AboutForRentersHeading" xml:space="preserve">
+    <value>For tenants (students)</value>
+  </data>
+  <data name="AboutForRentersSub" xml:space="preserve">
+    <value>Find your new home in just 3 simple steps</value>
+  </data>
+  <data name="AboutStep1Title" xml:space="preserve">
+    <value>1. Smart search</value>
+  </data>
+  <data name="AboutStep1Text" xml:space="preserve">
+    <value>Enter your university name or pick an area. The system automatically scans the radius and drops suitable rooms right on the map.</value>
+  </data>
+  <data name="AboutStep2Title" xml:space="preserve">
+    <value>2. Direct connection</value>
+  </data>
+  <data name="AboutStep2Text" xml:space="preserve">
+    <value>Use built-in messaging to talk with the landlord at once, negotiate the price and book a time to visit the room.</value>
+  </data>
+  <data name="AboutStep3Title" xml:space="preserve">
+    <value>3. Safe transactions</value>
+  </data>
+  <data name="AboutStep3Text" xml:space="preserve">
+    <value>Confirm the room and pay online through the integrated VNPay gateway. Your rental history is stored clearly.</value>
+  </data>
+  <data name="AboutForLandlordsHeading" xml:space="preserve">
+    <value>For landlords</value>
+  </data>
+  <data name="AboutForLandlordsSub" xml:space="preserve">
+    <value>Reach thousands of students looking for a room every day</value>
+  </data>
+  <data name="AboutLandStep1Title" xml:space="preserve">
+    <value>1. Create a landlord account</value>
+  </data>
+  <data name="AboutLandStep1Text" xml:space="preserve">
+    <value>Register with the "Landlord" role. Complete your contact details so students can easily reach and trust you.</value>
+  </data>
+  <data name="AboutLandStep2Title" xml:space="preserve">
+    <value>2. Top up &amp; post</value>
+  </data>
+  <data name="AboutLandStep2Text" xml:space="preserve">
+    <value>Top up your wallet via VNPay to publish featured VIP listings. Fill in room details, price and upload sharp photos.</value>
+  </data>
+  <data name="AboutLandStep3Title" xml:space="preserve">
+    <value>3. Manage &amp; earn</value>
+  </data>
+  <data name="AboutLandStep3Text" xml:space="preserve">
+    <value>Use the dashboard to track your rooms, reply to tenant messages and receive your revenue.</value>
+  </data>
+  <data name="TermsTitle" xml:space="preserve">
+    <value>Terms &amp; Privacy</value>
+  </data>
+  <data name="TermsHeading" xml:space="preserve">
+    <value>Policies &amp; Terms</value>
+  </data>
+  <data name="TermsS1Title" xml:space="preserve">
+    <value>1. Acceptance of terms</value>
+  </data>
+  <data name="TermsS1Text" xml:space="preserve">
+    <value>By accessing and using the RoomFinder platform (a student capstone project), you agree to comply with the terms and conditions set out here. If you disagree with any part, please stop using the service.</value>
+  </data>
+  <data name="TermsS2Title" xml:space="preserve">
+    <value>2. Landlord rights and responsibilities</value>
+  </data>
+  <data name="TermsS2Text" xml:space="preserve">
+    <value>Landlords must provide accurate photos, prices and room descriptions. RoomFinder strictly forbids fake listings, fraud or content that offends good customs.</value>
+  </data>
+  <data name="TermsS3Title" xml:space="preserve">
+    <value>3. Tenant (student) rights and responsibilities</value>
+  </data>
+  <data name="TermsS3Text" xml:space="preserve">
+    <value>Tenants should re-verify information before making transactions outside the system. We provide the VNPay gateway for safe payments; all deposit disputes are handled based on the electronic invoice.</value>
+  </data>
+  <data name="TermsS4Title" xml:space="preserve">
+    <value>4. Privacy policy</value>
+  </data>
+  <data name="TermsS4Text" xml:space="preserve">
+    <value>We are committed to protecting your personal data. Your name, email and phone number are used only to connect tenants and landlords. We do not sell or share your data with any third party.</value>
+  </data>
+  <data name="TermsS5Title" xml:space="preserve">
+    <value>5. Changes to the terms</value>
+  </data>
+  <data name="TermsS5Text" xml:space="preserve">
+    <value>RoomFinder reserves the right to modify these terms at any time. Changes take effect as soon as they are updated on the website.</value>
+  </data>
+  <data name="TermsLastUpdated" xml:space="preserve">
+    <value>Last updated: May 2026</value>
+  </data>
+  <data name="CurrencyUnit" xml:space="preserve">
+    <value>VND</value>
+  </data>
+  <data name="CityHCM" xml:space="preserve">
+    <value>Ho Chi Minh City</value>
+  </data>
+  <data name="RefundPenaltyBtn" xml:space="preserve">
+    <value>Refund deposit to reporter</value>
+  </data>
+  <data name="ConfirmRefundPenalty" xml:space="preserve">
+    <value>Refund the {0} VND deposit penalty to the reporter and mark this report as resolved?</value>
+  </data>
+  <data name="PenaltyAmountLabel" xml:space="preserve">
+    <value>Deposit penalty: {0} VND</value>
+  </data>
+  <data name="RoomTypeFilter" xml:space="preserve">
+    <value>Room type</value>
+  </data>
+  <data name="AllRoomTypes" xml:space="preserve">
+    <value>All room types</value>
+  </data>
+  <data name="PrivateRoom" xml:space="preserve">
+    <value>Private room</value>
+  </data>
+  <data name="Dormitory" xml:space="preserve">
+    <value>Dormitory</value>
+  </data>
+  <data name="SortBy" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="SortDistance" xml:space="preserve">
+    <value>Nearest first</value>
+  </data>
+  <data name="SortPriceAsc" xml:space="preserve">
+    <value>Price: low to high</value>
+  </data>
+  <data name="SortPriceDesc" xml:space="preserve">
+    <value>Price: high to low</value>
+  </data>
+  <data name="RoomTypeHint" xml:space="preserve">
+    <value>Pick the correct room type so guests can filter accurately.</value>
+  </data>
+  <data name="RoomDescLabel" xml:space="preserve">
+    <value>Room description</value>
+  </data>
+  <data name="RoomLengthLabel" xml:space="preserve">
+    <value>Length (m)</value>
+  </data>
+  <data name="RoomWidthLabel" xml:space="preserve">
+    <value>Width (m)</value>
+  </data>
+  <data name="RoomLocation" xml:space="preserve">
+    <value>Location on map</value>
+  </data>
+  <data name="RoomNoCoords" xml:space="preserve">
+    <value>This room has no valid saved coordinates, so the map cannot be shown. The landlord should pin its location when posting.</value>
+  </data>
+  <data name="AmenityUnnamed" xml:space="preserve">
+    <value>Amenity</value>
   </data>
 </root>

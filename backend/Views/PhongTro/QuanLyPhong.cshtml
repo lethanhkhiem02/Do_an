@@ -4,6 +4,7 @@
 
 @{
     ViewData["Title"] = Localizer["MyRooms"];
+    var dich = (Func<string?, string>)ViewBag.Dich;
 }
 
 <div class="container mt-4 mb-5">
@@ -46,11 +47,11 @@
                                     <img src="@firstImage" class="rounded-3 shadow-sm" style="width: 100px; height: 75px; object-fit: cover;" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eeeeee/999999?text=No+Image';" />
                                 </td>
                                 <td>
-                                    <h6 class="fw-bold mb-1">@item.DiaChi.Split(',').FirstOrDefault()</h6>
-                                    <small class="text-muted">@item.MoTa</small>
+                                    <h6 class="fw-bold mb-1">@dich(item.DiaChi).Split(',').FirstOrDefault()</h6>
+                                    <small class="text-muted">@dich(item.MoTa)</small>
                                 </td>
                                 <td>
-                                    <span class="text-danger fw-bold">@item.Gia.ToString("N0") đ</span>
+                                    <span class="text-danger fw-bold">@item.Gia.ToString("N0") @Localizer["CurrencyUnit"]</span>
                                 </td>
                                 <td class="text-center">
                                     @if (item.IsVip)

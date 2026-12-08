@@ -18,15 +18,17 @@ namespace Do_an_co_so.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly IStringLocalizer<SharedResource> _localizer;
+        private readonly Services.NoiDungDichService _dich;
         private static readonly Random _rand = new Random();
 
         public HomeController(ILogger<HomeController> logger, ApplicationDbContext context, IConfiguration configuration,
-            IStringLocalizer<SharedResource> localizer)
+            IStringLocalizer<SharedResource> localizer, Services.NoiDungDichService dich)
         {
             _logger = logger;
             _context = context;
             _configuration = configuration;
             _localizer = localizer;
+            _dich = dich;
         }
 
         public async Task<IActionResult> Index()
@@ -40,6 +42,10 @@ namespace Do_an_co_so.Controllers
 
             // Lấy toàn bộ dữ liệu đánh giá truyền ra giao diện
             ViewBag.AllDanhGias = await _context.DanhGias.ToListAsync();
+
+            // Mô tả + địa chỉ là chữ tiếng Việt của chủ trọ, nên chế độ EN phải dịch cả hai.
+            ViewBag.Dich = await _dich.TaoHamDichAsync(danhSachPhong
+                .SelectMany(p => new[] { p.MoTa, p.DiaChi }));
 
             return View(danhSachPhong);
         }

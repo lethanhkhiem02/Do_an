@@ -1,0 +1,164 @@
+@model Do_an_co_so.Models.LichXemPhongWebViewModel
+@using Do_an_co_so.Controllers
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["NavAppointments"].Value;
+
+    string TenTrangThai(string trangThai) => trangThai switch
+    {
+        LichXemPhongController.ChoXacNhan => Localizer["StatusPending"].Value,
+        LichXemPhongController.DaXacNhan => Localizer["StatusConfirmed"].Value,
+        LichXemPhongController.DaTuChoi => Localizer["StatusDeclined"].Value,
+        _ => trangThai
+    };
+
+    string MauTrangThai(string trangThai) => trangThai switch
+    {
+        LichXemPhongController.ChoXacNhan => "bg-warning text-dark",
+        LichXemPhongController.DaXacNhan => "bg-success",
+        LichXemPhongController.DaTuChoi => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="fw-bold m-0">
+            <i class="bi bi-calendar-check text-primary"></i> @Localizer["AppointmentManagement"]
+        </h2>
+        @if (Model.LaSinhVien)
+        {
+            <a asp-action="Tao" class="btn btn-primary fw-bold shadow-sm">
+                <i class="bi bi-plus-circle"></i> @Localizer["BookViewing"]
+            </a>
+        }
+    </div>
+    <hr />
+
+    @if (TempData["Loi"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Loi"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ThanhCong"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["ThanhCong"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (Model.LaSinhVien)
+    {
+        <h5 class="fw-bold mt-4">@Localizer["AppointmentsYouBooked"]</h5>
+        <div class="table-responsive shadow-sm rounded mt-2">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead class="table-light text-center">
+                    <tr>
+                        <th width="12%">@Localizer["AppointmentTime"]</th>
+                        <th width="30%">@Localizer["AppointmentRoom"]</th>
+                        <th width="20%">@Localizer["LandlordInfo"]</th>
+                        <th width="18%">@Localizer["AppointmentNote"]</th>
+                        <th width="20%">@Localizer["Status"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.CuaSinhVien.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-4">@Localizer["NoAppointments"]</td></tr>
+                    }
+                    @foreach (var l in Model.CuaSinhVien)
+                    {
+                        <tr>
+                            <td class="text-center">@l.NgayHen.ToString("HH:mm dd/MM/yyyy")</td>
+                            <td>
+                                <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@l.PhongTroId" class="fw-bold text-decoration-none">
+                                    @Model.Dich(l.PhongTro?.DiaChi)
+                                </a>
+                                <div class="small text-muted">@Model.Dich(l.PhongTro?.MoTa)</div>
+                            </td>
+                            <td class="small">@(l.ChuTro?.HoTen ?? l.ChuTro?.Email)</td>
+                            <td class="small">@Model.Dich(l.GhiChu)</td>
+                            <td class="text-center">
+                                <span class="badge @MauTrangThai(l.TrangThai)">@TenTrangThai(l.TrangThai)</span>
+                                @if (l.NgayPhanHoi != null)
+                                {
+                                    <div class="small text-muted mt-1">@l.NgayPhanHoi.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (Model.LaChuTro)
+    {
+        <h5 class="fw-bold mt-5">@Localizer["ViewingRequestsForYou"]</h5>
+        <div class="table-responsive shadow-sm rounded mt-2">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead class="table-light text-center">
+                    <tr>
+                        <th width="12%">@Localizer["AppointmentTime"]</th>
+                        <th width="22%">@Localizer["AppointmentRoom"]</th>
+                        <th width="22%">@Localizer["Student"]</th>
+                        <th width="22%">@Localizer["AppointmentNote"]</th>
+                        <th width="22%">@Localizer["Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.CuaChuTro.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-4">@Localizer["NoAppointments"]</td></tr>
+                    }
+                    @foreach (var l in Model.CuaChuTro)
+                    {
+                        <tr class="@(l.TrangThai == LichXemPhongController.ChoXacNhan ? "table-warning" : "")">
+                            <td class="text-center">@l.NgayHen.ToString("HH:mm dd/MM/yyyy")</td>
+                            <td>
+                                <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@l.PhongTroId" class="fw-bold text-decoration-none">
+                                    @Model.Dich(l.PhongTro?.DiaChi)
+                                </a>
+                            </td>
+                            <td class="small">
+                                <div class="fw-bold">@(l.NguoiDat?.HoTen ?? l.NguoiDat?.Email)</div>
+                                <div class="text-muted">@l.NguoiDat?.PhoneNumber</div>
+                            </td>
+                            <td class="small">@Model.Dich(l.GhiChu)</td>
+                            <td class="text-center">
+                                @if (l.TrangThai == LichXemPhongController.ChoXacNhan)
+                                {
+                                    <div class="btn-group btn-group-sm w-100">
+                                        <form asp-action="XacNhan" asp-route-id="@l.Id" method="post" class="m-0">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-success fw-bold"
+                                                    onclick="return confirm('@Localizer["ConfirmAcceptAppointment"]');">
+                                                <i class="bi bi-check2"></i> @Localizer["Confirm"]
+                                            </button>
+                                        </form>
+                                        <form asp-action="TuChoi" asp-route-id="@l.Id" method="post" class="m-0">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-outline-danger fw-bold"
+                                                    onclick="return confirm('@Localizer["ConfirmDeclineAppointment"]');">
+                                                <i class="bi bi-x-lg"></i> @Localizer["Reject"]
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="badge @MauTrangThai(l.TrangThai)">@TenTrangThai(l.TrangThai)</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

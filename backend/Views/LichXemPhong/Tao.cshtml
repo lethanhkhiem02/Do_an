@@ -1,0 +1,70 @@
+@model List<Do_an_co_so.Models.PhongTro>
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["BookViewing"].Value;
+    var dich = (Func<string?, string>)ViewBag.Dich;
+    int? phongDuocChon = ViewBag.PhongDuocChon as int?;
+    var giaTriBatDau = DateTime.Now.AddMinutes(30).ToString("yyyy-MM-ddTHH:mm");
+}
+
+<div class="container mt-4 mb-5" style="max-width: 720px;">
+    <h2 class="fw-bold mb-3"><i class="bi bi-calendar-plus text-primary"></i> @Localizer["BookViewing"]</h2>
+
+    @if (TempData["Loi"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Loi"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> @Localizer["NoDepositedRoomForViewing"]
+        </div>
+        <a asp-action="Index" class="btn btn-outline-primary">@Localizer["BackToHome"]</a>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <p class="text-muted small">@Localizer["BookViewingHint"]</p>
+                <form asp-action="Tao" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">@Localizer["AppointmentRoom"]</label>
+                        <select name="phongTroId" class="form-select" required>
+                            @foreach (var p in Model)
+                            {
+                                <option value="@p.Id" selected="@(phongDuocChon == p.Id)">@dich(p.DiaChi) (@dich(p.MoTa))</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">@Localizer["AppointmentTime"]</label>
+                        <input type="datetime-local" name="ngayHen" class="form-control"
+                               value="@giaTriBatDau" min="@giaTriBatDau" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">@Localizer["AppointmentNote"]</label>
+                        <textarea name="ghiChu" class="form-control" rows="3" maxlength="300"
+                                  placeholder="@Localizer["AppointmentNotePlaceholder"]"></textarea>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary fw-bold">
+                            <i class="bi bi-send"></i> @Localizer["SubmitAppointment"]
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">@Localizer["Cancel"]</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+</div>

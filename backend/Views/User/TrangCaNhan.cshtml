@@ -1,8 +1,12 @@
 ﻿@model IEnumerable<Do_an_co_so.Models.PhongTro>
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
 
 @{
     var chuTro = ViewBag.ChuTro as Do_an_co_so.Models.AppUser;
-    ViewData["Title"] = "Trang cá nhân của " + (chuTro?.HoTen ?? "Chủ trọ");
+    var dich = (Func<string?, string>)ViewBag.Dich;
+    var tenChuTro = (string.IsNullOrWhiteSpace(chuTro?.HoTen) ? Localizer["Landlord"].Value : chuTro.HoTen).Trim();
+    ViewData["Title"] = Localizer["ProfileOf", tenChuTro].Value;
 }
 
 <div class="container mt-4 mb-5">
@@ -23,16 +27,16 @@
             <div>
                 <h2 class="text-primary fw-bold mb-2">@(chuTro?.HoTen ?? chuTro?.Email)</h2>
 
-                <p class="text-muted mb-1 fs-5">📧 <strong>Email:</strong> @chuTro?.Email</p>
+                <p class="text-muted mb-1 fs-5">📧 <strong>@Localizer["EmailLabel"]:</strong> @chuTro?.Email</p>
 
                 @if (!string.IsNullOrEmpty(chuTro?.PhoneNumber))
                 {
-                    <p class="text-muted mb-1 fs-5">📞 <strong>Điện thoại:</strong> @chuTro.PhoneNumber</p>
+                    <p class="text-muted mb-1 fs-5">📞 <strong>@Localizer["PhoneLabel"]:</strong> @chuTro.PhoneNumber</p>
                 }
 
                 @if (!string.IsNullOrEmpty(chuTro?.DiaChi))
                 {
-                    <p class="text-muted mb-1 fs-5">📍 <strong>Địa chỉ:</strong> @chuTro.DiaChi</p>
+                    <p class="text-muted mb-1 fs-5">📍 <strong>@Localizer["Address"]:</strong> @dich(chuTro.DiaChi)</p>
                 }
 
                 @if (chuTro?.NgaySinh != null)
@@ -41,14 +45,14 @@
                     var age = DateTime.Now.Year - chuTro.NgaySinh.Value.Year;
                     if (DateTime.Now.DayOfYear < chuTro.NgaySinh.Value.DayOfYear) age--;
 
-                    <p class="text-muted mb-3 fs-5">🎂 <strong>Độ tuổi:</strong> @age tuổi</p>
+                    <p class="text-muted mb-3 fs-5">🎂 <strong>@Localizer["AgeLabel"]:</strong> @age @Localizer["YearsOldUnit"]</p>
                 }
-                <a asp-controller="Chat" asp-action="Conversation" asp-route-receiverId="@chuTro?.Id" class="btn btn-success fw-bold shadow-sm">💬 Nhắn tin cho chủ trọ</a>
+                <a asp-controller="Chat" asp-action="Conversation" asp-route-receiverId="@chuTro?.Id" class="btn btn-success fw-bold shadow-sm">💬 @Localizer["MessageLandlord"]</a>
             </div>
         </div>
     </div>
 
-    <h3 class="text-primary fw-bold mb-4">🏠 Các phòng đang cho thuê (@Model.Count() phòng)</h3>
+    <h3 class="text-primary fw-bold mb-4">🏠 @Localizer["RoomsForRentCount", Model.Count()]</h3>
 
     <div class="row">
         @if (Model != null && Model.Any())
@@ -67,22 +71,22 @@
 
                         @if (!string.IsNullOrEmpty(firstImage))
                         {
-                            <img src="~/images/@firstImage" class="card-img-top" alt="Hình phòng trọ" style="height: 250px; object-fit: cover; border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                            <img src="~/images/@firstImage" class="card-img-top" alt="@Localizer["RoomPhotoAlt"]" style="height: 250px; object-fit: cover; border-top-left-radius: 12px; border-top-right-radius: 12px;">
                         }
                         else
                         {
                             <div class="bg-secondary text-white d-flex justify-content-center align-items-center" style="height: 250px; border-top-left-radius: 12px; border-top-right-radius: 12px;">
-                                <span>Chưa có hình ảnh</span>
+                                <span>@Localizer["NoImage"]</span>
                             </div>
                         }
 
                         <div class="card-body">
-                            <h5 class="card-title text-danger fw-bold mb-2">@item.Gia.ToString("N0") VNĐ/Tháng</h5>
-                            <p class="card-text text-truncate" style="max-width: 100%;">@item.MoTa</p>
-                            <p class="card-text"><small class="text-muted">📍 @item.DiaChi</small></p>
+                            <h5 class="card-title text-danger fw-bold mb-2">@item.Gia.ToString("N0") @Localizer["VNDPerMonth"]</h5>
+                            <p class="card-text text-truncate" style="max-width: 100%;">@dich(item.MoTa)</p>
+                            <p class="card-text"><small class="text-muted">📍 @dich(item.DiaChi)</small></p>
                         </div>
                         <div class="card-footer bg-white border-top-0 pb-3">
-                            <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary w-100 fw-bold">Xem chi tiết</a>
+                            <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary w-100 fw-bold">@Localizer["ViewDetails"]</a>
                         </div>
                     </div>
                 </div>
@@ -91,7 +95,7 @@
         else
         {
             <div class="col-12 text-center mt-4">
-                <h5 class="text-muted">Chủ trọ này hiện chưa đăng phòng nào.</h5>
+                <h5 class="text-muted">@Localizer["LandlordNoRooms"]</h5>
             </div>
         }
     </div>

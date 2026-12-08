@@ -16,18 +16,27 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <div class="mb-3">
-                <label asp-for="MoTa" class="form-label fw-bold"></label>
+                <label asp-for="MoTa" class="form-label fw-bold">@Localizer["RoomDescLabel"]</label>
                 <textarea asp-for="MoTa" class="form-control" rows="4" placeholder="@Localizer["RoomDescPlaceholder"]"></textarea>
                 <span asp-validation-for="MoTa" class="text-danger"></span>
             </div>
 
+            <div class="mb-3">
+                <label asp-for="LoaiHinh" class="form-label fw-bold">@Localizer["RoomTypeFilter"]</label>
+                <select asp-for="LoaiHinh" class="form-select">
+                    <option value="@LoaiHinhPhong.PhongRieng">@Localizer["PrivateRoom"]</option>
+                    <option value="@LoaiHinhPhong.KyTucXa">@Localizer["Dormitory"]</option>
+                </select>
+                <div class="form-text">@Localizer["RoomTypeHint"]</div>
+            </div>
+
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label asp-for="ChieuDai" class="form-label fw-bold"></label>
+                    <label asp-for="ChieuDai" class="form-label fw-bold">@Localizer["RoomLengthLabel"]</label>
                     <input asp-for="ChieuDai" type="number" step="0.1" class="form-control" placeholder="@Localizer["LengthPlaceholder"]" />
                 </div>
                 <div class="col-md-6 mb-3">
-                    <label asp-for="ChieuRong" class="form-label fw-bold"></label>
+                    <label asp-for="ChieuRong" class="form-label fw-bold">@Localizer["RoomWidthLabel"]</label>
                     <input asp-for="ChieuRong" type="number" step="0.1" class="form-control" placeholder="@Localizer["WidthPlaceholder"]" />
                 </div>
             </div>
@@ -35,11 +44,11 @@
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label fw-bold text-dark">⏳ @Localizer["PostDuration"]</label>
-                    <input type="number" name="soNgayDangBai" class="form-control" value="30" min="1" placeholder="Mặc định: 30 ngày" />
+                    <input type="number" name="soNgayDangBai" class="form-control" value="30" min="1" placeholder="@Localizer["DefaultDaysHint30"]" />
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label fw-bold text-dark">⏳ @Localizer["HoldDuration"]</label>
-                    <input type="number" name="soNgayGiuPhong" class="form-control" value="7" min="1" placeholder="Mặc định: 7 ngày" />
+                    <input type="number" name="soNgayGiuPhong" class="form-control" value="7" min="1" placeholder="@Localizer["DefaultDaysHint7"]" />
                 </div>
             </div>
 
@@ -195,7 +204,7 @@
         document.getElementById('btnTimViTri').addEventListener('click', function () {
             var address = document.getElementById('HiddenDiaChi').value;
             if (!address || address.length < 5) {
-                alert("Vui lòng chọn đầy đủ Tỉnh/Quận/Phường và Số nhà!");
+                alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["FullAddressRequired"].Value)));
                 return;
             }
 
@@ -228,13 +237,13 @@
                                         map.flyTo([lat, lon], 15);
                                         marker.setLatLng([lat, lon]);
                                         updateLatLng(lat, lon);
-                                        alert("Hệ thống không tìm thấy số nhà cụ thể này. Bản đồ đã được di chuyển đến khu vực: " + fallbackAddress + ". Vui lòng kéo ghim đến đúng vị trí nhà trọ của bạn!");
+                                        alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapMovedToArea"].Value)) + fallbackAddress + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapDragPinHint"].Value)));
                                     } else {
-                                        alert("Vẫn không tìm thấy khu vực này. Bạn hãy tự kéo ghim đến đúng vị trí nhé!");
+                                        alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapAreaNotFound"].Value)));
                                     }
                                 });
                         } else {
-                            alert("Bản đồ không tìm thấy tọa độ chính xác. Bạn có thể kéo thả ghim bằng tay nhé!");
+                            alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapNoCoords"].Value)));
                         }
                     }
                 })
@@ -246,7 +255,7 @@
             if (navigator.geolocation) {
                 let btn = this;
                 let oldText = btn.innerHTML;
-                btn.innerHTML = '⏳ Đang định vị...';
+                btn.innerHTML = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["LocatingSpinner"].Value));
 
                 navigator.geolocation.getCurrentPosition(function(position) {
                     var lat = position.coords.latitude;
@@ -258,11 +267,11 @@
 
                     btn.innerHTML = oldText;
                 }, function(error) {
-                    alert("❌ Không thể lấy vị trí. Vui lòng kiểm tra xem bạn đã cho phép trình duyệt truy cập vị trí chưa.");
+                    alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["LocationBlocked"].Value)));
                     btn.innerHTML = oldText;
                 }, { enableHighAccuracy: true });
             } else {
-                alert("❌ Trình duyệt của bạn không hỗ trợ định vị GPS.");
+                alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["GeolocationUnsupported"].Value)));
             }
         });
 
@@ -305,7 +314,7 @@
                     selectedCity.districts.forEach(district => {
                         let distName = district.name;
                         // Ghi chú cho TP Thủ Đức
-                        if(distName === "Thành phố Thủ Đức") distName = "TP Thủ Đức (Quận 2, 9, Thủ Đức cũ)";
+                        if(distName === "Thành phố Thủ Đức") distName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ThuDucNote"].Value));
 
                         cboDistrict.add(new Option(distName, district.code));
                     });

@@ -7,6 +7,7 @@
 
 @{
     ViewData["Title"] = Localizer["FindRoom"];
+    var dich = (Func<string?, string>)ViewBag.Dich;
     var danhSachTruong = ViewBag.DanhSachTruong as List<TruongDaiHoc>;
     var saoDict = ViewBag.SaoDict as Dictionary<int, double> ?? new Dictionary<int, double>();
 
@@ -30,7 +31,7 @@
         {
             tamLat = selectedTruong.Latitude;
             tamLng = selectedTruong.Longitude;
-            tenTruongTam = selectedTruong.TenTruong;
+            tenTruongTam = dich(selectedTruong.TenTruong);
         }
     }
 
@@ -42,7 +43,7 @@
         {
             lat = p.PhongTro.Latitude,
             lng = p.PhongTro.Longitude,
-            gia = p.PhongTro.Gia.ToString("N0") + "đ",
+            gia = p.PhongTro.Gia.ToString("N0") + Localizer["CurrencyUnit"].Value,
             id = p.PhongTro.Id,
             anh = !string.IsNullOrEmpty(p.PhongTro.HinhAnh) ? p.PhongTro.HinhAnh.Split(',')[0] : "",
             khoangCach = p.KhoangCach.ToString("0.0"),
@@ -126,7 +127,7 @@
                         <label class="form-label fw-bold text-secondary">@Localizer["ProvinceCity"]</label>
                         <select id="cityFilter" class="form-select rounded-pill">
                             <option value="all">@Localizer["All"]</option>
-                            <option value="Hồ Chí Minh" selected>Hồ Chí Minh</option>
+                            <option value="Hồ Chí Minh" selected>@Localizer["CityHCM"]</option>
                         </select>
                     </div>
                     <div class="col-md-3">
@@ -154,11 +155,30 @@
                                     <optgroup label="@Localizer["Area"] @group.Key" data-quan="@group.Key">
                                         @foreach (var truong in group)
                                         {
-                                            <option value="@truong.Id" data-type="@truong.LoaiTruong" data-quan="@truong.Quan" selected="@(currentTruongId == truong.Id)">@truong.TenTruong</option>
+                                            <option value="@truong.Id" data-type="@truong.LoaiTruong" data-quan="@truong.Quan" selected="@(currentTruongId == truong.Id)">@dich(truong.TenTruong)</option>
                                         }
                                     </optgroup>
                                 }
                             }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold text-secondary">@Localizer["RoomTypeFilter"]</label>
+                        <select name="loaiHinh" class="form-select rounded-pill">
+                            <option value="">@Localizer["AllRoomTypes"]</option>
+                            <option value="PhongRieng" selected="@(ViewBag.LoaiHinh?.ToString() == "PhongRieng")">@Localizer["PrivateRoom"]</option>
+                            <option value="KyTucXa" selected="@(ViewBag.LoaiHinh?.ToString() == "KyTucXa")">@Localizer["Dormitory"]</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold text-secondary">@Localizer["SortBy"]</label>
+                        <select name="sortBy" class="form-select rounded-pill">
+                            <option value="distance_asc" selected="@(ViewBag.SortBy?.ToString() == "distance_asc")">@Localizer["SortDistance"]</option>
+                            <option value="price_asc" selected="@(ViewBag.SortBy?.ToString() == "price_asc")">@Localizer["SortPriceAsc"]</option>
+                            <option value="price_desc" selected="@(ViewBag.SortBy?.ToString() == "price_desc")">@Localizer["SortPriceDesc"]</option>
                         </select>
                     </div>
                 </div>
@@ -244,7 +264,7 @@
                                 <img src="@firstImage" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eeeeee/999999?text=Error';" class="card-img-top" style="height: 240px; object-fit: cover;">
 
                                 <div class="card-body d-flex flex-column">
-                                    <h4 class="card-title text-primary fw-bold mb-1">@item.PhongTro.Gia.ToString("N0") VNĐ</h4>
+                                    <h4 class="card-title text-primary fw-bold mb-1">@item.PhongTro.Gia.ToString("N0") @Localizer["CurrencyUnit"]</h4>
 
                                     <div class="text-warning mb-3 fs-6">
                                         @for (int i = 1; i <= 5; i++)
@@ -261,7 +281,7 @@
                                         <span class="text-muted ms-1 fs-6">(@saoTrungBinh.ToString("0.0"))</span>
                                     </div>
 
-                                    <small class="text-muted d-block mb-3"><i class="bi bi-geo-alt-fill text-danger me-1"></i> @item.PhongTro.DiaChi</small>
+                                    <small class="text-muted d-block mb-3"><i class="bi bi-geo-alt-fill text-danger me-1"></i> @dich(item.PhongTro.DiaChi)</small>
 
                                     <div class="mt-auto">
                                         <a asp-action="Details" asp-route-id="@item.PhongTro.Id" class="btn btn-outline-primary w-100 rounded-pill fw-bold">@Localizer["ViewDetails"]</a>
@@ -358,7 +378,7 @@
             var tamLng = @tamLng.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var radiusMeters = @radiusMeters;
             var isHasData = @hasData.ToString().ToLower();
-            var tenTruong = '@Html.Raw(tenTruongTam)';
+            var tenTruong = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(tenTruongTam));
             var listPhongRaw = @Html.Raw(listPhongJson);
 
             var map = L.map('bigMap').setView([tamLat, tamLng], 14);

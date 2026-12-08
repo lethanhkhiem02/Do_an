@@ -1,0 +1,116 @@
+@model List<Do_an_co_so.Api.Dtos.HopDongDto>
+@using Do_an_co_so.Models
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["ContractManagement"].Value;
+
+    string TenTrangThai(string trangThai) => trangThai switch
+    {
+        HopDongTrangThai.ChoKy => Localizer["StatusWaitingSign"].Value,
+        HopDongTrangThai.DaKy => Localizer["StatusSigned"].Value,
+        HopDongTrangThai.DaHuy => Localizer["StatusCancelled"].Value,
+        _ => trangThai
+    };
+
+    string MauTrangThai(string trangThai) => trangThai switch
+    {
+        HopDongTrangThai.ChoKy => "bg-warning text-dark",
+        HopDongTrangThai.DaKy => "bg-success",
+        HopDongTrangThai.DaHuy => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="fw-bold m-0">
+            <i class="bi bi-file-earmark-text text-primary"></i> @Localizer["ContractManagement"]
+        </h2>
+        @if (User.IsInRole("ChuTro"))
+        {
+            <a asp-action="Tao" class="btn btn-primary fw-bold shadow-sm">
+                <i class="bi bi-plus-circle"></i> @Localizer["CreateContract"]
+            </a>
+        }
+    </div>
+    <hr />
+
+    @if (TempData["Loi"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Loi"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ThanhCong"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["ThanhCong"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-dark text-center">
+                <tr>
+                    <th width="9%">@Localizer["ContractCode"]</th>
+                    <th width="24%">@Localizer["ContractRoom"]</th>
+                    <th width="21%">@Localizer["ContractParties"]</th>
+                    <th width="16%">@Localizer["ContractTermTitle"]</th>
+                    <th width="12%">@Localizer["Status"]</th>
+                    <th width="18%">@Localizer["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">@Localizer["NoContracts"]</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var h in Model)
+                    {
+                        <tr class="@(h.ConChoMinhKy ? "table-warning" : "")">
+                            <td class="text-center fw-bold">#@h.Id</td>
+                            <td>
+                                <div class="fw-bold">@h.DiaChiPhong</div>
+                                <div class="small text-muted">@h.TenPhong</div>
+                            </td>
+                            <td class="small">
+                                <div><span class="text-muted">A:</span> @h.TenBenA</div>
+                                <div><span class="text-muted">B:</span> @h.TenBenB</div>
+                            </td>
+                            <td class="small">
+                                <div>@h.NgayBatDau.ToString("dd/MM/yyyy") - @h.NgayKetThuc.ToString("dd/MM/yyyy")</div>
+                                <div class="text-muted">@h.ThoiHanThang @Localizer["Month"]</div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @MauTrangThai(h.TrangThai)">@TenTrangThai(h.TrangThai)</span>
+                            </td>
+                            <td class="text-center">
+                                <a asp-action="ChiTiet" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary w-100 mb-1">
+                                    @Localizer["ViewContract"]
+                                </a>
+                                @if (h.ConChoMinhKy)
+                                {
+                                    <form asp-action="Ky" asp-route-id="@h.Id" method="post" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-success fw-bold w-100"
+                                                onclick="return confirm('@Localizer["ConfirmSignContract"]');">
+                                            <i class="bi bi-pen"></i> @Localizer["SignContract"]
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

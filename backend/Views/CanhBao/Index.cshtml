@@ -1,0 +1,176 @@
+@model List<Do_an_co_so.Api.Dtos.CanhBaoItemDto>
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["AiWarningQueue"].Value;
+    var daXuLyHienTai = ViewData["DaXuLy"] as bool?;
+    var loaiViPhamChon = ViewData["LoaiViPham"] as string;
+
+    string TenViPham(string loai) => loai switch
+    {
+        "AnhTrungLap" => Localizer["WarningDuplicateImage"].Value,
+        "AnhMauTrenMang" => Localizer["WarningStockImage"].Value,
+        "SpamNhieuBai" => Localizer["WarningSpamPosts"].Value,
+        _ => Localizer["WarningUnknown"].Value
+    };
+}
+
+<div class="container-fluid mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="text-danger fw-bold m-0">
+            <i class="bi bi-shield-exclamation"></i> @Localizer["AiWarningQueue"]
+        </h2>
+        <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary fw-bold shadow-sm">
+            <i class="bi bi-people-fill"></i> @Localizer["AdminManagement"]
+        </a>
+    </div>
+    <hr />
+
+    @if (TempData["Loi"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Loi"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-md-3">
+            <label class="form-label fw-bold small">@Localizer["WarningStatus"]</label>
+            <select name="daXuLy" class="form-select">
+                <option value="">@Localizer["AllStatuses"]</option>
+                <option value="false" selected="@(daXuLyHienTai == false)">@Localizer["NotHandledYet"]</option>
+                <option value="true" selected="@(daXuLyHienTai == true)">@Localizer["Handled"]</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold small">@Localizer["ViolationType"]</label>
+            <select name="loaiViPham" class="form-select">
+                <option value="">@Localizer["All"]</option>
+                <option value="AnhTrungLap" selected="@(loaiViPhamChon == "AnhTrungLap")">@Localizer["WarningDuplicateImage"]</option>
+                <option value="AnhMauTrenMang" selected="@(loaiViPhamChon == "AnhMauTrenMang")">@Localizer["WarningStockImage"]</option>
+                <option value="SpamNhieuBai" selected="@(loaiViPhamChon == "SpamNhieuBai")">@Localizer["WarningSpamPosts"]</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary fw-bold w-100"><i class="bi bi-funnel"></i> @Localizer["SearchArea"]</button>
+        </div>
+        <div class="col-md-4 text-md-end text-muted small">
+            @Localizer["WarningUnreadCount"]: <strong class="text-danger">@Model.Count(c => !c.DaXuLy)</strong>
+        </div>
+    </form>
+
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-dark text-center">
+                <tr>
+                    <th width="9%">@Localizer["WarningDate"]</th>
+                    <th width="16%">@Localizer["LandlordInfo"]</th>
+                    <th width="17%">@Localizer["RoomDetails"]</th>
+                    <th width="12%">@Localizer["ViolationType"]</th>
+                    <th width="20%">@Localizer["WarningEvidence"]</th>
+                    <th width="26%">@Localizer["AdminActions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center p-4 text-muted fw-bold">
+                            @Localizer["NoWarningsFound"]
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var c in Model)
+                    {
+                        <tr class="@(c.DaXuLy ? "" : "table-warning")">
+                            <td class="text-center text-muted small">@c.NgayTao.ToString("dd/MM/yyyy HH:mm")</td>
+
+                            <td>
+                                <div class="fw-bold text-primary">@(c.TenChuTro ?? c.EmailChuTro ?? "-")</div>
+                                <small class="text-muted d-block">@c.EmailChuTro</small>
+                                <small class="text-muted d-block">@c.SoDienThoaiChuTro</small>
+                                @if (c.TrangThaiKhoaChuTro)
+                                {
+                                    <span class="badge bg-danger"><i class="bi bi-lock-fill"></i> @Localizer["Locked"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success"><i class="bi bi-unlock-fill"></i> @Localizer["Active"]</span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (c.PhongTroId.HasValue)
+                                {
+                                    <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@c.PhongTroId"
+                                       target="_blank" class="text-decoration-none fw-bold">
+                                        @Localizer["ViewRoom"] #@c.PhongTroId
+                                    </a>
+                                    <div class="small text-muted">@c.TieuDePhongTro</div>
+                                    <div class="small text-danger fw-bold">
+                                        @c.GiaPhongTro?.ToString("N0") đ @Localizer["VNDPerMonth"]
+                                    </div>
+                                    <div class="small">@c.DiaChiPhongTro</div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted fst-italic">@Localizer["None"]</span>
+                                }
+                            </td>
+
+                            <td class="text-center">
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">@TenViPham(c.LoaiViPham)</span>
+                            </td>
+
+                            <td>
+                                <div class="small mb-1">@c.MoTaChiTiet</div>
+                                @if (!string.IsNullOrWhiteSpace(c.AnhBangChungUrl))
+                                {
+                                    <a href="/@c.AnhBangChungUrl" target="_blank" title="@Localizer["ClickToEnlarge"]">
+                                        <img src="/@c.AnhBangChungUrl" alt="@Localizer["Image"]"
+                                             class="img-thumbnail" style="width: 90px; height: 68px; object-fit: cover;" />
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted fst-italic small">@Localizer["NoEvidenceImage"]</span>
+                                }
+                            </td>
+
+                            <td class="text-center">
+                                <form asp-action="XuLy" method="post" class="d-inline-block">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <input type="hidden" name="daXuLy" value="@(daXuLyHienTai?.ToString().ToLowerInvariant())" />
+                                    <input type="hidden" name="loaiViPham" value="@loaiViPhamChon" />
+
+                                    <div class="btn-group btn-group-sm w-100 mb-1" role="group">
+                                        <button type="submit" name="khoaTaiKhoan" value="false"
+                                                class="btn btn-outline-success fw-bold @(c.DaXuLy ? "disabled" : "")"
+                                                onclick="return confirm('@Localizer["ConfirmMarkHandled"]');">
+                                            <i class="bi bi-check2-circle"></i> @Localizer["MarkHandled"]
+                                        </button>
+                                        <button type="submit" name="khoaTaiKhoan" value="true"
+                                                class="btn btn-danger fw-bold @(c.DaXuLy || c.TrangThaiKhoaChuTro ? "disabled" : "")"
+                                                onclick="return confirm('@Localizer["ConfirmLockLandlord"]');">
+                                            <i class="bi bi-person-lock"></i> @Localizer["LockAccount"]
+                                        </button>
+                                    </div>
+
+                                    @if (c.DaXuLy)
+                                    {
+                                        <span class="badge bg-secondary"><i class="bi bi-check-all"></i> @Localizer["Handled"]</span>
+                                    }
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

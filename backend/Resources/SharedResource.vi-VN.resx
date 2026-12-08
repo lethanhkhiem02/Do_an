@@ -1161,4 +1161,961 @@
   <data name="Avatar" xml:space="preserve">
     <value>Ảnh đại diện</value>
   </data>
+  <data name="NavAiWarnings" xml:space="preserve">
+    <value>Cảnh báo AI</value>
+  </data>
+  <data name="AiWarningQueue" xml:space="preserve">
+    <value>Hàng đợi cảnh báo ảnh bất thường</value>
+  </data>
+  <data name="WarningStatus" xml:space="preserve">
+    <value>Trạng thái xử lý</value>
+  </data>
+  <data name="AllStatuses" xml:space="preserve">
+    <value>Mọi trạng thái</value>
+  </data>
+  <data name="NotHandledYet" xml:space="preserve">
+    <value>Chưa xử lý</value>
+  </data>
+  <data name="Handled" xml:space="preserve">
+    <value>Đã xử lý</value>
+  </data>
+  <data name="WarningUnreadCount" xml:space="preserve">
+    <value>Số cảnh báo chưa xử lý</value>
+  </data>
+  <data name="WarningDate" xml:space="preserve">
+    <value>Ngày cảnh báo</value>
+  </data>
+  <data name="ViolationType" xml:space="preserve">
+    <value>Loại vi phạm</value>
+  </data>
+  <data name="WarningDuplicateImage" xml:space="preserve">
+    <value>Ảnh trùng lặp</value>
+  </data>
+  <data name="WarningStockImage" xml:space="preserve">
+    <value>Ảnh mẫu trên mạng</value>
+  </data>
+  <data name="WarningSpamPosts" xml:space="preserve">
+    <value>Spam nhiều bài</value>
+  </data>
+  <data name="WarningUnknown" xml:space="preserve">
+    <value>Vi phạm khác</value>
+  </data>
+  <data name="WarningEvidence" xml:space="preserve">
+    <value>Bằng chứng</value>
+  </data>
+  <data name="NoEvidenceImage" xml:space="preserve">
+    <value>Không có ảnh bằng chứng</value>
+  </data>
+  <data name="NoWarningsFound" xml:space="preserve">
+    <value>Hiện không có cảnh báo nào khớp bộ lọc.</value>
+  </data>
+  <data name="MarkHandled" xml:space="preserve">
+    <value>Đánh dấu đã xử lý</value>
+  </data>
+  <data name="ConfirmMarkHandled" xml:space="preserve">
+    <value>Bạn xác nhận đã xử lý cảnh báo này?</value>
+  </data>
+  <data name="ConfirmLockLandlord" xml:space="preserve">
+    <value>Khóa tài khoản chủ trọ này và đánh dấu đã xử lý?</value>
+  </data>
+  <data name="WarningNotFound" xml:space="preserve">
+    <value>Không tìm thấy cảnh báo yêu cầu.</value>
+  </data>
+  <data name="NavUtilities" xml:space="preserve">
+    <value>Tiện ích</value>
+  </data>
+  <data name="NavNotifications" xml:space="preserve">
+    <value>Thông báo</value>
+  </data>
+  <data name="NotificationInbox" xml:space="preserve">
+    <value>Hộp thư thông báo</value>
+  </data>
+  <data name="MarkAllRead" xml:space="preserve">
+    <value>Đọc tất cả</value>
+  </data>
+  <data name="MarkAsRead" xml:space="preserve">
+    <value>Đánh dấu đã đọc</value>
+  </data>
+  <data name="Unread" xml:space="preserve">
+    <value>Chưa đọc</value>
+  </data>
+  <data name="NoNotifications" xml:space="preserve">
+    <value>Chưa có thông báo nào.</value>
+  </data>
+  <data name="NavAppointments" xml:space="preserve">
+    <value>Lịch hẹn xem phòng</value>
+  </data>
+  <data name="AppointmentManagement" xml:space="preserve">
+    <value>Quản lý lịch hẹn xem phòng</value>
+  </data>
+  <data name="AppointmentsYouBooked" xml:space="preserve">
+    <value>Lịch hẹn bạn đã đặt</value>
+  </data>
+  <data name="ViewingRequestsForYou" xml:space="preserve">
+    <value>Yêu cầu xem phòng gửi đến bạn</value>
+  </data>
+  <data name="AppointmentRoom" xml:space="preserve">
+    <value>Phòng hẹn xem</value>
+  </data>
+  <data name="AppointmentTime" xml:space="preserve">
+    <value>Thời gian hẹn</value>
+  </data>
+  <data name="AppointmentNote" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="AppointmentNotePlaceholder" xml:space="preserve">
+    <value>Ghi chú cho chủ trọ (tối đa 300 ký tự)</value>
+  </data>
+  <data name="NoAppointments" xml:space="preserve">
+    <value>Chưa có lịch hẹn nào.</value>
+  </data>
+  <data name="AppointmentRequested" xml:space="preserve">
+    <value>Đã gửi yêu cầu xem phòng tới chủ trọ.</value>
+  </data>
+  <data name="BookViewing" xml:space="preserve">
+    <value>Đặt lịch xem phòng</value>
+  </data>
+  <data name="BookViewingHint" xml:space="preserve">
+    <value>Chỉ tài khoản đang giữ chỗ bằng tiền cọc mới được đặt lịch xem phòng.</value>
+  </data>
+  <data name="NoDepositedRoomForViewing" xml:space="preserve">
+    <value>Bạn chưa đặt cọc phòng nào nên chưa thể hẹn xem phòng.</value>
+  </data>
+  <data name="SubmitAppointment" xml:space="preserve">
+    <value>Gửi yêu cầu</value>
+  </data>
+  <data name="StatusPending" xml:space="preserve">
+    <value>Chờ xác nhận</value>
+  </data>
+  <data name="StatusConfirmed" xml:space="preserve">
+    <value>Đã xác nhận</value>
+  </data>
+  <data name="StatusDeclined" xml:space="preserve">
+    <value>Đã từ chối</value>
+  </data>
+  <data name="Student" xml:space="preserve">
+    <value>Sinh viên</value>
+  </data>
+  <data name="Confirm" xml:space="preserve">
+    <value>Xác nhận</value>
+  </data>
+  <data name="ConfirmAcceptAppointment" xml:space="preserve">
+    <value>Bạn xác nhận đồng ý lịch hẹn này?</value>
+  </data>
+  <data name="ConfirmDeclineAppointment" xml:space="preserve">
+    <value>Bạn chắc chắn từ chối lịch hẹn này?</value>
+  </data>
+  <data name="AiAssistantOpen" xml:space="preserve">
+    <value>Mở trợ lý ảo</value>
+  </data>
+  <data name="AiAssistantName" xml:space="preserve">
+    <value>Trợ lý RoomFinder</value>
+  </data>
+  <data name="AiAssistantGreeting" xml:space="preserve">
+    <value>👋 Chào bạn! Mình là trợ lý tự động hỗ trợ tìm trọ cho sinh viên. Bạn cần giúp gì ạ?</value>
+  </data>
+  <data name="AiAskPlaceholder" xml:space="preserve">
+    <value>Nhập câu hỏi...</value>
+  </data>
+  <data name="AiTyping" xml:space="preserve">
+    <value>Đang soạn tin...</value>
+  </data>
+  <data name="AiError" xml:space="preserve">
+    <value>Hệ thống đang bận, vui lòng thử lại sau.</value>
+  </data>
+  <data name="FooterTagline" xml:space="preserve">
+    <value>Giải pháp tìm kiếm phòng trọ hàng đầu dành cho sinh viên.</value>
+  </data>
+  <data name="AboutUs" xml:space="preserve">
+    <value>Về chúng tôi</value>
+  </data>
+  <data name="Support" xml:space="preserve">
+    <value>Hỗ trợ</value>
+  </data>
+  <data name="PrivacyPolicy" xml:space="preserve">
+    <value>Chính sách bảo mật</value>
+  </data>
+  <data name="PostingGuide" xml:space="preserve">
+    <value>Hướng dẫn đăng tin</value>
+  </data>
+  <data name="Contact" xml:space="preserve">
+    <value>Liên hệ</value>
+  </data>
+  <data name="FooterAddress" xml:space="preserve">
+    <value>Quận Bình Thạnh, TP.HCM</value>
+  </data>
+  <data name="FooterCopyright" xml:space="preserve">
+    <value>Nền tảng hỗ trợ tìm trọ sinh viên</value>
+  </data>
+  <data name="NavContracts" xml:space="preserve">
+    <value>Hợp đồng thuê</value>
+  </data>
+  <data name="ContractManagement" xml:space="preserve">
+    <value>Hợp đồng thuê phòng</value>
+  </data>
+  <data name="ContractDetailTitle" xml:space="preserve">
+    <value>Chi tiết hợp đồng thuê phòng</value>
+  </data>
+  <data name="ContractTitle" xml:space="preserve">
+    <value>HỢP ĐỒNG THUÊ PHÒNG TRỌ</value>
+  </data>
+  <data name="ContractCode" xml:space="preserve">
+    <value>Số hợp đồng</value>
+  </data>
+  <data name="ContractRoom" xml:space="preserve">
+    <value>Phòng thuê</value>
+  </data>
+  <data name="ContractParties" xml:space="preserve">
+    <value>Hai bên</value>
+  </data>
+  <data name="ContractPartyA" xml:space="preserve">
+    <value>Bên A (chủ trọ)</value>
+  </data>
+  <data name="ContractPartyB" xml:space="preserve">
+    <value>Bên B (sinh viên)</value>
+  </data>
+  <data name="ContractBirthDay" xml:space="preserve">
+    <value>Ngày sinh</value>
+  </data>
+  <data name="ContractRent" xml:space="preserve">
+    <value>Giá thuê</value>
+  </data>
+  <data name="ContractTermTitle" xml:space="preserve">
+    <value>Thời hạn thuê</value>
+  </data>
+  <data name="ContractStartDate" xml:space="preserve">
+    <value>Ngày bắt đầu</value>
+  </data>
+  <data name="ContractEndDate" xml:space="preserve">
+    <value>Ngày kết thúc</value>
+  </data>
+  <data name="ContractCreatedOn" xml:space="preserve">
+    <value>Ngày lập</value>
+  </data>
+  <data name="ContractSignA" xml:space="preserve">
+    <value>Bên A ký lúc</value>
+  </data>
+  <data name="ContractSignB" xml:space="preserve">
+    <value>Bên B ký lúc</value>
+  </data>
+  <data name="ContractNotSignedYet" xml:space="preserve">
+    <value>Chưa ký</value>
+  </data>
+  <data name="ContractWaitingYourSign" xml:space="preserve">
+    <value>Hợp đồng đang chờ bạn ký để có hiệu lực.</value>
+  </data>
+  <data name="ContractCreateHint" xml:space="preserve">
+    <value>Lập hợp đồng được tính là chữ ký của Bên A. Hợp đồng có hiệu lực khi Bên B ký xác nhận.</value>
+  </data>
+  <data name="CreateContract" xml:space="preserve">
+    <value>Lập hợp đồng</value>
+  </data>
+  <data name="SelectRoomForContract" xml:space="preserve">
+    <value>Chọn phòng đang cho thuê để lập hợp đồng</value>
+  </data>
+  <data name="ViewContract" xml:space="preserve">
+    <value>Xem hợp đồng</value>
+  </data>
+  <data name="SignContract" xml:space="preserve">
+    <value>Đồng ý và ký</value>
+  </data>
+  <data name="CancelContract" xml:space="preserve">
+    <value>Hủy hợp đồng</value>
+  </data>
+  <data name="ConfirmSignContract" xml:space="preserve">
+    <value>Bạn xác nhận ký hợp đồng này?</value>
+  </data>
+  <data name="ConfirmCancelContract" xml:space="preserve">
+    <value>Bạn chắc chắn hủy hợp đồng đang chờ ký này?</value>
+  </data>
+  <data name="NoContracts" xml:space="preserve">
+    <value>Chưa có hợp đồng nào.</value>
+  </data>
+  <data name="StatusWaitingSign" xml:space="preserve">
+    <value>Chờ ký</value>
+  </data>
+  <data name="StatusSigned" xml:space="preserve">
+    <value>Đã ký</value>
+  </data>
+  <data name="StatusCancelled" xml:space="preserve">
+    <value>Đã hủy</value>
+  </data>
+  <data name="ContractTermRange" xml:space="preserve">
+    <value>Thời hạn thuê phải từ 1 đến 120 tháng.</value>
+  </data>
+  <data name="ContractCreated" xml:space="preserve">
+    <value>Đã lập hợp đồng và chờ bên còn lại ký.</value>
+  </data>
+  <data name="ContractFullySigned" xml:space="preserve">
+    <value>Hợp đồng đã đủ hai chữ ký và có hiệu lực.</value>
+  </data>
+  <data name="ContractSignedWaitOther" xml:space="preserve">
+    <value>Bạn đã ký, chờ bên còn lại xác nhận.</value>
+  </data>
+  <data name="NavWallet" xml:space="preserve">
+    <value>Ví của tôi</value>
+  </data>
+  <data name="WalletTitle" xml:space="preserve">
+    <value>Ví của tôi</value>
+  </data>
+  <data name="WalletBalance" xml:space="preserve">
+    <value>Số dư khả dụng</value>
+  </data>
+  <data name="WalletTopUp" xml:space="preserve">
+    <value>Nạp tiền vào ví</value>
+  </data>
+  <data name="TransactionHistory" xml:space="preserve">
+    <value>Lịch sử giao dịch</value>
+  </data>
+  <data name="NoTransactions" xml:space="preserve">
+    <value>Chưa có giao dịch nào</value>
+  </data>
+  <data name="TxnDate" xml:space="preserve">
+    <value>Thời gian</value>
+  </data>
+  <data name="TxnRoom" xml:space="preserve">
+    <value>Phòng</value>
+  </data>
+  <data name="TxnType" xml:space="preserve">
+    <value>Loại giao dịch</value>
+  </data>
+  <data name="TxnAmount" xml:space="preserve">
+    <value>Số tiền</value>
+  </data>
+  <data name="TxnCommission" xml:space="preserve">
+    <value>Hoa hồng nền tảng</value>
+  </data>
+  <data name="InvoiceRental" xml:space="preserve">
+    <value>Thuê phòng</value>
+  </data>
+  <data name="InvoiceDeposit" xml:space="preserve">
+    <value>Đặt cọc giữ chỗ</value>
+  </data>
+  <data name="InvoicePenalty" xml:space="preserve">
+    <value>Phạt hủy cọc</value>
+  </data>
+  <data name="TxnStatusCompleted" xml:space="preserve">
+    <value>Hoàn tất</value>
+  </data>
+  <data name="TxnStatusHeld" xml:space="preserve">
+    <value>Đang giữ hộ</value>
+  </data>
+  <data name="TxnStatusReleased" xml:space="preserve">
+    <value>Đã giải ngân</value>
+  </data>
+  <data name="TxnStatusRefunded" xml:space="preserve">
+    <value>Đã hoàn tiền</value>
+  </data>
+  <data name="TxnStatusPendingRelease" xml:space="preserve">
+    <value>Chờ giải ngân</value>
+  </data>
+  <data name="TxnStatusToLandlord" xml:space="preserve">
+    <value>Phạt cho chủ trọ</value>
+  </data>
+  <data name="TxnStatusToReporter" xml:space="preserve">
+    <value>Hoàn cho người báo cáo</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Lưu</value>
+  </data>
+  <data name="FilterBtn" xml:space="preserve">
+    <value>Áp dụng bộ lọc</value>
+  </data>
+  <data name="AnonymousUser" xml:space="preserve">
+    <value>Người dùng ẩn danh</value>
+  </data>
+  <data name="NavRoommates" xml:space="preserve">
+    <value>Tìm bạn ở ghép</value>
+  </data>
+  <data name="RoommateTitle" xml:space="preserve">
+    <value>Tìm bạn ở ghép</value>
+  </data>
+  <data name="RoommateIntro" xml:space="preserve">
+    <value>So khớp thói quen, khu vực và ngân sách để tìm người ở cùng phù hợp.</value>
+  </data>
+  <data name="RoommateEditProfile" xml:space="preserve">
+    <value>Hồ sơ ở ghép của tôi</value>
+  </data>
+  <data name="RoommateProfileTitle" xml:space="preserve">
+    <value>Hồ sơ tìm bạn ở ghép</value>
+  </data>
+  <data name="RoommateProfileHint" xml:space="preserve">
+    <value>Thông tin này dùng để chấm điểm tương thích và hiển thị cho người đang tìm bạn.</value>
+  </data>
+  <data name="RoommateNoProfileYet" xml:space="preserve">
+    <value>Bạn chưa lưu hồ sơ ở ghép, nên điểm tương thích chỉ là mức tham khảo.</value>
+  </data>
+  <data name="RoommateProfileSaved" xml:space="preserve">
+    <value>Đã lưu hồ sơ ở ghép.</value>
+  </data>
+  <data name="RoommateAreaRequired" xml:space="preserve">
+    <value>Vui lòng nhập khu vực bạn muốn ở ghép.</value>
+  </data>
+  <data name="RoommateFilterNeed" xml:space="preserve">
+    <value>Nhu cầu</value>
+  </data>
+  <data name="RoommateHasRoom" xml:space="preserve">
+    <value>Đã có phòng</value>
+  </data>
+  <data name="RoommateNoRoom" xml:space="preserve">
+    <value>Chưa có phòng</value>
+  </data>
+  <data name="RoommateHasRoomHint" xml:space="preserve">
+    <value>Tôi đã có phòng, cần tìm người ở cùng để chia tiền.</value>
+  </data>
+  <data name="RoommateNoRoomHint" xml:space="preserve">
+    <value>Tôi chưa có phòng, muốn ghép hoặc cùng đi thuê.</value>
+  </data>
+  <data name="RoommateArea" xml:space="preserve">
+    <value>Khu vực</value>
+  </data>
+  <data name="RoommateAreaPlaceholder" xml:space="preserve">
+    <value>Ví dụ: Gò Vấp, Thủ Đức</value>
+  </data>
+  <data name="RoommateMaxBudget" xml:space="preserve">
+    <value>Chi phí tối đa mỗi người</value>
+  </data>
+  <data name="RoommateBudget" xml:space="preserve">
+    <value>Ngân sách tối đa</value>
+  </data>
+  <data name="RoommateComplement" xml:space="preserve">
+    <value>Bổ trợ nhau</value>
+  </data>
+  <data name="RoommateLinkRoom" xml:space="preserve">
+    <value>Gắn phòng đang có</value>
+  </data>
+  <data name="RoommateLinkRoomHint" xml:space="preserve">
+    <value>Chỉ hiện các phòng do bạn đăng.</value>
+  </data>
+  <data name="RoommateCurrentAddress" xml:space="preserve">
+    <value>Địa chỉ phòng hiện tại</value>
+  </data>
+  <data name="RoommateSharePrice" xml:space="preserve">
+    <value>Giá chia mỗi người</value>
+  </data>
+  <data name="RoommateMoveIn" xml:space="preserve">
+    <value>Thời gian dọn vào</value>
+  </data>
+  <data name="RoommateHabits" xml:space="preserve">
+    <value>Thói quen sinh hoạt</value>
+  </data>
+  <data name="RoommateNote" xml:space="preserve">
+    <value>Mô tả thêm</value>
+  </data>
+  <data name="RoommateVisible" xml:space="preserve">
+    <value>Công khai hồ sơ để người khác tìm thấy</value>
+  </data>
+  <data name="RoommateNoSmoking" xml:space="preserve">
+    <value>Không hút thuốc</value>
+  </data>
+  <data name="RoommateClean" xml:space="preserve">
+    <value>Gọn gàng, sạch sẽ</value>
+  </data>
+  <data name="RoommateCook" xml:space="preserve">
+    <value>Có nấu ăn</value>
+  </data>
+  <data name="RoommatePets" xml:space="preserve">
+    <value>Nuôi thú cưng</value>
+  </data>
+  <data name="MatchScore" xml:space="preserve">
+    <value>độ phù hợp</value>
+  </data>
+  <data name="RoutineTitle" xml:space="preserve">
+    <value>Giờ giấc sinh hoạt</value>
+  </data>
+  <data name="RoutineEarly" xml:space="preserve">
+    <value>Ngủ sớm</value>
+  </data>
+  <data name="RoutineNightOwl" xml:space="preserve">
+    <value>Cú đêm</value>
+  </data>
+  <data name="RoutineFlexible" xml:space="preserve">
+    <value>Linh hoạt</value>
+  </data>
+  <data name="GenderPrefTitle" xml:space="preserve">
+    <value>Giới tính ưu tiên</value>
+  </data>
+  <data name="GenderMale" xml:space="preserve">
+    <value>Nam</value>
+  </data>
+  <data name="GenderFemale" xml:space="preserve">
+    <value>Nữ</value>
+  </data>
+  <data name="GenderNoPreference" xml:space="preserve">
+    <value>Không yêu cầu</value>
+  </data>
+  <data name="MoveInNow" xml:space="preserve">
+    <value>Ngay lập tức</value>
+  </data>
+  <data name="MoveInWeek" xml:space="preserve">
+    <value>Trong tuần</value>
+  </data>
+  <data name="MoveInMonth" xml:space="preserve">
+    <value>Trong tháng</value>
+  </data>
+  <data name="AmenitiesNearby" xml:space="preserve">
+    <value>Tiện ích xung quanh</value>
+  </data>
+  <data name="AmenityScannedOn" xml:space="preserve">
+    <value>Quét ngày</value>
+  </data>
+  <data name="AmenityNone" xml:space="preserve">
+    <value>Khu vực này chưa có dữ liệu tiện ích xung quanh.</value>
+  </data>
+  <data name="AmenityNoneYet" xml:space="preserve">
+    <value>Phòng này chưa được quét tiện ích xung quanh.</value>
+  </data>
+  <data name="AmenityScan" xml:space="preserve">
+    <value>Quét tiện ích xung quanh</value>
+  </data>
+  <data name="AmenityScanDone" xml:space="preserve">
+    <value>Đã quét được {0} tiện ích xung quanh phòng.</value>
+  </data>
+  <data name="ConfirmScanAmenities" xml:space="preserve">
+    <value>Quét lại tiện ích xung quanh phòng này? Dữ liệu cũ sẽ bị thay thế.</value>
+  </data>
+  <data name="AmenityMore" xml:space="preserve">
+    <value>tiện ích khác</value>
+  </data>
+  <data name="AmenityBusStop" xml:space="preserve">
+    <value>Trạm xe buýt</value>
+  </data>
+  <data name="AmenitySupermarket" xml:space="preserve">
+    <value>Siêu thị</value>
+  </data>
+  <data name="AmenityCafe" xml:space="preserve">
+    <value>Quán cà phê</value>
+  </data>
+  <data name="AmenityFuel" xml:space="preserve">
+    <value>Cây xăng</value>
+  </data>
+  <data name="AmenityConvenience" xml:space="preserve">
+    <value>Cửa hàng tiện lợi</value>
+  </data>
+  <data name="NavAiSearch" xml:space="preserve">
+    <value>Tìm phòng bằng AI</value>
+  </data>
+  <data name="AiSearchTitle" xml:space="preserve">
+    <value>Tìm phòng bằng mô tả</value>
+  </data>
+  <data name="AiSearchHint" xml:space="preserve">
+    <value>Diễn đạt nhu cầu của bạn, hệ thống sẽ tự bóc tách tiêu chí và lọc phòng.</value>
+  </data>
+  <data name="AiSearchPlaceholder" xml:space="preserve">
+    <value>Ví dụ: phòng gần Đại học Sư phạm, dưới 3 triệu, có gác, giờ giấc tự do</value>
+  </data>
+  <data name="AiSearchBtn" xml:space="preserve">
+    <value>Tìm bằng AI</value>
+  </data>
+  <data name="AiSearchExamples" xml:space="preserve">
+    <value>Gợi ý: “trọ nữ ở Gò Vấp giá 1,5 triệu”, “phòng duplex District 2 có thang máy”.</value>
+  </data>
+  <data name="AiSearchCriteria" xml:space="preserve">
+    <value>Tiêu chí nhận được:</value>
+  </data>
+  <data name="AiSearchNoResult" xml:space="preserve">
+    <value>Không tìm được phòng nào khớp, thử mô tả rộng hơn nhé.</value>
+  </data>
+  <data name="AiSearchUnavailable" xml:space="preserve">
+    <value>Không thể hoàn tất tìm kiếm AI lúc này, vui lòng thử lại sau.</value>
+  </data>
+  <data name="ConfirmCancelDepositPenalty" xml:space="preserve">
+    <value>Xác nhận HỦY CỌC? Bạn được hoàn {0}đ (50%) vào ví, {1}đ còn lại bị phạt và sẽ trả cho chủ trọ sau {2} ngày nếu không có khiếu nại. Bạn sẽ mất quyền giữ phòng.</value>
+  </data>
+  <data name="CloseBtn" xml:space="preserve">
+    <value>Đóng</value>
+  </data>
+  <data name="ProfileOf" xml:space="preserve">
+    <value>Trang cá nhân của {0}</value>
+  </data>
+  <data name="Landlord" xml:space="preserve">
+    <value>Chủ trọ</value>
+  </data>
+  <data name="EmailLabel" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="PhoneLabel" xml:space="preserve">
+    <value>Điện thoại</value>
+  </data>
+  <data name="AgeLabel" xml:space="preserve">
+    <value>Độ tuổi</value>
+  </data>
+  <data name="YearsOldUnit" xml:space="preserve">
+    <value>tuổi</value>
+  </data>
+  <data name="MessageLandlord" xml:space="preserve">
+    <value>Nhắn tin cho chủ trọ</value>
+  </data>
+  <data name="RoomsForRentCount" xml:space="preserve">
+    <value>Các phòng đang cho thuê ({0} phòng)</value>
+  </data>
+  <data name="LandlordNoRooms" xml:space="preserve">
+    <value>Chủ trọ này hiện chưa đăng phòng nào.</value>
+  </data>
+  <data name="RentalHistoryTitle" xml:space="preserve">
+    <value>Phòng Trọ Đã Thuê</value>
+  </data>
+  <data name="RentalHistoryHeading" xml:space="preserve">
+    <value>Lịch sử thuê phòng của bạn</value>
+  </data>
+  <data name="RentalHistoryNote" xml:space="preserve">
+    <value>Danh sách các phòng bạn đã thanh toán thành công qua VNPay.</value>
+  </data>
+  <data name="RoomDeleted" xml:space="preserve">
+    <value>Phòng đã bị xóa</value>
+  </data>
+  <data name="AmountPaid" xml:space="preserve">
+    <value>Đã thanh toán</value>
+  </data>
+  <data name="RentalDate" xml:space="preserve">
+    <value>Ngày thuê</value>
+  </data>
+  <data name="PickupContactInfo" xml:space="preserve">
+    <value>Thông tin liên hệ nhận phòng:</value>
+  </data>
+  <data name="Unknown" xml:space="preserve">
+    <value>Không rõ</value>
+  </data>
+  <data name="NotUpdated" xml:space="preserve">
+    <value>Chưa cập nhật</value>
+  </data>
+  <data name="ViewAndReview" xml:space="preserve">
+    <value>Xem &amp; Đánh giá</value>
+  </data>
+  <data name="SendMessage" xml:space="preserve">
+    <value>Nhắn tin</value>
+  </data>
+  <data name="NoRoomsRented" xml:space="preserve">
+    <value>Bạn chưa thuê căn phòng nào.</value>
+  </data>
+  <data name="BackToHomeFindRoom" xml:space="preserve">
+    <value>Quay lại trang chủ tìm phòng</value>
+  </data>
+  <data name="RoomPhotoAlt" xml:space="preserve">
+    <value>Hình phòng trọ</value>
+  </data>
+  <data name="Api_MinTopUp" xml:space="preserve">
+    <value>Số tiền nạp tối thiểu là {0}đ.</value>
+  </data>
+  <data name="RoommateStatusTitle" xml:space="preserve">
+    <value>Trạng thái tìm bạn</value>
+  </data>
+  <data name="RoommateEmpty" xml:space="preserve">
+    <value>Chưa có gợi ý nào khớp với tiêu chí của bạn. Hãy cập nhật hồ sơ ở ghép hoặc bỏ bớt bộ lọc để hiện thêm kết quả.</value>
+  </data>
+  <data name="ChatWithUser" xml:space="preserve">
+    <value>Chat với {0}</value>
+  </data>
+  <data name="DefaultUserName" xml:space="preserve">
+    <value>Người dùng</value>
+  </data>
+  <data name="BackToInbox" xml:space="preserve">
+    <value>Quay lại hộp thư</value>
+  </data>
+  <data name="OnlineNow" xml:space="preserve">
+    <value>Đang hoạt động</value>
+  </data>
+  <data name="ReportShort" xml:space="preserve">
+    <value>Báo cáo</value>
+  </data>
+  <data name="ChatStartHint" xml:space="preserve">
+    <value>Hãy gửi lời chào đầu tiên để bắt đầu trò chuyện!</value>
+  </data>
+  <data name="DateToday" xml:space="preserve">
+    <value>Hôm nay</value>
+  </data>
+  <data name="DateYesterday" xml:space="preserve">
+    <value>Hôm qua</value>
+  </data>
+  <data name="ReportUserTitle" xml:space="preserve">
+    <value>BÁO CÁO NGƯỜI DÙNG NÀY</value>
+  </data>
+  <data name="ReportUserNote" xml:space="preserve">
+    <value>Nếu người này có hành vi đe dọa, xúc phạm hoặc lừa đảo, hãy báo cáo ngay để Admin khóa tài khoản nhé!</value>
+  </data>
+  <data name="ChatReason1" xml:space="preserve">
+    <value>Ngôn từ đả kích, chửi thề, xúc phạm</value>
+  </data>
+  <data name="ChatReason2" xml:space="preserve">
+    <value>Quấy rối, làm phiền liên tục</value>
+  </data>
+  <data name="ChatReason3" xml:space="preserve">
+    <value>Lừa đảo chiếm đoạt tài sản</value>
+  </data>
+  <data name="ChatReason4" xml:space="preserve">
+    <value>Gửi tin nhắn rác / Spam</value>
+  </data>
+  <data name="ChatReason5" xml:space="preserve">
+    <value>Lý do khác...</value>
+  </data>
+  <data name="ReportDetailPlaceholder" xml:space="preserve">
+    <value>Ghi chú thêm về hành vi vi phạm...</value>
+  </data>
+  <data name="ImageUploadError" xml:space="preserve">
+    <value>Lỗi upload ảnh</value>
+  </data>
+  <data name="DefaultDaysHint30" xml:space="preserve">
+    <value>Mặc định: 30 ngày</value>
+  </data>
+  <data name="DefaultDaysHint7" xml:space="preserve">
+    <value>Mặc định: 7 ngày</value>
+  </data>
+  <data name="FullAddressRequired" xml:space="preserve">
+    <value>Vui lòng chọn đầy đủ Tỉnh/Quận/Phường và Số nhà!</value>
+  </data>
+  <data name="MapMovedToArea" xml:space="preserve">
+    <value>Hệ thống không tìm thấy số nhà cụ thể này. Bản đồ đã được di chuyển đến khu vực: </value>
+  </data>
+  <data name="MapDragPinHint" xml:space="preserve">
+    <value>. Vui lòng kéo ghim đến đúng vị trí nhà trọ của bạn!</value>
+  </data>
+  <data name="MapAreaNotFound" xml:space="preserve">
+    <value>Vẫn không tìm thấy khu vực này. Bạn hãy tự kéo ghim đến đúng vị trí nhé!</value>
+  </data>
+  <data name="MapNoCoords" xml:space="preserve">
+    <value>Bản đồ không tìm thấy tọa độ chính xác. Bạn có thể kéo thả ghim bằng tay nhé!</value>
+  </data>
+  <data name="LocatingSpinner" xml:space="preserve">
+    <value>⏳ Đang định vị...</value>
+  </data>
+  <data name="LocationBlocked" xml:space="preserve">
+    <value>❌ Không thể lấy vị trí. Vui lòng kiểm tra xem bạn đã cho phép trình duyệt truy cập vị trí chưa.</value>
+  </data>
+  <data name="GeolocationUnsupported" xml:space="preserve">
+    <value>❌ Trình duyệt của bạn không hỗ trợ định vị GPS.</value>
+  </data>
+  <data name="ThuDucNote" xml:space="preserve">
+    <value>TP Thủ Đức (Quận 2, 9, Thủ Đức cũ)</value>
+  </data>
+  <data name="ReportMgmtTitle" xml:space="preserve">
+    <value>Quản lý Báo cáo lừa đảo</value>
+  </data>
+  <data name="ReportMgmtHeading" xml:space="preserve">
+    <value>QUẢN LÝ ĐƠN TỐ CÁO HỆ THỐNG</value>
+  </data>
+  <data name="ManageUsersBtn" xml:space="preserve">
+    <value>Quản lý Người dùng</value>
+  </data>
+  <data name="ColSentDate" xml:space="preserve">
+    <value>Ngày gửi</value>
+  </data>
+  <data name="ColReporter" xml:space="preserve">
+    <value>Người tố cáo</value>
+  </data>
+  <data name="ColReported" xml:space="preserve">
+    <value>Đối tượng bị tố cáo</value>
+  </data>
+  <data name="ColReason" xml:space="preserve">
+    <value>Lý do</value>
+  </data>
+  <data name="ColDetails" xml:space="preserve">
+    <value>Chi tiết cụ thể</value>
+  </data>
+  <data name="ColAction" xml:space="preserve">
+    <value>Xử lý</value>
+  </data>
+  <data name="NoReportsYet" xml:space="preserve">
+    <value>Tạm thời hệ thống an toàn, chưa có đơn tố cáo nào! 🎉</value>
+  </data>
+  <data name="AnonymousShort" xml:space="preserve">
+    <value>Ẩn danh</value>
+  </data>
+  <data name="ReportRoomBadge" xml:space="preserve">
+    <value>Báo cáo Phòng</value>
+  </data>
+  <data name="ViewThisRoom" xml:space="preserve">
+    <value>Xem phòng này 🔗</value>
+  </data>
+  <data name="Unnamed" xml:space="preserve">
+    <value>Khuyết danh</value>
+  </data>
+  <data name="ReportMessageBadge" xml:space="preserve">
+    <value>Báo cáo Tin nhắn</value>
+  </data>
+  <data name="HiddenAccount" xml:space="preserve">
+    <value>Tài khoản ẩn</value>
+  </data>
+  <data name="DataDeleted" xml:space="preserve">
+    <value>Dữ liệu đã bị xóa</value>
+  </data>
+  <data name="NoDetailNote" xml:space="preserve">
+    <value>(Không có)</value>
+  </data>
+  <data name="ResolvedBadge" xml:space="preserve">
+    <value>Đã giải quyết</value>
+  </data>
+  <data name="ConfirmMarkDone" xml:space="preserve">
+    <value>Xác nhận bạn đã xử lý xong đơn tố cáo này?</value>
+  </data>
+  <data name="MarkDoneBtn" xml:space="preserve">
+    <value>Đánh dấu Xong</value>
+  </data>
+  <data name="TopUpVipTitle" xml:space="preserve">
+    <value>Nạp tiền vào ví VIP</value>
+  </data>
+  <data name="TopUpVipNote" xml:space="preserve">
+    <value>Sử dụng số dư ví để đăng tin VIP lên đầu trang</value>
+  </data>
+  <data name="TopUpAmountLabel" xml:space="preserve">
+    <value>Chọn số tiền nạp (VNĐ):</value>
+  </data>
+  <data name="TopUpGatewayNote" xml:space="preserve">
+    <value>Bạn sẽ được chuyển hướng sang cổng thanh toán VNPay. Hãy sử dụng thẻ test hoặc ngân hàng NCB để kiểm thử giao dịch.</value>
+  </data>
+  <data name="TopUpPayBtn" xml:space="preserve">
+    <value>Thanh Toán Qua VNPay</value>
+  </data>
+  <data name="AboutUsTitle" xml:space="preserve">
+    <value>Về chúng tôi - RoomFinder</value>
+  </data>
+  <data name="AboutHeroTagline" xml:space="preserve">
+    <value>Nền tảng PropTech tiên phong giúp kết nối sinh viên và chủ trọ một cách nhanh chóng, minh bạch và an toàn tuyệt đối.</value>
+  </data>
+  <data name="AboutForRentersHeading" xml:space="preserve">
+    <value>Dành cho Người thuê (Sinh viên)</value>
+  </data>
+  <data name="AboutForRentersSub" xml:space="preserve">
+    <value>Hành trình tìm tổ ấm mới chỉ với 3 bước đơn giản</value>
+  </data>
+  <data name="AboutStep1Title" xml:space="preserve">
+    <value>1. Tìm kiếm thông minh</value>
+  </data>
+  <data name="AboutStep1Text" xml:space="preserve">
+    <value>Nhập tên trường ĐH hoặc chọn khu vực. Hệ thống sẽ tự động quét bán kính và thả ghim các phòng trọ phù hợp ngay trên bản đồ.</value>
+  </data>
+  <data name="AboutStep2Title" xml:space="preserve">
+    <value>2. Kết nối trực tiếp</value>
+  </data>
+  <data name="AboutStep2Text" xml:space="preserve">
+    <value>Sử dụng tính năng Nhắn tin nội bộ để trao đổi ngay với chủ nhà, thương lượng giá cả và chốt lịch qua xem phòng thực tế.</value>
+  </data>
+  <data name="AboutStep3Title" xml:space="preserve">
+    <value>3. Giao dịch an toàn</value>
+  </data>
+  <data name="AboutStep3Text" xml:space="preserve">
+    <value>Chốt phòng và tiến hành thanh toán trực tuyến qua cổng VNPay được tích hợp sẵn. Lịch sử thuê được lưu trữ rõ ràng.</value>
+  </data>
+  <data name="AboutForLandlordsHeading" xml:space="preserve">
+    <value>Dành cho Chủ trọ</value>
+  </data>
+  <data name="AboutForLandlordsSub" xml:space="preserve">
+    <value>Tiếp cận hàng ngàn sinh viên có nhu cầu thuê phòng mỗi ngày</value>
+  </data>
+  <data name="AboutLandStep1Title" xml:space="preserve">
+    <value>1. Tạo tài khoản Chủ trọ</value>
+  </data>
+  <data name="AboutLandStep1Text" xml:space="preserve">
+    <value>Đăng ký tài khoản với vai trò "Chủ trọ". Cập nhật đầy đủ thông tin liên hệ để sinh viên dễ dàng tiếp cận và tin tưởng.</value>
+  </data>
+  <data name="AboutLandStep2Title" xml:space="preserve">
+    <value>2. Nạp tiền &amp; Đăng tin</value>
+  </data>
+  <data name="AboutLandStep2Text" xml:space="preserve">
+    <value>Nạp tiền vào ví qua VNPay để đăng các tin VIP nổi bật. Điền thông tin phòng, giá cả, và upload hình ảnh thật sắc nét.</value>
+  </data>
+  <data name="AboutLandStep3Title" xml:space="preserve">
+    <value>3. Quản lý &amp; Sinh lời</value>
+  </data>
+  <data name="AboutLandStep3Text" xml:space="preserve">
+    <value>Sử dụng bảng điều khiển (Dashboard) để theo dõi danh sách phòng, phản hồi tin nhắn của người thuê và nhận tiền doanh thu.</value>
+  </data>
+  <data name="TermsTitle" xml:space="preserve">
+    <value>Điều khoản &amp; Bảo mật</value>
+  </data>
+  <data name="TermsHeading" xml:space="preserve">
+    <value>Chính sách &amp; Điều khoản</value>
+  </data>
+  <data name="TermsS1Title" xml:space="preserve">
+    <value>1. Chấp nhận điều khoản</value>
+  </data>
+  <data name="TermsS1Text" xml:space="preserve">
+    <value>Bằng việc truy cập và sử dụng nền tảng RoomFinder (đồ án cơ sở), bạn đồng ý tuân thủ các điều khoản và điều kiện được quy định tại đây. Nếu bạn không đồng ý với bất kỳ phần nào, vui lòng ngừng sử dụng dịch vụ.</value>
+  </data>
+  <data name="TermsS2Title" xml:space="preserve">
+    <value>2. Quyền và Trách nhiệm của Chủ trọ</value>
+  </data>
+  <data name="TermsS2Text" xml:space="preserve">
+    <value>Chủ trọ có trách nhiệm cung cấp thông tin hình ảnh, giá cả, và mô tả phòng trọ chính xác. RoomFinder nghiêm cấm các hành vi đăng tin giả mạo, lừa đảo hoặc chứa nội dung không phù hợp với thuần phong mỹ tục.</value>
+  </data>
+  <data name="TermsS3Title" xml:space="preserve">
+    <value>3. Quyền và Trách nhiệm của Người thuê (Sinh viên)</value>
+  </data>
+  <data name="TermsS3Text" xml:space="preserve">
+    <value>Người thuê cần tự xác minh lại thông tin trước khi thực hiện giao dịch bên ngoài hệ thống. Chúng tôi cung cấp cổng thanh toán VNPay để hỗ trợ giao dịch an toàn, mọi khiếu nại về tiền cọc sẽ được xử lý dựa trên hóa đơn điện tử.</value>
+  </data>
+  <data name="TermsS4Title" xml:space="preserve">
+    <value>4. Chính sách bảo mật thông tin</value>
+  </data>
+  <data name="TermsS4Text" xml:space="preserve">
+    <value>Chúng tôi cam kết bảo vệ dữ liệu cá nhân của bạn. Thông tin họ tên, email và số điện thoại chỉ được sử dụng cho mục đích kết nối giữa người thuê và người cho thuê. Chúng tôi không bán hoặc chia sẻ dữ liệu của bạn cho bất kỳ bên thứ ba nào.</value>
+  </data>
+  <data name="TermsS5Title" xml:space="preserve">
+    <value>5. Thay đổi điều khoản</value>
+  </data>
+  <data name="TermsS5Text" xml:space="preserve">
+    <value>RoomFinder bảo lưu quyền sửa đổi các điều khoản này vào bất kỳ lúc nào. Các thay đổi sẽ có hiệu lực ngay khi được cập nhật trên website.</value>
+  </data>
+  <data name="TermsLastUpdated" xml:space="preserve">
+    <value>Cập nhật lần cuối: Tháng 5/2026</value>
+  </data>
+  <data name="CurrencyUnit" xml:space="preserve">
+    <value>đ</value>
+  </data>
+  <data name="CityHCM" xml:space="preserve">
+    <value>Hồ Chí Minh</value>
+  </data>
+  <data name="RefundPenaltyBtn" xml:space="preserve">
+    <value>Hoàn cọc cho người báo cáo</value>
+  </data>
+  <data name="ConfirmRefundPenalty" xml:space="preserve">
+    <value>Xác nhận hoàn {0}đ tiền phạt cọc về ví người báo cáo và đánh dấu đơn này đã xử lý?</value>
+  </data>
+  <data name="PenaltyAmountLabel" xml:space="preserve">
+    <value>Phạt cọc: {0}đ</value>
+  </data>
+  <data name="RoomTypeFilter" xml:space="preserve">
+    <value>Loại hình phòng</value>
+  </data>
+  <data name="AllRoomTypes" xml:space="preserve">
+    <value>Tất cả loại hình</value>
+  </data>
+  <data name="PrivateRoom" xml:space="preserve">
+    <value>Phòng riêng</value>
+  </data>
+  <data name="Dormitory" xml:space="preserve">
+    <value>Ký túc xá</value>
+  </data>
+  <data name="SortBy" xml:space="preserve">
+    <value>Sắp xếp</value>
+  </data>
+  <data name="SortDistance" xml:space="preserve">
+    <value>Gần nhất</value>
+  </data>
+  <data name="SortPriceAsc" xml:space="preserve">
+    <value>Giá thấp lên cao</value>
+  </data>
+  <data name="SortPriceDesc" xml:space="preserve">
+    <value>Giá cao xuống thấp</value>
+  </data>
+  <data name="RoomTypeHint" xml:space="preserve">
+    <value>Chọn đúng loại phòng để khách lọc được chính xác.</value>
+  </data>
+  <data name="RoomDescLabel" xml:space="preserve">
+    <value>Mô tả phòng</value>
+  </data>
+  <data name="RoomLengthLabel" xml:space="preserve">
+    <value>Chiều dài (m)</value>
+  </data>
+  <data name="RoomWidthLabel" xml:space="preserve">
+    <value>Chiều rộng (m)</value>
+  </data>
+  <data name="RoomLocation" xml:space="preserve">
+    <value>Vị trí trên bản đồ</value>
+  </data>
+  <data name="RoomNoCoords" xml:space="preserve">
+    <value>Phòng này chưa có tọa độ hợp lệ nên chưa hiển thị được bản đồ. Chủ trọ hãy ghim vị trí khi đăng phòng.</value>
+  </data>
+  <data name="AmenityUnnamed" xml:space="preserve">
+    <value>Tiện ích</value>
+  </data>
 </root>

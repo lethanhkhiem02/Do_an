@@ -1,0 +1,180 @@
+@model Do_an_co_so.ViewComponents.TienIchXungQuanhViewModel
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    string TenLoai(string loai) => loai switch
+    {
+        "bus_stop" => Localizer["AmenityBusStop"].Value,
+        "supermarket" => Localizer["AmenitySupermarket"].Value,
+        "cafe" => Localizer["AmenityCafe"].Value,
+        "fuel" => Localizer["AmenityFuel"].Value,
+        "convenience" => Localizer["AmenityConvenience"].Value,
+        _ => loai
+    };
+
+    string IconLoai(string loai) => loai switch
+    {
+        "bus_stop" => "bi-bus-front",
+        "supermarket" => "bi-cart3",
+        "cafe" => "bi-cup-hot",
+        "fuel" => "bi-fuel-pump",
+        "convenience" => "bi-shop",
+        _ => "bi-geo"
+    };
+
+    var nhom = Model.TienIch.GroupBy(t => t.Loai).OrderBy(n => n.Key).ToList();
+}
+
+<div class="mt-4 p-3 border rounded bg-light">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-pin-map-fill text-primary me-1"></i>@Localizer["AmenitiesNearby"]</h6>
+        <div class="small text-muted">
+            @if (Model.QuetNgay.HasValue)
+            {
+                <span>@Localizer["AmenityScannedOn"] @Model.QuetNgay.Value.ToString("dd/MM/yyyy HH:mm") · @Model.BanKinhMet m</span>
+            }
+        </div>
+    </div>
+
+    @{
+        var coToaDo = Model.ViDo != null && Model.KinhDo != null;
+        var mapId = $"tienIchMap{Model.PhongTroId}";
+
+        // Mã hóa <, >, & và ký tự ngoài ASCII để chuỗi nào cũng an toàn khi nhúng
+        // vào <script> (tên tiện ích lấy từ OSM, không phải dữ liệu mình kiểm soát).
+        var duLieuBanDo = coToaDo ? System.Text.Json.JsonSerializer.Serialize(new
+        {
+            viDo = Model.ViDo,
+            kinhDo = Model.KinhDo,
+            banKinhMet = Model.BanKinhMet,
+            tienIch = Model.TienIch.Select(t => new { viDo = t.ViDo, kinhDo = t.KinhDo, loai = t.Loai, ten = t.Ten, khoangCachMet = t.KhoangCachMet })
+        }, new System.Text.Json.JsonSerializerOptions
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
+        }) : null;
+    }
+    @if (coToaDo)
+    {
+        <div class="mb-3">
+            <div id="@mapId" class="rounded border" style="height:320px;z-index:0;"></div>
+        </div>
+    }
+
+    @if (!nhom.Any())
+    {
+        <div class="text-muted small">
+            @(Model.CoTheQuet ? Localizer["AmenityNoneYet"].Value : Localizer["AmenityNone"].Value)
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            @foreach (var n in nhom)
+            {
+                <span class="badge bg-white border text-dark">
+                    <i class="bi @IconLoai(n.Key) me-1"></i>@TenLoai(n.Key) · @n.Count()
+                </span>
+            }
+        </div>
+
+        <div class="row g-2">
+            @foreach (var n in nhom)
+            {
+                <div class="col-md-6">
+                    <div class="fw-bold small mb-1">@TenLoai(n.Key)</div>
+                    @foreach (var t in n.Take(3))
+                    {
+                        <div class="small text-muted">
+                            <i class="@IconLoai(n.Key) me-1"></i>@(string.IsNullOrWhiteSpace(t.Ten) ? Localizer["AmenityUnnamed"].Value : t.Ten)
+                            <span class="text-primary">- @t.KhoangCachMet m</span>
+                        </div>
+                    }
+                    @if (n.Count() > 3)
+                    {
+                        <div class="small text-primary">+@(n.Count() - 3) @Localizer["AmenityMore"]</div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    @if (Model.CoTheQuet)
+    {
+        <form asp-controller="TienIch" asp-action="Quet" asp-route-id="@Model.PhongTroId" method="post" class="mt-3"
+              onsubmit="return confirm(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmScanAmenities"].Value)));">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-primary fw-bold">
+                <i class="bi bi-radar"></i> @Localizer["AmenityScan"]
+            </button>
+        </form>
+    }
+
+    @if (coToaDo)
+    {
+        <script>
+            (function () {
+                var duLieu = @Html.Raw(duLieuBanDo);
+                var nhan = {
+                    phong: @Json.Serialize(Localizer["RoomLocation"].Value),
+                    khongTen: @Json.Serialize(Localizer["AmenityUnnamed"].Value),
+                    loai: {
+                        bus_stop: @Json.Serialize(Localizer["AmenityBusStop"].Value),
+                        supermarket: @Json.Serialize(Localizer["AmenitySupermarket"].Value),
+                        cafe: @Json.Serialize(Localizer["AmenityCafe"].Value),
+                        fuel: @Json.Serialize(Localizer["AmenityFuel"].Value),
+                        convenience: @Json.Serialize(Localizer["AmenityConvenience"].Value)
+                    }
+                };
+                var mau = { bus_stop: '#1976D2', supermarket: '#7B1FA2', cafe: '#5D4037', fuel: '#D32F2F', convenience: '#00796B' };
+
+                function khoiDong() {
+                    var node = document.getElementById('@mapId');
+                    if (!node) return;
+                    if (!window.L) { setTimeout(khoiDong, 120); return; }
+
+                    var tam = [duLieu.viDo, duLieu.kinhDo];
+                    var banDo = L.map(node, { scrollWheelZoom: false }).setView(tam, 15);
+                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '&copy; OpenStreetMap'
+                    }).addTo(banDo);
+                    L.circle(tam, {
+                        radius: duLieu.banKinhMet, color: '#1565C0', weight: 2,
+                        fillColor: '#1565C0', fillOpacity: 0.12
+                    }).addTo(banDo);
+
+                    var nutPhong = document.createElement('b');
+                    nutPhong.textContent = nhan.phong;
+                    L.marker(tam, {
+                        icon: L.divIcon({
+                            className: '',
+                            html: '<i class="bi bi-house-fill" style="font-size:28px;color:#1565C0;text-shadow:0 0 4px #fff,0 0 4px #fff"></i>',
+                            iconSize: [28, 28],
+                            iconAnchor: [14, 22]
+                        })
+                    }).addTo(banDo).bindPopup(nutPhong);
+
+                    var diem = [tam];
+                    (duLieu.tienIch || []).forEach(function (t) {
+                        var noiDung = document.createElement('div');
+                        var ten = document.createElement('b');
+                        ten.textContent = t.ten || nhan.khongTen;
+                        var phu = document.createElement('div');
+                        phu.textContent = (nhan.loai[t.loai] || t.loai) + ' - ' + t.khoangCachMet + ' m';
+                        noiDung.appendChild(ten);
+                        noiDung.appendChild(phu);
+                        L.circleMarker([t.viDo, t.kinhDo], {
+                            radius: 8, color: '#fff', weight: 2,
+                            fillColor: mau[t.loai] || '#607D8B', fillOpacity: 0.95
+                        }).addTo(banDo).bindPopup(noiDung);
+                        diem.push([t.viDo, t.kinhDo]);
+                    });
+                    if (diem.length > 1) banDo.fitBounds(L.latLngBounds(diem).pad(0.25));
+                }
+                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', khoiDong);
+                else khoiDong();
+            })();
+        </script>
+    }
+</div>

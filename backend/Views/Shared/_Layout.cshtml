@@ -125,6 +125,7 @@
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center">
                         <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">@Localizer["Home"]</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="PhongTro" asp-action="TimKiem">@Localizer["FindRoom"]</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="TimKiemAi" asp-action="Index"><i class="bi bi-stars"></i> @Localizer["NavAiSearch"]</a></li>
 
                         @if (User.Identity.IsAuthenticated)
                         {
@@ -137,6 +138,40 @@
                                 <a class="nav-link text-warning" asp-controller="Chat" asp-action="GlobalChat">
                                     @Localizer["GlobalChat"]
                                 </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-grid-1x2-fill"></i> @Localizer["NavUtilities"]
+                                </a>
+                                <ul class="dropdown-menu shadow border-0">
+                                    <li>
+                                        <a class="dropdown-item d-flex justify-content-between align-items-center"
+                                           asp-controller="ThongBao" asp-action="Index">
+                                            <span><i class="bi bi-bell me-1"></i> @Localizer["NavNotifications"]</span>
+                                            @await Component.InvokeAsync("ThongBaoChuaDoc")
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="LichXemPhong" asp-action="Index">
+                                            <i class="bi bi-calendar-check me-1"></i> @Localizer["NavAppointments"]
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="HopDong" asp-action="Index">
+                                            <i class="bi bi-file-earmark-text me-1"></i> @Localizer["NavContracts"]
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Vi" asp-action="Index">
+                                            <i class="bi bi-wallet2 me-1"></i> @Localizer["NavWallet"]
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="OGhep" asp-action="Index">
+                                            <i class="bi bi-person-lines-fill me-1"></i> @Localizer["NavRoommates"]
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
 
                             @if (User.IsInRole("SinhVien"))
@@ -153,7 +188,7 @@
                                 var currentUser = await UserManager.GetUserAsync(User);
                                 <li class="nav-item ms-lg-2 d-flex align-items-center">
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">
-                                        @Localizer["Wallet"]: @(currentUser?.SoDu.ToString("N0") ?? "0")đ
+                                        @Localizer["Wallet"]: @(currentUser?.SoDu.ToString("N0") ?? "0") @Localizer["CurrencyUnit"]
                                     </span>
                                 </li>
                                 <li class="nav-item ms-2 d-flex align-items-center">
@@ -170,6 +205,11 @@
                                 <li class="nav-item">
                                     <a class="nav-link text-danger fw-bold" asp-area="" asp-controller="Admin" asp-action="Index">
                                         @Localizer["AdminManagement"]
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-danger" asp-area="" asp-controller="CanhBao" asp-action="Index">
+                                        <i class="bi bi-shield-exclamation"></i> @Localizer["NavAiWarnings"]
                                     </a>
                                 </li>
                             }
@@ -211,7 +251,7 @@
 
     <button id="btnAiChat" class="btn btn-warning rounded-circle shadow-lg"
             style="position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; z-index: 9999;"
-            title="Mở trợ lý ảo">
+            title="@Localizer["AiAssistantOpen"]">
         <i class="bi bi-robot fs-3 text-dark"></i>
     </button>
 
@@ -219,27 +259,32 @@
          style="position: fixed; bottom: 100px; right: 30px; width: 360px; z-index: 9999; border-radius: 12px; border: 2px solid #ffc107; overflow: hidden; background-color: white;">
 
         <div id="aiChatHeader" class="card-header bg-warning text-dark d-flex justify-content-between align-items-center p-3">
-            <h6 class="mb-0 fw-bold"><i class="bi bi-robot me-2"></i>Trợ Lý RoomFinder</h6>
+            <h6 class="mb-0 fw-bold"><i class="bi bi-robot me-2"></i>@Localizer["AiAssistantName"]</h6>
             <button type="button" class="btn-close btn-close-dark" onclick="toggleAiChat()" aria-label="Close"></button>
         </div>
 
         <div id="aiChatBody" class="card-body p-3" style="height: 350px; overflow-y: auto; background-color: #f8f9fa;">
             <div class="mb-3 text-start">
                 <div class="d-inline-block p-2 rounded-3 shadow-sm bg-white text-dark border" style="max-width: 85%;">
-                    👋 Chào bạn! Mình là Trợ lý tự động hỗ trợ tìm trọ cho sinh viên. Bạn cần giúp gì ạ?
+                    @Localizer["AiAssistantGreeting"]
                 </div>
             </div>
         </div>
 
         <div class="card-footer bg-white p-2 border-top">
             <div class="input-group">
-                <input type="text" id="aiInput" class="form-control border-warning shadow-none" placeholder="Nhập câu hỏi..." onkeypress="if(event.key === 'Enter') sendAiMessage()">
-                <button class="btn btn-warning fw-bold" type="button" onclick="sendAiMessage()">Gửi</button>
+                <input type="text" id="aiInput" class="form-control border-warning shadow-none" placeholder="@Localizer["AiAskPlaceholder"]" onkeypress="if(event.key === 'Enter') sendAiMessage()">
+                <button class="btn btn-warning fw-bold" type="button" onclick="sendAiMessage()">@Localizer["SendBtn"]</button>
             </div>
         </div>
     </div>
 
     <script>
+        const AI_TEXT = {
+            typing: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["AiTyping"].Value)),
+            error: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["AiError"].Value))
+        };
+
         // Toggle chatbox
         function toggleAiChat() {
             document.getElementById('aiChatBox').classList.toggle('d-none');
@@ -255,7 +300,7 @@
             input.value = '';
 
             const typingId = "typing_" + Date.now();
-            appendAiMsg("<i>Đang soạn tin...</i>", false, typingId);
+            appendAiMsg("<i>" + AI_TEXT.typing + "</i>", false, typingId);
 
             fetch(`/Home/ChatWithAI?message=${encodeURIComponent(message)}`)
                 .then(response => response.json())
@@ -267,7 +312,7 @@
                 .catch(error => {
                     const typingEl = document.getElementById(typingId);
                     if (typingEl) typingEl.remove();
-                    appendAiMsg("⚠️ Hệ thống đang bận, vui lòng thử lại sau.", false);
+                    appendAiMsg("⚠️ " + AI_TEXT.error, false);
                 });
         }
 
@@ -398,28 +443,28 @@
             <div class="row g-4 text-start">
                 <div class="col-lg-4">
                     <h5 class="text-white"><i class="bi bi-house-heart-fill text-primary me-2"></i> RoomFinder</h5>
-                    <p>Giải pháp tìm kiếm phòng trọ hàng đầu dành cho sinh viên.</p>
+                    <p>@Localizer["FooterTagline"]</p>
                 </div>
                 <div class="col-lg-2">
                     <h5 class="text-white">Menu</h5>
                     <a href="/" class="footer-link">@Localizer["Home"]</a>
                     <a href="/PhongTro/TimKiem" class="footer-link">@Localizer["FindRoom"]</a>
-                    <a href="/Home/AboutUs" class="footer-link">Về chúng tôi</a>
+                    <a href="/Home/AboutUs" class="footer-link">@Localizer["AboutUs"]</a>
                 </div>
                 <div class="col-lg-3">
-                    <h5 class="text-white">Hỗ trợ</h5>
-                    <a href="/Home/Terms" class="footer-link">Chính sách bảo mật</a>
-                    <a href="/Home/AboutUs" class="footer-link">Hướng dẫn đăng tin</a>
+                    <h5 class="text-white">@Localizer["Support"]</h5>
+                    <a href="/Home/Terms" class="footer-link">@Localizer["PrivacyPolicy"]</a>
+                    <a href="/Home/AboutUs" class="footer-link">@Localizer["PostingGuide"]</a>
                 </div>
                 <div class="col-lg-3">
-                    <h5 class="text-white">Liên hệ</h5>
-                    <p class="small mb-1"><i class="bi bi-geo-alt text-primary me-2"></i> Quận Bình Thạnh, TP.HCM</p>
+                    <h5 class="text-white">@Localizer["Contact"]</h5>
+                    <p class="small mb-1"><i class="bi bi-geo-alt text-primary me-2"></i> @Localizer["FooterAddress"]</p>
                     <p class="small"><i class="bi bi-envelope text-primary me-2"></i> hotro@roomfinder.com</p>
                 </div>
             </div>
             <hr class="mt-4 border-secondary">
             <div class="text-center small pb-2">
-                &copy; @DateTime.Now.Year - Nền tảng hỗ trợ tìm trọ sinh viên
+                &copy; @DateTime.Now.Year - @Localizer["FooterCopyright"]
             </div>
         </div>
     </footer>

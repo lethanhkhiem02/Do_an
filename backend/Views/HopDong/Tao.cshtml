@@ -1,0 +1,76 @@
+@model Do_an_co_so.Api.Dtos.BenThueDto
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["CreateContract"].Value;
+}
+
+<div class="container mt-4 mb-5" style="max-width: 720px;">
+    <h2 class="fw-bold mb-3"><i class="bi bi-file-earmark-plus text-primary"></i> @Localizer["CreateContract"]</h2>
+
+    @if (TempData["Loi"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Loi"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <table class="table table-borderless mb-3">
+                <tbody>
+                    <tr>
+                        <th style="width: 35%">@Localizer["ContractRoom"]</th>
+                        <td>
+                            <div class="fw-bold">@Model.DiaChiPhong</div>
+                            <div class="small text-muted">@Model.TenPhong</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>@Localizer["ContractRent"]</th>
+                        <td class="text-danger fw-bold">@Model.GiaThue.ToString("N0") đ @Localizer["VNDPerMonth"]</td>
+                    </tr>
+                    <tr>
+                        <th>@Localizer["ContractPartyA"]</th>
+                        <td>@Model.TenBenA <span class="text-muted small">(@Localizer["ContractBirthDay"]: @(Model.NgaySinhBenA?.ToString("dd/MM/yyyy") ?? "-"))</span></td>
+                    </tr>
+                    <tr>
+                        <th>@Localizer["ContractPartyB"]</th>
+                        <td>@Model.TenBenB <span class="text-muted small">(@Localizer["ContractBirthDay"]: @(Model.NgaySinhBenB?.ToString("dd/MM/yyyy") ?? "-"))</span></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <form asp-action="Tao" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="phongTroId" value="@Model.PhongTroId" />
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">@Localizer["ContractTermTitle"]</label>
+                        <div class="input-group">
+                            <input type="number" name="thoiHanThang" class="form-control" min="1" max="120" value="6" required />
+                            <span class="input-group-text">@Localizer["Month"]</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">@Localizer["ContractStartDate"]</label>
+                        <input type="date" name="ngayBatDau" class="form-control"
+                               value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                    </div>
+                </div>
+
+                <p class="text-muted small mt-3">@Localizer["ContractCreateHint"]</p>
+
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary fw-bold">
+                        <i class="bi bi-check2-circle"></i> @Localizer["CreateContract"]
+                    </button>
+                    <a asp-action="Tao" class="btn btn-outline-secondary">@Localizer["Cancel"]</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

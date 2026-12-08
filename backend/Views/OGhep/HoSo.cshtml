@@ -1,0 +1,149 @@
+@model Do_an_co_so.Models.HoSoOGhep
+@using Do_an_co_so.Models
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["RoommateProfileTitle"];
+    var cacPhong = (List<PhongTro>)ViewBag.PhongCuaMinh;
+    var dich = (Func<string?, string>)ViewBag.Dich;
+
+    string GiaTri(string? giaTri, string macDinh) => string.IsNullOrWhiteSpace(giaTri) ? macDinh : giaTri;
+    bool La(string? giaTri, string soSanh) => string.Equals((giaTri ?? "").Trim(), soSanh, StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="container mt-4 mb-5" style="max-width: 860px">
+    <h2 class="fw-bold mb-1"><i class="bi bi-person-gear text-primary"></i> @Localizer["RoommateProfileTitle"]</h2>
+    <div class="text-muted small mb-3">@Localizer["RoommateProfileHint"]</div>
+
+    @if (TempData["Loi"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Loi"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <form asp-action="HoSo" method="post" class="card shadow-sm border-0">
+        <div class="card-body">
+            @Html.AntiForgeryToken()
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">@Localizer["RoutineTitle"]</label>
+                    <select name="GioGiacSinhHoat" class="form-select">
+                        <option value="Ngủ sớm" selected="@La(Model?.GioGiacSinhHoat, "Ngủ sớm")">@Localizer["RoutineEarly"]</option>
+                        <option value="Cú đêm" selected="@La(Model?.GioGiacSinhHoat, "Cú đêm")">@Localizer["RoutineNightOwl"]</option>
+                        <option value="Linh hoạt" selected="@(Model == null || La(Model.GioGiacSinhHoat, "Linh hoạt"))">@Localizer["RoutineFlexible"]</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">@Localizer["GenderPrefTitle"]</label>
+                    <select name="GioiTinhUuTien" class="form-select">
+                        <option value="Không yêu cầu" selected="@(Model == null || La(Model.GioiTinhUuTien, "Không yêu cầu"))">@Localizer["GenderNoPreference"]</option>
+                        <option value="Nam" selected="@La(Model?.GioiTinhUuTien, "Nam")">@Localizer["GenderMale"]</option>
+                        <option value="Nữ" selected="@La(Model?.GioiTinhUuTien, "Nữ")">@Localizer["GenderFemale"]</option>
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-bold">@Localizer["RoommateStatusTitle"]</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="DaCoPhong" value="false"
+                               id="chuaCoPhong" checked="@(Model == null || !Model.DaCoPhong)">
+                        <label class="form-check-label" for="chuaCoPhong">@Localizer["RoommateNoRoomHint"]</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="DaCoPhong" value="true"
+                               id="daCoPhong" checked="@(Model != null && Model.DaCoPhong)">
+                        <label class="form-check-label" for="daCoPhong">@Localizer["RoommateHasRoomHint"]</label>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">@Localizer["RoommateArea"]</label>
+                    <input type="text" name="KhuVucMongMuon" class="form-control" required
+                           value="@GiaTri(Model?.KhuVucMongMuon, "")" placeholder="@Localizer["RoommateAreaPlaceholder"]">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">@Localizer["RoommateBudget"]</label>
+                    <input type="number" name="NganSachToiDa" min="0" step="100000" class="form-control"
+                           value="@(Model?.NganSachToiDa ?? 2000000)">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">@Localizer["RoommateLinkRoom"]</label>
+                    <select name="PhongTroId" class="form-select">
+                        <option value="">@Localizer["None"]</option>
+                        @foreach (var p in cacPhong)
+                        {
+                            <option value="@p.Id" selected="@(Model?.PhongTroId == p.Id)">#@p.Id - @dich(p.DiaChi)</option>
+                        }
+                    </select>
+                    <div class="form-text">@Localizer["RoommateLinkRoomHint"]</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">@Localizer["RoommateCurrentAddress"]</label>
+                    <input type="text" name="DiaChiPhongHienTai" class="form-control" value="@Model?.DiaChiPhongHienTai">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">@Localizer["RoommateSharePrice"]</label>
+                    <input type="number" name="GiaChiaMoiNguoi" min="0" step="100000" class="form-control"
+                           value="@Model?.GiaChiaMoiNguoi">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">@Localizer["RoommateMoveIn"]</label>
+                    <select name="ThoiGianDonVao" class="form-select">
+                        <option value="Linh hoạt" selected="@(Model == null || La(Model.ThoiGianDonVao, "Linh hoạt"))">@Localizer["RoutineFlexible"]</option>
+                        <option value="Ngay lập tức" selected="@La(Model?.ThoiGianDonVao, "Ngay lập tức")">@Localizer["MoveInNow"]</option>
+                        <option value="Trong tuần" selected="@La(Model?.ThoiGianDonVao, "Trong tuần")">@Localizer["MoveInWeek"]</option>
+                        <option value="Trong tháng" selected="@La(Model?.ThoiGianDonVao, "Trong tháng")">@Localizer["MoveInMonth"]</option>
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-bold">@Localizer["RoommateHabits"]</label>
+                    <div class="row g-2">
+                        @foreach (var (ten, khoa, giaTri) in new (string, string, bool)[]
+                        {
+                            (Localizer["RoommateNoSmoking"].Value, "KhongHutThuoc", Model?.KhongHutThuoc ?? true),
+                            (Localizer["RoommateClean"].Value, "UaSachSe", Model?.UaSachSe ?? true),
+                            (Localizer["RoommateCook"].Value, "CoNauAn", Model?.CoNauAn ?? false),
+                            (Localizer["RoommatePets"].Value, "CoNuoiPet", Model?.CoNuoiPet ?? false),
+                        })
+                        {
+                            <div class="col-md-3">
+                                <div class="form-check">
+                                    <input type="hidden" name="@khoa" value="false">
+                                    <input class="form-check-input" type="checkbox" name="@khoa" value="true"
+                                           id="@khoa" checked="@giaTri">
+                                    <label class="form-check-label" for="@khoa">@ten</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-bold">@Localizer["RoommateNote"]</label>
+                    <textarea name="MoTaThem" rows="3" class="form-control" maxlength="500">@Model?.MoTaThem</textarea>
+                </div>
+
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input type="hidden" name="DangTimBan" value="false">
+                        <input class="form-check-input" type="checkbox" name="DangTimBan" value="true"
+                               id="dangTimBan" checked="@(Model == null || Model.DangTimBan)">
+                        <label class="form-check-label fw-bold" for="dangTimBan">@Localizer["RoommateVisible"]</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a asp-action="Index" class="btn btn-outline-secondary">@Localizer["Cancel"]</a>
+                <button type="submit" class="btn btn-primary fw-bold px-4">@Localizer["Save"]</button>
+            </div>
+        </div>
+    </form>
+</div>
