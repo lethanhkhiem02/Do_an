@@ -49,7 +49,8 @@ namespace Do_an_co_so.Controllers
             if (ModelState.IsValid)
             {
                 var user = await _userManager.GetUserAsync(User);
-                if (user != null && user.TrangThaiKhoa)
+                if (user == null) return Challenge();
+                if (user.TrangThaiKhoa)
                 {
                     return Content(_localizer["Api_LockedPostRoom"].Value);
                 }
@@ -71,11 +72,12 @@ namespace Do_an_co_so.Controllers
                 ModerationCheckResult? modResult = null;
                 if (phongTro.ImageUploads != null && phongTro.ImageUploads.Count > 0)
                 {
-                    string uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "images");
+                    string webRoot = _webHostEnvironment.WebRootPath ?? Path.Combine(_webHostEnvironment.ContentRootPath, "wwwroot");
+                    string uploadsFolder = Path.Combine(webRoot, "images");
                     modResult = await _imageModeration.ProcessAndModerateImagesAsync(phongTro.ImageUploads, user.Id, null, uploadsFolder);
                     if (!modResult.IsSuccess)
                     {
-                        ModelState.AddModelError("", modResult.ErrorMessage ?? "Ảnh tải lên không hợp lệ hoặc bị trùng lặp.");
+                        ModelState.AddModelError(string.Empty, modResult.ErrorMessage ?? "Ảnh tải lên không hợp lệ hoặc bị trùng lặp.");
                         return View(phongTro);
                     }
 
@@ -95,14 +97,7 @@ namespace Do_an_co_so.Controllers
                 _context.Add(phongTro);
                 await _context.SaveChangesAsync();
 
-                if (modResult != null && modResult.Warnings.Count > 0)
-                {
-                    foreach (var w in modResult.Warnings)
-                    {
-                        w.PhongTroId = phongTro.Id;
-                    }
-                    await _context.SaveChangesAsync();
-                }
+                await _imageModeration.AttachRoomToWarningsAsync(modResult, phongTro.Id);
 
                 return RedirectToAction("Index", "Home");
             }

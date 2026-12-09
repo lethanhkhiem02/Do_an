@@ -1194,6 +1194,12 @@
   <data name="WarningStockImage" xml:space="preserve">
     <value>Ảnh mẫu trên mạng</value>
   </data>
+  <data name="WarningAiWatermark" xml:space="preserve">
+    <value>Ảnh AI / 3D / Có watermark</value>
+  </data>
+  <data name="WarningWebDownloaded" xml:space="preserve">
+    <value>Nghi ngờ ảnh tải từ mạng</value>
+  </data>
   <data name="WarningSpamPosts" xml:space="preserve">
     <value>Spam nhiều bài</value>
   </data>

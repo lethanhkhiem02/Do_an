@@ -1194,6 +1194,12 @@
   <data name="WarningStockImage" xml:space="preserve">
     <value>Stock image online</value>
   </data>
+  <data name="WarningAiWatermark" xml:space="preserve">
+    <value>AI / 3D / Watermarked image</value>
+  </data>
+  <data name="WarningWebDownloaded" xml:space="preserve">
+    <value>Suspected web-downloaded image</value>
+  </data>
   <data name="WarningSpamPosts" xml:space="preserve">
     <value>Spammy posts</value>
   </data>

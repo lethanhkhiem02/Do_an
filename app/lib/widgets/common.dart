@@ -52,17 +52,22 @@ class AnhPhongTro extends StatelessWidget {
   });
 
   final String duongDan;
-  final double height;
+  final double? height;
   final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
     final url = AppConfig.media(duongDan);
+    final iconSize = height == null ? 48.0 : height! / 3;
     if (url.isEmpty) {
-      return Container(
-        height: height,
-        color: Colors.blueGrey.shade100,
-        child: Icon(Icons.house_siding_outlined, size: height / 3, color: Colors.blueGrey),
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: height,
+          width: double.infinity,
+          color: Colors.blueGrey.shade100,
+          child: Icon(Icons.house_siding_outlined, size: iconSize, color: Colors.blueGrey),
+        ),
       );
     }
     return ClipRRect(
@@ -84,12 +89,13 @@ class AnhPhongTro extends StatelessWidget {
 class _Placeholder extends StatelessWidget {
   const _Placeholder({required this.height, required this.child});
 
-  final double height;
+  final double? height;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Container(
     height: height,
+    width: double.infinity,
     alignment: Alignment.center,
     color: Colors.blueGrey.shade100,
     child: child,

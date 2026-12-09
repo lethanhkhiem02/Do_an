@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../core/app_config.dart';
 import '../../core/formatting.dart';
 import '../../core/localization.dart';
 import '../../core/session.dart';
@@ -78,6 +79,7 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
 
   // Bộ lọc: null = tất cả, false = chưa xử lý, true = đã xử lý
   bool? _locDaXuLy = false;
+  String? _locLoaiViPham;
 
   @override
   void initState() {
@@ -96,6 +98,9 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
       final query = <String, dynamic>{};
       if (_locDaXuLy != null) {
         query['daXuLy'] = _locDaXuLy;
+      }
+      if (_locLoaiViPham != null && _locLoaiViPham!.isNotEmpty) {
+        query['loaiViPham'] = _locLoaiViPham;
       }
 
       final res = await api.get('api/admin/canh-bao', query: query);
@@ -121,12 +126,7 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
     }
   }
 
-  String _urlAnh(String? relative) {
-    if (relative == null || relative.isEmpty) return '';
-    if (relative.startsWith('http')) return relative;
-    final clean = relative.startsWith('/') ? relative.substring(1) : relative;
-    return '${ApiClient.baseUrl}/$clean';
-  }
+  String _urlAnh(String? relative) => AppConfig.media(relative);
 
   Future<void> _xuLyCanhBao(CanhBaoItem item, {required bool khoaTaiKhoan}) async {
     final api = context.read<Session>().api;
@@ -182,11 +182,17 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
 
   Widget _buildBadgeLoaiViPham(String loai) {
     final (mauNen, mauChu, icon, text) = switch (loai) {
-      'AnhMauTrenMang' => (
+      'Ảnh AI / 3D / Có watermark' || 'AnhMauTrenMang' => (
           Colors.purple.shade50,
           Colors.purple.shade800,
           Icons.auto_awesome,
-          context.t('Ảnh mẫu trên mạng (AI)'),
+          context.t('Ảnh AI / 3D / Có watermark'),
+        ),
+      'Nghi ngờ ảnh tải từ mạng' => (
+          Colors.orange.shade100,
+          Colors.orange.shade900,
+          Icons.warning_amber_rounded,
+          context.t('Nghi ngờ ảnh tải từ mạng'),
         ),
       'SpamNhieuBai' => (
           Colors.red.shade50,
@@ -194,11 +200,17 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
           Icons.copy_all_outlined,
           context.t('Spam ảnh nhiều bài'),
         ),
-      _ => (
+      'AnhTrungLap' => (
           Colors.amber.shade50,
           Colors.amber.shade900,
           Icons.photo_library_outlined,
           context.t('Trùng ảnh bài khác'),
+        ),
+      _ => (
+          Colors.blueGrey.shade50,
+          Colors.blueGrey.shade800,
+          Icons.report_problem_outlined,
+          loai,
         ),
     };
 
@@ -207,19 +219,22 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
       decoration: BoxDecoration(
         color: mauNen,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: mauChu.withValues(alpha: .3)),
+        border: Border.all(color: mauChu.withValues(alpha: .35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: mauChu),
           const SizedBox(width: 5),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: mauChu,
+          Flexible(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: mauChu,
+              ),
             ),
           ),
         ],
@@ -232,317 +247,413 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.t('Cảnh báo bất thường (AI)')),
-      ),
-      body: Column(
-        children: [
-          // Thanh bộ lọc
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: [
-                FilterChip(
-                  label: Text(context.t('Chưa xử lý')),
-                  selected: _locDaXuLy == false,
-                  selectedColor: Colors.orange.shade100,
-                  labelStyle: TextStyle(
-                    color: _locDaXuLy == false ? Colors.orange.shade900 : null,
-                    fontWeight: _locDaXuLy == false ? FontWeight.bold : null,
-                  ),
-                  onSelected: (val) {
-                    setState(() => _locDaXuLy = val ? false : null);
-                    _taiDanhSach();
-                  },
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: Text(context.t('Đã xử lý')),
-                  selected: _locDaXuLy == true,
-                  selectedColor: Colors.green.shade100,
-                  labelStyle: TextStyle(
-                    color: _locDaXuLy == true ? Colors.green.shade900 : null,
-                    fontWeight: _locDaXuLy == true ? FontWeight.bold : null,
-                  ),
-                  onSelected: (val) {
-                    setState(() => _locDaXuLy = val ? true : null);
-                    _taiDanhSach();
-                  },
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: Text(context.t('Tất cả')),
-                  selected: _locDaXuLy == null,
-                  onSelected: (val) {
-                    if (val) {
-                      setState(() => _locDaXuLy = null);
-                      _taiDanhSach();
-                    }
-                  },
-                ),
-              ],
-            ),
+        actions: [
+          IconButton(
+            onPressed: _taiDanhSach,
+            icon: const Icon(Icons.refresh),
           ),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: Column(
+            children: [
+              // Thanh bộ lọc
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      FilterChip(
+                        label: Text(context.t('Chưa xử lý')),
+                        selected: _locDaXuLy == false,
+                        selectedColor: Colors.orange.shade100,
+                        labelStyle: TextStyle(
+                          color: _locDaXuLy == false ? Colors.orange.shade900 : null,
+                          fontWeight: _locDaXuLy == false ? FontWeight.bold : null,
+                        ),
+                        onSelected: (val) {
+                          setState(() => _locDaXuLy = val ? false : null);
+                          _taiDanhSach();
+                        },
+                      ),
+                      FilterChip(
+                        label: Text(context.t('Đã xử lý')),
+                        selected: _locDaXuLy == true,
+                        selectedColor: Colors.green.shade100,
+                        labelStyle: TextStyle(
+                          color: _locDaXuLy == true ? Colors.green.shade900 : null,
+                          fontWeight: _locDaXuLy == true ? FontWeight.bold : null,
+                        ),
+                        onSelected: (val) {
+                          setState(() => _locDaXuLy = val ? true : null);
+                          _taiDanhSach();
+                        },
+                      ),
+                      FilterChip(
+                        label: Text(context.t('Tất cả')),
+                        selected: _locDaXuLy == null,
+                        onSelected: (val) {
+                          if (val) {
+                            setState(() => _locDaXuLy = null);
+                            _taiDanhSach();
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: DropdownButtonFormField<String?>(
+                  initialValue: _locLoaiViPham,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: context.t('Loại vi phạm'),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  items: [
+                    DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text(context.t('Tất cả loại vi phạm')),
+                    ),
+                    DropdownMenuItem<String?>(
+                      value: 'AnhTrungLap',
+                      child: Text(context.t('Trùng ảnh bài khác')),
+                    ),
+                    DropdownMenuItem<String?>(
+                      value: 'Ảnh AI / 3D / Có watermark',
+                      child: Text(context.t('Ảnh AI / 3D / Có watermark')),
+                    ),
+                    DropdownMenuItem<String?>(
+                      value: 'Nghi ngờ ảnh tải từ mạng',
+                      child: Text(context.t('Nghi ngờ ảnh tải từ mạng')),
+                    ),
+                    DropdownMenuItem<String?>(
+                      value: 'SpamNhieuBai',
+                      child: Text(context.t('Spam ảnh nhiều bài')),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    setState(() => _locLoaiViPham = val);
+                    _taiDanhSach();
+                  },
+                ),
+              ),
 
-          // Danh sách cảnh báo
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _taiDanhSach,
-              child: _dangTai
-                  ? const NangLuongView()
-                  : _loi != null
+              // Danh sách cảnh báo
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _taiDanhSach,
+                  child: _dangTai
+                      ? const NangLuongView()
+                      : _loi != null
                       ? LoiView(thongBao: _loi!, tai: _taiDanhSach)
                       : _danhSach.isEmpty
-                          ? ListView(
-                              children: [
-                                const SizedBox(height: 100),
-                                TrongView(
-                                  icon: Icons.verified_user_outlined,
-                                  chuThich: context.t('Không có cảnh báo bất thường nào.'),
-                                ),
-                              ],
-                            )
-                          : ListView.builder(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: _danhSach.length,
-                              itemBuilder: (context, index) {
-                                final item = _danhSach[index];
-                                final urlAnh = _urlAnh(item.anhBangChungUrl);
+                      ? ListView(
+                          padding: const EdgeInsets.only(bottom: 96),
+                          children: [
+                            const SizedBox(height: 100),
+                            TrongView(
+                              icon: Icons.verified_user_outlined,
+                              chuThich: context.t('Không có cảnh báo bất thường nào.'),
+                            ),
+                          ],
+                        )
+                      : LayoutBuilder(
+                          builder: (context, constraints) {
+                            final haiCot = constraints.maxWidth >= 768;
+                            if (!haiCot) {
+                              return ListView.builder(
+                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                                itemCount: _danhSach.length,
+                                itemBuilder: (context, index) => _buildWarningCard(_danhSach[index]),
+                              );
+                            }
 
-                                return Card(
-                                  margin: const EdgeInsets.only(bottom: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    side: BorderSide(
-                                      color: item.daXuLy
-                                          ? Colors.grey.shade300
-                                          : Colors.orange.shade300,
-                                      width: item.daXuLy ? 1 : 1.5,
-                                    ),
-                                  ),
-                                  elevation: item.daXuLy ? 1 : 3,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        // Header: Badge loại vi phạm & Trạng thái xử lý
-                                        Row(
-                                          children: [
-                                            _buildBadgeLoaiViPham(item.loaiViPham),
-                                            const Spacer(),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                              decoration: BoxDecoration(
-                                                color: item.daXuLy
-                                                    ? Colors.green.shade50
-                                                    : Colors.red.shade50,
-                                                borderRadius: BorderRadius.circular(12),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    item.daXuLy
-                                                        ? Icons.check_circle_outline
-                                                        : Icons.pending_outlined,
-                                                    size: 13,
-                                                    color: item.daXuLy
-                                                        ? Colors.green.shade700
-                                                        : Colors.red.shade700,
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    item.daXuLy
-                                                        ? context.t('Đã xử lý')
-                                                        : context.t('Chưa xử lý'),
-                                                    style: TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: item.daXuLy
-                                                        ? Colors.green.shade800
-                                                        : Colors.red.shade800,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 12),
-
-                                        // Thời gian tạo
-                                        Row(
-                                          children: [
-                                            Icon(Icons.schedule, size: 14, color: Colors.grey.shade600),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              Fmt.ngay(item.ngayTao),
-                                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 10),
-
-                                        // Ảnh bằng chứng (nếu có)
-                                        if (urlAnh.isNotEmpty) ...[
-                                          ClipRRect(
-                                            borderRadius: BorderRadius.circular(8),
-                                            child: Container(
-                                              height: 160,
-                                              width: double.infinity,
-                                              color: Colors.grey.shade100,
-                                              child: Image.network(
-                                                urlAnh,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) => Center(
-                                                  child: Icon(Icons.broken_image_outlined,
-                                                      size: 40, color: Colors.grey.shade400),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                        ],
-
-                                        // Hộp phân tích chi tiết AI / dHash
-                                        Container(
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
-                                            border: Border.all(color: Colors.blueGrey.shade200),
-                                          ),
-                                          child: Row(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Icon(Icons.psychology_outlined,
-                                                  size: 20, color: Colors.blueGrey.shade700),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  item.moTaChiTiet,
-                                                  style: TextStyle(
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: Colors.blueGrey.shade900,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(height: 12),
-
-                                        // Thông tin chủ trọ vi phạm & phòng trọ
-                                        Container(
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .35),
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Row(
-                                                children: [
-                                                  const Icon(Icons.person_pin_outlined, size: 18),
-                                                  const SizedBox(width: 6),
-                                                  Expanded(
-                                                    child: Text(
-                                                      '${context.t('Chủ trọ:')} ${item.tenChuTro ?? item.userId}',
-                                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                                    ),
-                                                  ),
-                                                  if (item.trangThaiKhoaChuTro)
-                                                    Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.red.shade100,
-                                                        borderRadius: BorderRadius.circular(4),
-                                                      ),
-                                                      child: Text(
-                                                        context.t('Đã khóa'),
-                                                        style: TextStyle(
-                                                          fontSize: 10,
-                                                          color: Colors.red.shade800,
-                                                          fontWeight: FontWeight.bold,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                ],
-                                              ),
-                                              if (item.soDienThoaiChuTro != null && item.soDienThoaiChuTro!.isNotEmpty) ...[
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  '${context.t('SĐT:')} ${item.soDienThoaiChuTro}',
-                                                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                                                ),
-                                              ],
-                                              if (item.emailChuTro != null && item.emailChuTro!.isNotEmpty) ...[
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  '${context.t('Email:')} ${item.emailChuTro}',
-                                                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                                                ),
-                                              ],
-                                              if (item.phongTroId != null) ...[
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  '${context.t('Phòng trọ liên quan:')} #${item.phongTroId} - ${item.tieuDePhongTro ?? ''}',
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    color: Colors.blue.shade800,
-                                                    fontStyle: FontStyle.italic,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              ],
-                                            ],
-                                          ),
-                                        ),
-
-                                        // Hàng nút hành động
-                                        if (!item.daXuLy) ...[
-                                          const SizedBox(height: 14),
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: OutlinedButton.icon(
-                                                  onPressed: () => _xuLyCanhBao(item, khoaTaiKhoan: false),
-                                                  icon: const Icon(Icons.done_all, size: 16),
-                                                  label: Text(context.t('Bỏ qua / Đã xử lý')),
-                                                  style: OutlinedButton.styleFrom(
-                                                    padding: const EdgeInsets.symmetric(vertical: 8),
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: FilledButton.icon(
-                                                  onPressed: item.trangThaiKhoaChuTro
-                                                      ? null
-                                                      : () => _xuLyCanhBao(item, khoaTaiKhoan: true),
-                                                  icon: const Icon(Icons.lock_person_outlined, size: 16),
-                                                  label: Text(context.t('Khóa tài khoản')),
-                                                  style: FilledButton.styleFrom(
-                                                    backgroundColor: Colors.red.shade700,
-                                                    foregroundColor: Colors.white,
-                                                    padding: const EdgeInsets.symmetric(vertical: 8),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ],
-                                    ),
+                            final soHang = (_danhSach.length / 2).ceil();
+                            return ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                              itemCount: soHang,
+                              itemBuilder: (context, hang) {
+                                final i1 = hang * 2;
+                                final i2 = i1 + 1;
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 14),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: _buildWarningCard(_danhSach[i1], margin: EdgeInsets.zero),
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: i2 < _danhSach.length
+                                            ? _buildWarningCard(_danhSach[i2], margin: EdgeInsets.zero)
+                                            : const SizedBox.shrink(),
+                                      ),
+                                    ],
                                   ),
                                 );
                               },
-                            ),
-            ),
+                            );
+                          },
+                        ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWarningCard(CanhBaoItem item, {EdgeInsetsGeometry margin = const EdgeInsets.only(bottom: 16)}) {
+    final urlAnh = _urlAnh(item.anhBangChungUrl);
+
+    return Card(
+      margin: margin,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: item.daXuLy ? Colors.grey.shade300 : Colors.orange.shade300,
+          width: item.daXuLy ? 1 : 1.5,
+        ),
+      ),
+      elevation: item.daXuLy ? 1 : 3,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header: Badge loại vi phạm & Trạng thái xử lý
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _buildBadgeLoaiViPham(item.loaiViPham),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: item.daXuLy ? Colors.green.shade50 : Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          item.daXuLy ? Icons.check_circle_outline : Icons.pending_outlined,
+                          size: 13,
+                          color: item.daXuLy ? Colors.green.shade700 : Colors.red.shade700,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          item.daXuLy ? context.t('Đã xử lý') : context.t('Chưa xử lý'),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: item.daXuLy ? Colors.green.shade800 : Colors.red.shade800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // Thời gian tạo
+            Row(
+              children: [
+                Icon(Icons.schedule, size: 14, color: Colors.grey.shade600),
+                const SizedBox(width: 4),
+                Text(
+                  Fmt.ngay(item.ngayTao),
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Ảnh bằng chứng (tỷ lệ cố định 16/10, bo góc đẹp)
+            if (urlAnh.isNotEmpty) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AspectRatio(
+                  aspectRatio: 16 / 10,
+                  child: Container(
+                    color: Colors.grey.shade100,
+                    child: Image.network(
+                      urlAnh,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Center(
+                        child: Icon(Icons.broken_image_outlined, size: 40, color: Colors.grey.shade400),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // Hộp phân tích chi tiết thuật toán / dHash
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blueGrey.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.blueGrey.shade200),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.psychology_outlined, size: 20, color: Colors.blueGrey.shade700),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      item.moTaChiTiet,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.4,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.blueGrey.shade900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Thông tin chủ trọ vi phạm & phòng trọ
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .35),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.person_pin_outlined, size: 18),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '${context.t('Chủ trọ:')} ${(item.tenChuTro?.trim().isNotEmpty == true ? item.tenChuTro! : (item.emailChuTro ?? item.userId))}',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                      ),
+                      if (item.trangThaiKhoaChuTro)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade100,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            context.t('Đã khóa'),
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Colors.red.shade800,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (item.soDienThoaiChuTro != null && item.soDienThoaiChuTro!.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${context.t('SĐT:')} ${item.soDienThoaiChuTro}',
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    ),
+                  ],
+                  if (item.emailChuTro != null && item.emailChuTro!.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '${context.t('Email:')} ${item.emailChuTro}',
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    ),
+                  ],
+                  if (item.phongTroId != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${context.t('Phòng trọ liên quan:')} #${item.phongTroId} - ${item.tieuDePhongTro ?? ''}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.blue.shade800,
+                        fontStyle: FontStyle.italic,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (item.diaChiPhongTro != null && item.diaChiPhongTro!.isNotEmpty)
+                      Text(
+                        item.diaChiPhongTro!,
+                        style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  ],
+                ],
+              ),
+            ),
+
+            // Hàng nút hành động
+            if (!item.daXuLy) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _xuLyCanhBao(item, khoaTaiKhoan: false),
+                      icon: const Icon(Icons.done_all, size: 16),
+                      label: Text(
+                        context.t('Bỏ qua / Đã xử lý'),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: item.trangThaiKhoaChuTro
+                          ? null
+                          : () => _xuLyCanhBao(item, khoaTaiKhoan: true),
+                      icon: const Icon(Icons.lock_person_outlined, size: 16),
+                      label: Text(
+                        context.t('Khóa tài khoản'),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.red.shade700,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

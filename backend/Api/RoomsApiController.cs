@@ -17,8 +17,6 @@ namespace Do_an_co_so.Api
     [Route("api/rooms")]
     public class RoomsApiController : ApiControllerBase
     {
-        private static readonly string[] DuocDinhDang = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
-
         private readonly ApplicationDbContext _db;
         private readonly UserManager<AppUser> _userManager;
         private readonly RoomQueryService _search;
@@ -354,7 +352,8 @@ namespace Do_an_co_so.Api
             ModerationCheckResult? modResult = null;
             if (images != null && images.Count > 0)
             {
-                var thuMuc = Path.Combine(_env.WebRootPath, "images");
+                var webRoot = _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
+                var thuMuc = Path.Combine(webRoot, "images");
                 modResult = await _imageModeration.ProcessAndModerateImagesAsync(images, user.Id, null, thuMuc);
                 if (!modResult.IsSuccess)
                 {
@@ -377,14 +376,7 @@ namespace Do_an_co_so.Api
             _db.Add(room);
             await _db.SaveChangesAsync();
 
-            if (modResult != null && modResult.Warnings.Count > 0)
-            {
-                foreach (var w in modResult.Warnings)
-                {
-                    w.PhongTroId = room.Id;
-                }
-                await _db.SaveChangesAsync();
-            }
+            await _imageModeration.AttachRoomToWarningsAsync(modResult, room.Id);
 
             return CreatedAtAction(nameof(ChiTiet), new { id = room.Id }, ToListItem(new RoomMatch(room, 0, 0, 0)));
         }

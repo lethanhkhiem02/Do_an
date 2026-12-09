@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Do_an_co_so.Api.Dtos;
 using Do_an_co_so.Data;
 using Do_an_co_so.Models;
+using Do_an_co_so.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -51,10 +52,7 @@ namespace Do_an_co_so.Api
                 query = query.Where(c => c.DaXuLy == daXuLy.Value);
             }
 
-            if (!string.IsNullOrWhiteSpace(loaiViPham))
-            {
-                query = query.Where(c => c.LoaiViPham == loaiViPham.Trim());
-            }
+            query = ImageModerationService.ApplyViolationFilter(query, loaiViPham);
 
             var list = await query
                 .OrderBy(c => c.DaXuLy) // false (chưa xử lý) lên đầu
@@ -63,7 +61,9 @@ namespace Do_an_co_so.Api
                 {
                     Id = c.Id,
                     UserId = c.UserId,
-                    TenChuTro = c.User != null ? (c.User.HoTen ?? c.User.UserName) : "Không xác định",
+                    TenChuTro = c.User != null
+                        ? (!string.IsNullOrEmpty(c.User.HoTen) ? c.User.HoTen : (c.User.UserName ?? c.User.Email))
+                        : "Không xác định",
                     EmailChuTro = c.User != null ? c.User.Email : null,
                     SoDienThoaiChuTro = c.User != null ? c.User.PhoneNumber : null,
                     TrangThaiKhoaChuTro = c.User != null && c.User.TrangThaiKhoa,
@@ -73,11 +73,16 @@ namespace Do_an_co_so.Api
                     DiaChiPhongTro = c.PhongTro != null ? c.PhongTro.DiaChi : null,
                     LoaiViPham = c.LoaiViPham,
                     MoTaChiTiet = c.MoTaChiTiet,
-                    AnhBangChungUrl = c.AnhBangChungUrl != null ? "images/" + c.AnhBangChungUrl : null,
+                    AnhBangChungUrl = c.AnhBangChungUrl,
                     DaXuLy = c.DaXuLy,
                     NgayTao = c.NgayTao
                 })
                 .ToListAsync();
+
+            foreach (var item in list)
+            {
+                item.AnhBangChungUrl = ImageModerationService.NormalizeEvidenceImagePath(item.AnhBangChungUrl);
+            }
 
             return Ok(list);
         }
@@ -87,7 +92,7 @@ namespace Do_an_co_so.Api
         /// Đánh dấu cảnh báo đã xử lý, kèm tùy chọn khóa tài khoản chủ trọ vi phạm
         /// </summary>
         [HttpPost("{id:int}/xu-ly")]
-        public async Task<IActionResult> XuLy(int id, [FromBody] XuLyCanhBaoRequest request)
+        public async Task<IActionResult> XuLy(int id, [FromBody] XuLyCanhBaoRequest? request)
         {
             var canhBao = await _db.CanhBaoBatThuongs
                 .Include(c => c.User)
@@ -101,7 +106,7 @@ namespace Do_an_co_so.Api
             canhBao.DaXuLy = true;
 
             bool daKhoaTaiKhoan = false;
-            if (request.KhoaTaiKhoan && canhBao.User != null)
+            if (request?.KhoaTaiKhoan == true && canhBao.User != null)
             {
                 canhBao.User.TrangThaiKhoa = true;
                 await _userManager.UpdateAsync(canhBao.User);

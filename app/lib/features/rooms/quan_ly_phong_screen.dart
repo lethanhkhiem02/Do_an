@@ -91,71 +91,113 @@ class _QuanLyPhongScreenState extends State<QuanLyPhongScreen> {
           }
 
           final phong = snapshot.data!;
-          return ListView.builder(
-            padding: const EdgeInsets.only(top: 8, bottom: 90),
-            itemCount: phong.length,
-            itemBuilder: (context, chiSo) {
-              final item = phong[chiSo];
-              final conLai = Fmt.ngayConLai(item.ngayHetHan);
-              return PhongCard(
-                phong: item,
-                footer: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        conLai > 0
-                            ? '${demConLai(conLai, 'ngày hiển thị')} · ${item.dienTich == null ? context.t('chưa rõ diện tích') : '${Fmt.soThapPhan(item.dienTich)} m²'}'
-                            : context.t('Tin đã hết hạn hiển thị, gia hạn để hiện lại trên trang chủ.'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          if (!item.daChoThue)
-                            ActionChip(
-                              avatar: const Icon(Icons.how_to_reg, size: 16),
-                              label: Text(context.t('Xác nhận đã cho thuê')),
-                              onPressed: () => _hanhDong(
-                                'api/phong-tro/${item.id}/xac-nhan-cho-thue',
-                                context.t('Đã đánh dấu phòng này cho thuê.'),
-                              ),
-                            )
-                          else
-                            ActionChip(
-                              avatar: const Icon(Icons.restart_alt, size: 16),
-                              label: Text(context.t('Mở lại tin')),
-                              onPressed: () => _hanhDong(
-                                'api/phong-tro/${item.id}/mo-lai',
-                                context.t('Đã mở lại phòng, mọi người có thể thuê.'),
-                              ),
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final haiCot = constraints.maxWidth >= 768;
+                  Widget buildCard(Room item, EdgeInsetsGeometry margin) {
+                    final conLai = Fmt.ngayConLai(item.ngayHetHan);
+                    return PhongCard(
+                      phong: item,
+                      margin: margin,
+                      footer: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              conLai > 0
+                                  ? '${demConLai(conLai, 'ngày hiển thị')} · ${item.dienTich == null ? context.t('chưa rõ diện tích') : '${Fmt.soThapPhan(item.dienTich)} m²'}'
+                                  : context.t('Tin đã hết hạn hiển thị, gia hạn để hiện lại trên trang chủ.'),
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
-                          if (item.daChoThue)
-                            ActionChip(
-                              avatar: const Icon(Icons.description_outlined, size: 16),
-                              label: Text(context.t('Tạo hợp đồng')),
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => TaoHopDongScreen(phongTroId: item.id),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                if (!item.daChoThue)
+                                  ActionChip(
+                                    avatar: const Icon(Icons.how_to_reg, size: 16),
+                                    label: Text(context.t('Xác nhận đã cho thuê')),
+                                    onPressed: () => _hanhDong(
+                                      'api/phong-tro/${item.id}/xac-nhan-cho-thue',
+                                      context.t('Đã đánh dấu phòng này cho thuê.'),
+                                    ),
+                                  )
+                                else
+                                  ActionChip(
+                                    avatar: const Icon(Icons.restart_alt, size: 16),
+                                    label: Text(context.t('Mở lại tin')),
+                                    onPressed: () => _hanhDong(
+                                      'api/phong-tro/${item.id}/mo-lai',
+                                      context.t('Đã mở lại phòng, mọi người có thể thuê.'),
+                                    ),
+                                  ),
+                                if (item.daChoThue)
+                                  ActionChip(
+                                    avatar: const Icon(Icons.description_outlined, size: 16),
+                                    label: Text(context.t('Tạo hợp đồng')),
+                                    onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => TaoHopDongScreen(phongTroId: item.id),
+                                      ),
+                                    ),
+                                  ),
+                                ActionChip(
+                                  avatar: Icon(Icons.delete_outline, size: 16, color: Colors.red.shade700),
+                                  label: Text(context.t('Xóa'), style: TextStyle(color: Colors.red.shade700)),
+                                  onPressed: () => _xoa(item),
                                 ),
-                              ),
+                              ],
                             ),
-                          ActionChip(
-                            avatar: Icon(Icons.delete_outline, size: 16, color: Colors.red.shade700),
-                            label: Text(context.t('Xóa'), style: TextStyle(color: Colors.red.shade700)),
-                            onPressed: () => _xoa(item),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
-                ),
-              );
-            },
+                    );
+                  }
+
+                  if (!haiCot) {
+                    return ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
+                      itemCount: phong.length,
+                      itemBuilder: (context, chiSo) => buildCard(
+                        phong[chiSo],
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      ),
+                    );
+                  }
+
+                  final soHang = (phong.length / 2).ceil();
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                    itemCount: soHang,
+                    itemBuilder: (context, hang) {
+                      final i1 = hang * 2;
+                      final i2 = i1 + 1;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: buildCard(phong[i1], EdgeInsets.zero)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: i2 < phong.length
+                                  ? buildCard(phong[i2], EdgeInsets.zero)
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
           );
         },
       ),

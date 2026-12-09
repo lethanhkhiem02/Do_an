@@ -13,17 +13,19 @@ class PhongCard extends StatelessWidget {
     this.onTap,
     this.footer,
     this.hienKhoangCach = true,
+    this.margin = const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
   });
 
   final Room phong;
   final VoidCallback? onTap;
   final Widget? footer;
   final bool hienKhoangCach;
+  final EdgeInsetsGeometry margin;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      margin: margin,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -131,16 +133,21 @@ class _DanAnhState extends State<_DanAnh> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.anh.isEmpty) return const AnhPhongTro(duongDan: '');
+    if (widget.anh.isEmpty) {
+      return const AspectRatio(
+        aspectRatio: 16 / 10,
+        child: AnhPhongTro(duongDan: '', height: null),
+      );
+    }
     return Column(
       children: [
-        SizedBox(
-          height: 180,
+        AspectRatio(
+          aspectRatio: 16 / 10,
           child: PageView.builder(
             controller: _controller,
             itemCount: widget.anh.length,
             onPageChanged: (chiSo) => setState(() => _hienTai = chiSo),
-            itemBuilder: (context, chiSo) => AnhPhongTro(duongDan: widget.anh[chiSo], height: 180),
+            itemBuilder: (context, chiSo) => AnhPhongTro(duongDan: widget.anh[chiSo], height: null),
           ),
         ),
         if (widget.anh.length > 1)

@@ -13,7 +13,7 @@
 
     <div class="card card-custom p-4 col-md-8 mx-auto shadow-sm rounded-4">
         <form asp-action="Create" enctype="multipart/form-data" method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger fw-semibold shadow-sm @(ViewData.ModelState[string.Empty]?.Errors.Count > 0 ? "" : "d-none")" role="alert"></div>
 
             <div class="mb-3">
                 <label asp-for="MoTa" class="form-label fw-bold">@Localizer["RoomDescLabel"]</label>

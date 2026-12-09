@@ -26,7 +26,7 @@ namespace Do_an_co_so.Models
         [ForeignKey("PhongTroId")]
         public virtual PhongTro? PhongTro { get; set; }
 
-        // LoaiViPham: 'AnhTrungLap', 'AnhMauTrenMang', 'SpamNhieuBai'
+        // LoaiViPham: 'AnhTrungLap', 'SpamNhieuBai', 'Ảnh AI / 3D / Có watermark' (cũ: 'AnhMauTrenMang'), 'Nghi ngờ ảnh tải từ mạng'
         [Required]
         [StringLength(50)]
         public string LoaiViPham { get; set; } = "AnhTrungLap";

@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Do_an_co_so.Data;
 using Do_an_co_so.Models;
@@ -145,12 +146,23 @@ namespace Do_an_co_so.Services
             return new AiRoomSearchResult(matches, cacTieuChi, thongBao, usedFallback);
         }
 
+        private const string Gemini35FlashLiteEndpoint =
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+
+        private const string GeminiFlashLiteLatestEndpoint =
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent";
+
+        private const string Gemini35FlashEndpoint =
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent";
+
+        private static readonly TimeSpan GeminiRequestTimeout = TimeSpan.FromSeconds(15);
+
         private async Task<(AiCriteria Criteria, bool UsedFallback)> ExtractCriteriaWithFallbackAsync(string moTa)
         {
-            var apiKey = _configuration["Gemini:ApiKey"] ?? _configuration["GeminiApiKey"];
+            var apiKey = ResolveGeminiApiKey(_configuration);
             if (!string.IsNullOrWhiteSpace(apiKey))
             {
-                var geminiCriteria = await TryExtractWithGeminiAsync(moTa, apiKey.Trim());
+                var geminiCriteria = await TryExtractWithGeminiAsync(moTa, apiKey);
                 if (geminiCriteria != null)
                 {
                     NormalizeCriteria(geminiCriteria);
@@ -221,6 +233,7 @@ namespace Do_an_co_so.Services
                     {
                         new
                         {
+                            role = "user",
                             parts = new object[]
                             {
                                 new { text = prompt }
@@ -235,40 +248,19 @@ namespace Do_an_co_so.Services
                 };
 
                 var client = _httpFactory.CreateClient("gemini");
-                var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={apiKey}";
-                using var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-                using var response = await client.PostAsync(url, content);
+                var (statusCode, isSuccess, body) = await PostGeminiGenerateContentAsync(
+                    client, apiKey, JsonSerializer.Serialize(payload), _logger, "AI Search", "AiRoomSearch");
 
-                if (!response.IsSuccessStatusCode)
+                if (!isSuccess)
                 {
-                    var err = await response.Content.ReadAsStringAsync();
-                    _logger.LogWarning("Gemini AI Search trả mã {StatusCode}: {Error}", response.StatusCode, err);
+                    _logger.LogWarning("Gemini AI Search trả mã {StatusCode}: {Error}", statusCode, body);
                     return null;
                 }
 
-                var body = await response.Content.ReadAsStringAsync();
-                using var doc = JsonDocument.Parse(body);
-                if (!doc.RootElement.TryGetProperty("candidates", out var candidates) ||
-                    candidates.ValueKind != JsonValueKind.Array ||
-                    candidates.GetArrayLength() == 0)
-                {
-                    return null;
-                }
-
-                var firstCandidate = candidates[0];
-                if (!firstCandidate.TryGetProperty("content", out var contentEl) ||
-                    !contentEl.TryGetProperty("parts", out var partsEl) ||
-                    partsEl.ValueKind != JsonValueKind.Array ||
-                    partsEl.GetArrayLength() == 0 ||
-                    !partsEl[0].TryGetProperty("text", out var textEl))
-                {
-                    return null;
-                }
-
-                var text = textEl.GetString();
+                var text = ExtractGeminiCandidateText(body, _logger, "AiRoomSearch");
                 if (string.IsNullOrWhiteSpace(text)) return null;
 
-                text = StripMarkdownCodeFence(text);
+                text = CleanGeminiJsonText(text);
                 if (string.IsNullOrWhiteSpace(text)) return null;
 
                 using var parsed = JsonDocument.Parse(text);
@@ -300,18 +292,148 @@ namespace Do_an_co_so.Services
             }
         }
 
-        private static string StripMarkdownCodeFence(string raw)
+        internal static string? ResolveGeminiApiKey(IConfiguration configuration)
         {
-            var text = raw.Trim();
-            if (text.StartsWith("```", StringComparison.Ordinal))
+            var key = new[]
             {
-                var start = text.IndexOf('{');
-                var end = text.LastIndexOf('}');
-                if (start >= 0 && end > start)
+                configuration["GeminiApiKey"],
+                configuration["Gemini:ApiKey"],
+                Environment.GetEnvironmentVariable("GEMINI_API_KEY")
+            }.FirstOrDefault(k => !string.IsNullOrWhiteSpace(k));
+
+            return key?.Trim();
+        }
+
+        private static async Task<(int StatusCode, bool IsSuccessStatusCode, string ResponseBody)> PostGeminiGenerateContentAsync(
+            HttpClient httpClient,
+            string apiKey,
+            string serializedPayload,
+            ILogger logger,
+            string logTag,
+            string? itemLabel = null,
+            CancellationToken cancellationToken = default)
+        {
+            var endpoints = new[]
+            {
+                Gemini35FlashLiteEndpoint,
+                GeminiFlashLiteLatestEndpoint,
+                Gemini35FlashEndpoint
+            };
+
+            int statusCode = 0;
+            bool isSuccess = false;
+            string responseBody = string.Empty;
+
+            for (int i = 0; i < endpoints.Length; i++)
+            {
+                var url = endpoints[i];
+                bool hasFallback = i + 1 < endpoints.Length;
+                using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                attemptCts.CancelAfter(GeminiRequestTimeout);
+
+                try
                 {
-                    return text.Substring(start, end - start + 1);
+                    using var request = new HttpRequestMessage(HttpMethod.Post, url)
+                    {
+                        Content = new StringContent(serializedPayload, Encoding.UTF8, "application/json")
+                    };
+                    request.Headers.TryAddWithoutValidation("X-goog-api-key", apiKey);
+
+                    using var response = await httpClient.SendAsync(request, attemptCts.Token);
+
+                    statusCode = (int)response.StatusCode;
+                    isSuccess = response.IsSuccessStatusCode;
+                    responseBody = await response.Content.ReadAsStringAsync(attemptCts.Token);
+
+                    if (isSuccess)
+                    {
+                        return (statusCode, true, responseBody);
+                    }
+
+                    bool canRetryFallback = hasFallback && statusCode is 400 or 404 or 408 or 429 or 500 or 502 or 503 or 504;
+                    if (canRetryFallback)
+                    {
+                        logger.LogWarning(
+                            "[{LogTag}] {Target} trả về HTTP {StatusCode} tại {Endpoint}; tự động chuyển sang {FallbackEndpoint}.",
+                            logTag, itemLabel ?? "Gemini", statusCode, url, endpoints[i + 1]);
+                        continue;
+                    }
+
+                    break;
+                }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    statusCode = 408;
+                    responseBody = $"Timeout sau {GeminiRequestTimeout.TotalSeconds:0}s tại {url}";
+                    if (hasFallback) continue;
+                    break;
+                }
+                catch (HttpRequestException ex)
+                {
+                    statusCode = 0;
+                    responseBody = ex.Message;
+                    if (hasFallback) continue;
+                    break;
                 }
             }
+
+            return (statusCode, isSuccess, responseBody);
+        }
+
+        private static string? ExtractGeminiCandidateText(string responseBody, ILogger? logger = null, string? fileName = null)
+        {
+            using var doc = JsonDocument.Parse(responseBody);
+            var root = doc.RootElement;
+            if (root.ValueKind == JsonValueKind.Array)
+            {
+                if (root.GetArrayLength() == 0) return null;
+                root = root[0];
+            }
+
+            if (root.ValueKind != JsonValueKind.Object ||
+                !root.TryGetProperty("candidates", out var candidates) ||
+                candidates.ValueKind != JsonValueKind.Array ||
+                candidates.GetArrayLength() == 0)
+            {
+                logger?.LogWarning("[AI Search] Gemini không trả về candidates cho '{FileName}'.", fileName ?? "(query)");
+                return null;
+            }
+
+            var firstCandidate = candidates[0];
+            if (!firstCandidate.TryGetProperty("content", out var contentEl) ||
+                !contentEl.TryGetProperty("parts", out var partsEl) ||
+                partsEl.ValueKind != JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            var sb = new StringBuilder();
+            foreach (var part in partsEl.EnumerateArray())
+            {
+                if (part.TryGetProperty("thought", out var thoughtEl) && thoughtEl.ValueKind == JsonValueKind.True)
+                    continue;
+                if (!part.TryGetProperty("text", out var textEl)) continue;
+                var val = textEl.GetString();
+                if (!string.IsNullOrWhiteSpace(val)) sb.Append(val);
+            }
+
+            return sb.Length > 0 ? sb.ToString() : null;
+        }
+
+        private static string CleanGeminiJsonText(string raw)
+        {
+            var text = raw.Trim();
+            text = Regex.Replace(text, @"^```(?:json)?\s*", "", RegexOptions.IgnoreCase);
+            text = Regex.Replace(text, @"\s*```$", "", RegexOptions.IgnoreCase);
+            text = text.Trim();
+
+            int start = text.IndexOf('{');
+            int end = text.LastIndexOf('}');
+            if (start >= 0 && end > start)
+            {
+                return text.Substring(start, end - start + 1);
+            }
+
             return text;
         }
 

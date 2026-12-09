@@ -275,79 +275,127 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
               label: Text(context.t('Đăng phòng')),
             )
           : null,
-      body: Column(
-        children: [
-          _ThanhBoLoc(
-            soLuong: [
-              _loc.truongId != null,
-              _loc.min.trim().isNotEmpty,
-              _loc.max.trim().isNotEmpty,
-              _loc.loaiHinh != null,
-            ].where((e) => e).length,
-            moTa: _moTaKetQua,
-            moBoLoc: _moBoLoc,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: Column(
+            children: [
+              _ThanhBoLoc(
+                soLuong: [
+                  _loc.truongId != null,
+                  _loc.min.trim().isNotEmpty,
+                  _loc.max.trim().isNotEmpty,
+                  _loc.loaiHinh != null,
+                ].where((e) => e).length,
+                moTa: _moTaKetQua,
+                moBoLoc: _moBoLoc,
+              ),
+              _HangLoaiHinh(
+                dangChon: _loc.loaiHinh,
+                onChon: (loaiHinh) {
+                  setState(() {
+                    _loc = _loc.copyWith(loaiHinh: loaiHinh);
+                    _daTimAi = false;
+                    _tieuChiAi = const [];
+                    _thongBaoAi = null;
+                  });
+                  _tai();
+                },
+              ),
+              _KhuVucTimAi(
+                controller: _aiCtrl,
+                dangTim: _dangTimAi,
+                daTimAi: _daTimAi,
+                tieuChi: _tieuChiAi,
+                thongBao: _thongBaoAi,
+                goiY: _goiYAi,
+                onTim: _timBangAi,
+                onXoaLocAi: _xoaLocAi,
+              ),
+              if (_dangTimAi) const LinearProgressIndicator(minHeight: 2),
+              Expanded(
+                child: _dangTai
+                    ? const NangLuongView()
+                    : _loi != null
+                    ? LoiView(thongBao: _loi!, tai: _lamMoiHienTai)
+                    : _ketQua.isEmpty
+                    ? TrongView(
+                        icon: Icons.search_off,
+                        chuThich: _daTimAi
+                            ? context.t('Không tìm thấy phòng phù hợp với mô tả AI.')
+                            : context.t(
+                                'Không tìm thấy phòng nào phù hợp.\nThử tăng bán kính hoặc đổi bộ lọc.',
+                              ),
+                        hanhDong: _daTimAi
+                            ? FilledButton.tonalIcon(
+                                onPressed: _xoaLocAi,
+                                icon: const Icon(Icons.close),
+                                label: Text(context.t('Xóa lọc AI')),
+                              )
+                            : null,
+                      )
+                    : _xemBanDo
+                    ? _BanDoKetQua(
+                        phong: _ketQua,
+                        truong: _truongs.where((t) => t.id == _loc.truongId).toList(),
+                        onChon: _moChiTiet,
+                      )
+                    : RefreshIndicator(
+                        onRefresh: _lamMoiHienTai,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            if (constraints.maxWidth < 768) {
+                              return ListView.builder(
+                                padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
+                                itemCount: _ketQua.length,
+                                itemBuilder: (context, chiSo) => PhongCard(
+                                  phong: _ketQua[chiSo],
+                                  onTap: () => _moChiTiet(_ketQua[chiSo]),
+                                ),
+                              );
+                            }
+
+                            final soHang = (_ketQua.length / 2).ceil();
+                            return ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+                              itemCount: soHang,
+                              itemBuilder: (context, hang) {
+                                final i1 = hang * 2;
+                                final i2 = i1 + 1;
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: PhongCard(
+                                          phong: _ketQua[i1],
+                                          margin: EdgeInsets.zero,
+                                          onTap: () => _moChiTiet(_ketQua[i1]),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: i2 < _ketQua.length
+                                            ? PhongCard(
+                                                phong: _ketQua[i2],
+                                                margin: EdgeInsets.zero,
+                                                onTap: () => _moChiTiet(_ketQua[i2]),
+                                              )
+                                            : const SizedBox.shrink(),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+              ),
+            ],
           ),
-          _HangLoaiHinh(
-            dangChon: _loc.loaiHinh,
-            onChon: (loaiHinh) {
-              setState(() {
-                _loc = _loc.copyWith(loaiHinh: loaiHinh);
-                _daTimAi = false;
-                _tieuChiAi = const [];
-                _thongBaoAi = null;
-              });
-              _tai();
-            },
-          ),
-          _KhuVucTimAi(
-            controller: _aiCtrl,
-            dangTim: _dangTimAi,
-            daTimAi: _daTimAi,
-            tieuChi: _tieuChiAi,
-            thongBao: _thongBaoAi,
-            goiY: _goiYAi,
-            onTim: _timBangAi,
-            onXoaLocAi: _xoaLocAi,
-          ),
-          if (_dangTimAi) const LinearProgressIndicator(minHeight: 2),
-          Expanded(
-            child: _dangTai
-                ? const NangLuongView()
-                : _loi != null
-                ? LoiView(thongBao: _loi!, tai: _lamMoiHienTai)
-                : _ketQua.isEmpty
-                ? TrongView(
-                    icon: Icons.search_off,
-                    chuThich: _daTimAi
-                        ? context.t('Không tìm thấy phòng phù hợp với mô tả AI.')
-                        : context.t(
-                            'Không tìm thấy phòng nào phù hợp.\nThử tăng bán kính hoặc đổi bộ lọc.',
-                          ),
-                    hanhDong: _daTimAi
-                        ? FilledButton.tonalIcon(
-                            onPressed: _xoaLocAi,
-                            icon: const Icon(Icons.close),
-                            label: Text(context.t('Xóa lọc AI')),
-                          )
-                        : null,
-                  )
-                : _xemBanDo
-                ? _BanDoKetQua(
-                    phong: _ketQua,
-                    truong: _truongs.where((t) => t.id == _loc.truongId).toList(),
-                    onChon: _moChiTiet,
-                  )
-                : RefreshIndicator(
-                    onRefresh: _lamMoiHienTai,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: _ketQua.length,
-                      itemBuilder: (context, chiSo) =>
-                          PhongCard(phong: _ketQua[chiSo], onTap: () => _moChiTiet(_ketQua[chiSo])),
-                    ),
-                  ),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -492,4 +492,12 @@ const Map<String, String> tuDienBoSung = {
   'Hãy mở bản đồ kéo ghim cho đúng.': 'Open the map and drag the pin to the right spot.',
   'Không ghim được vị trí. Bạn hãy chọn trên bản đồ.':
       'Could not pin the location. Please pick it on the map.',
+
+  // --- Bộ lọc và nhãn loại cảnh báo AI / EXIF ---
+  'Loại vi phạm': 'Violation type',
+  'Tất cả loại vi phạm': 'All violation types',
+  'Ảnh AI / 3D / Có watermark': 'AI / 3D / Watermarked image',
+  'Nghi ngờ ảnh tải từ mạng': 'Suspected web-downloaded image',
+  'Trùng ảnh bài khác': 'Duplicate image',
+  'Spam ảnh nhiều bài': 'Spammy posts',
 };

@@ -62,7 +62,12 @@ class ApiClient {
 
   Future<dynamic> delete(String path) => _send('DELETE', path);
 
-  Future<dynamic> upload(String path, {Map<String, String>? fields, List<UploadFile> files = const []}) async {
+  Future<dynamic> upload(
+    String path, {
+    Map<String, String>? fields,
+    List<UploadFile> files = const [],
+    Duration timeout = const Duration(seconds: 90),
+  }) async {
     final request = http.MultipartRequest('POST', AppConfig.url(path));
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     request.headers['Accept-Language'] = maNgonNguGuiLenServer;
@@ -70,8 +75,8 @@ class ApiClient {
     for (final f in files) {
       request.files.add(http.MultipartFile.fromBytes(f.field, f.bytes, filename: f.filename));
     }
-    final streamed = await request.send().timeout(_timeout);
-    final response = await http.Response.fromStream(streamed);
+    final streamed = await request.send().timeout(timeout);
+    final response = await http.Response.fromStream(streamed).timeout(timeout);
     return _handle(response);
   }
 

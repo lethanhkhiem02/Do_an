@@ -47,11 +47,7 @@ namespace Do_an_co_so.Controllers
                 query = query.Where(c => c.DaXuLy == daXuLy.Value);
             }
 
-            if (!string.IsNullOrWhiteSpace(loaiViPham))
-            {
-                var lop = loaiViPham.Trim();
-                query = query.Where(c => c.LoaiViPham == lop);
-            }
+            query = ImageModerationService.ApplyViolationFilter(query, loaiViPham);
 
             var danhSach = await query
                 .OrderBy(c => c.DaXuLy)
@@ -60,7 +56,9 @@ namespace Do_an_co_so.Controllers
                 {
                     Id = c.Id,
                     UserId = c.UserId,
-                    TenChuTro = c.User != null ? (c.User.HoTen ?? c.User.UserName) : null,
+                    TenChuTro = c.User != null
+                        ? (!string.IsNullOrEmpty(c.User.HoTen) ? c.User.HoTen : (c.User.UserName ?? c.User.Email))
+                        : null,
                     EmailChuTro = c.User != null ? c.User.Email : null,
                     SoDienThoaiChuTro = c.User != null ? c.User.PhoneNumber : null,
                     TrangThaiKhoaChuTro = c.User != null && c.User.TrangThaiKhoa,
@@ -70,11 +68,16 @@ namespace Do_an_co_so.Controllers
                     DiaChiPhongTro = c.PhongTro != null ? c.PhongTro.DiaChi : null,
                     LoaiViPham = c.LoaiViPham,
                     MoTaChiTiet = c.MoTaChiTiet,
-                    AnhBangChungUrl = c.AnhBangChungUrl != null ? "images/" + c.AnhBangChungUrl : null,
+                    AnhBangChungUrl = c.AnhBangChungUrl,
                     DaXuLy = c.DaXuLy,
                     NgayTao = c.NgayTao
                 })
                 .ToListAsync();
+
+            foreach (var c in danhSach)
+            {
+                c.AnhBangChungUrl = ImageModerationService.NormalizeEvidenceImagePath(c.AnhBangChungUrl);
+            }
 
             // Nội dung lưu trong DB là tiếng Việt nên khi xem bản EN phải dịch lại.
             var dich = await _dich.TaoHamDichAsync(danhSach
@@ -114,6 +117,9 @@ namespace Do_an_co_so.Controllers
             }
 
             await _db.SaveChangesAsync();
+            TempData["ThanhCong"] = khoaTaiKhoan
+                ? _localizer["LockAccount"].Value + " & " + _localizer["Handled"].Value
+                : _localizer["Handled"].Value;
             return RedirectToAction(nameof(Index), new { daXuLy, loaiViPham });
         }
     }

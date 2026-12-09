@@ -26,10 +26,20 @@ class AppConfig {
 
   /// URL tuyệt đối cho ảnh: "images/abc.jpg" hoặc "/uploads/chat-images/x.png"
   static String media(String? relative) {
-    if (relative == null || relative.isEmpty) return '';
-    if (relative.startsWith('http')) return relative;
-    final clean = relative.startsWith('/') ? relative.substring(1) : relative;
-    return '$baseUrl/$clean';
+    if (relative == null) return '';
+    final trimmed = relative.trim().replaceAll('\\', '/');
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return Uri.tryParse(trimmed)?.toString() ?? trimmed;
+    }
+    final clean = trimmed.startsWith('/') ? trimmed.substring(1) : trimmed;
+    if (clean.isEmpty) return '';
+    final base = Uri.parse(baseUrl);
+    final segments = [
+      ...base.pathSegments.where((s) => s.isNotEmpty),
+      ...clean.split('/').where((s) => s.isNotEmpty),
+    ];
+    return base.replace(pathSegments: segments).toString();
   }
 
   /// Avatar trong CSDL chỉ lưu tên file (giống web), không kèm đường dẫn.
