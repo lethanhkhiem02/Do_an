@@ -121,15 +121,18 @@ class PhongCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      NhanKhoangCachTuBan(
-                        latitude: phong.latitude,
-                        longitude: phong.longitude,
-                        diaChi: phong.diaChi,
-                      ),
+                      if (hienKhoangCach)
+                        NhanKhoangCachTuBan(
+                          latitude: phong.latitude,
+                          longitude: phong.longitude,
+                          diaChi: phong.diaChi,
+                        ),
                       if (hienKhoangCach && phong.khoangCach > 0) ...[
                         const SizedBox(width: 6),
                         Text(
                           Fmt.km(phong.khoangCach),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,

@@ -44,6 +44,9 @@ window.initRoomDistanceBadges = function (prefixText) {
 
     const HUTECH_LAT = 10.8018;
     const HUTECH_LNG = 106.7144;
+    // Nhan do _Layout dat trong data-cach-* de theo dung ngon ngu dang hien.
+    const nhanViTri = prefixText || document.documentElement.dataset.cachBan || 'From you';
+    const nhanTruong = document.documentElement.dataset.cachHutech || 'From HUTECH';
     const toRad = (deg) => (deg * Math.PI) / 180;
     const haversineKm = (lat1, lng1, lat2, lng2) => {
         const R = 6371;
@@ -67,13 +70,13 @@ window.initRoomDistanceBadges = function (prefixText) {
     };
 
     if (!navigator.geolocation) {
-        renderBadges(HUTECH_LAT, HUTECH_LNG, 'Cách HUTECH');
+        renderBadges(HUTECH_LAT, HUTECH_LNG, nhanTruong);
         return;
     }
 
     navigator.geolocation.getCurrentPosition(
-        (pos) => renderBadges(pos.coords.latitude, pos.coords.longitude, prefixText || 'Cách bạn'),
-        () => renderBadges(HUTECH_LAT, HUTECH_LNG, 'Cách HUTECH'),
+        (pos) => renderBadges(pos.coords.latitude, pos.coords.longitude, nhanViTri),
+        () => renderBadges(HUTECH_LAT, HUTECH_LNG, nhanTruong),
         { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
     );
 };

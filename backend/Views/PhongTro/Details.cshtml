@@ -8,6 +8,15 @@
     ViewData["Title"] = Localizer["RoomDetails"];
     var dich = (Func<string?, string>)ViewBag.Dich;
     var coToaDo = Model.Latitude is >= -90 and <= 90 && Model.Longitude is >= -180 and <= 180;
+
+    // JavaScriptEncoder.Default escape hết <, >, & nên nhúng vào <script> an toàn,
+    // kể cả khi địa chỉ phòng có nội dung do chủ trọ tự nhập.
+    var duLieuViTri = coToaDo ? System.Text.Json.JsonSerializer.Serialize(
+        new { viDo = Model.Latitude, kinhDo = Model.Longitude, diaChi = dich(Model.DiaChi) },
+        new System.Text.Json.JsonSerializerOptions
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
+        }) : null;
 }
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -86,7 +95,15 @@
                 <p style="white-space: pre-line;" class="text-muted mb-0">@dich(Model.MoTa)</p>
             </div>
 
-            @if (!coToaDo)
+            @if (coToaDo)
+            {
+                <div class="card card-custom p-4 shadow-sm border-0 rounded-4 mb-4">
+                    <h5 class="fw-bold mb-2">🗺️ @Localizer["RoomLocation"]</h5>
+                    <div id="viTriPhongMap" class="rounded border" style="height:260px;z-index:0;"></div>
+                    <div class="small text-muted mt-2">@dich(Model.DiaChi)</div>
+                </div>
+            }
+            else
             {
                 <div class="alert alert-warning small py-2 mb-3">@Localizer["RoomNoCoords"]</div>
             }
@@ -417,6 +434,47 @@
 @section Scripts {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    @if (coToaDo)
+    {
+        <script>
+            (function () {
+                var duLieu = @Html.Raw(duLieuViTri);
+                var nhanPhong = @Json.Serialize(Localizer["RoomLocation"].Value);
+
+                function ve() {
+                    var node = document.getElementById('viTriPhongMap');
+                    if (!node) return;
+                    if (!window.L) { setTimeout(ve, 120); return; }
+
+                    var tam = [duLieu.viDo, duLieu.kinhDo];
+                    var banDo = L.map(node, { scrollWheelZoom: false }).setView(tam, 15);
+                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '&copy; OpenStreetMap'
+                    }).addTo(banDo);
+
+                    var popup = document.createElement('div');
+                    var b = document.createElement('b'); b.textContent = nhanPhong;
+                    var diaChi = document.createElement('div');
+                    diaChi.className = 'small text-muted mt-1';
+                    diaChi.textContent = duLieu.diaChi || '';
+                    popup.appendChild(b); popup.appendChild(diaChi);
+
+                    L.marker(tam, {
+                        icon: L.divIcon({
+                            className: '',
+                            html: '<i class="bi bi-house-fill" style="font-size:28px;color:#1565C0;text-shadow:0 0 4px #fff,0 0 4px #fff"></i>',
+                            iconSize: [28, 28],
+                            iconAnchor: [14, 22]
+                        })
+                    }).addTo(banDo).bindPopup(popup);
+                }
+
+                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ve); else ve();
+            })();
+        </script>
+    }
 
     <script>
         const receiverId = '@Model.ChuTroId';

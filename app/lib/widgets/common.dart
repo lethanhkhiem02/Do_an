@@ -230,6 +230,8 @@ class NhanKhoangCachTuBan extends StatelessWidget {
           ),
           child: Text(
             '📍 $nhan ~${kq.km.toStringAsFixed(1)} km',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,

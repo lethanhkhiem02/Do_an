@@ -10,7 +10,8 @@
     var currentCulture = requestCulture?.RequestCulture.UICulture.Name ?? "vi-VN";
 }
 <!DOCTYPE html>
-<html lang="@(currentCulture == "en-US" ? "en" : "vi")">
+<html lang="@(currentCulture == "en-US" ? "en" : "vi")"
+      data-cach-ban="@Localizer["DistanceFromYou"]" data-cach-hutech="@Localizer["DistanceFromSchool"]">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

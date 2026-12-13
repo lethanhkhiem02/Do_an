@@ -413,7 +413,10 @@ namespace Do_an_co_so.Services
                     }
                 }
 
-                var byId = candidates.ToDictionary(m => m.PhongTro.Id);
+                // Mot phong co the xuat hien nhieu lan trong candidates (khop nhieu tieu chi),
+                // ToDictionary se nem ArgumentException va bi catch ben ngoai nuot -> mat het xep hang AI.
+                var byId = new Dictionary<int, RoomMatch>();
+                foreach (var m in candidates) byId.TryAdd(m.PhongTro.Id, m);
                 var reordered = new List<RoomMatch>(candidates.Count);
                 var seen = new HashSet<int>();
                 foreach (var id in rankedIds)

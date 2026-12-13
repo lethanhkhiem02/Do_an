@@ -2265,4 +2265,10 @@
   <data name="MarkHandledOrIgnore" xml:space="preserve">
     <value>Handled / Dismiss</value>
   </data>
+  <data name="DistanceFromYou" xml:space="preserve">
+    <value>From you</value>
+  </data>
+  <data name="DistanceFromSchool" xml:space="preserve">
+    <value>From HUTECH</value>
+  </data>
 </root>

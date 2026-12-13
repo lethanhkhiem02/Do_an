@@ -2265,4 +2265,10 @@
   <data name="MarkHandledOrIgnore" xml:space="preserve">
     <value>Đã xử lý / Bỏ qua</value>
   </data>
+  <data name="DistanceFromYou" xml:space="preserve">
+    <value>Cách bạn</value>
+  </data>
+  <data name="DistanceFromSchool" xml:space="preserve">
+    <value>Cách HUTECH</value>
+  </data>
 </root>
