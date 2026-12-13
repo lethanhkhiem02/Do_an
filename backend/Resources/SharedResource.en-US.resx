@@ -1344,9 +1344,6 @@
   <data name="PostingGuide" xml:space="preserve">
     <value>Posting guide</value>
   </data>
-  <data name="Contact" xml:space="preserve">
-    <value>Contact</value>
-  </data>
   <data name="FooterAddress" xml:space="preserve">
     <value>Binh Thanh District, Ho Chi Minh City</value>
   </data>
@@ -2123,5 +2120,137 @@
   </data>
   <data name="AmenityUnnamed" xml:space="preserve">
     <value>Amenity</value>
+  </data>
+  <data name="Vui lòng chọn lý do báo cáo" xml:space="preserve">
+    <value>Please choose a report reason</value>
+  </data>
+  <data name="Vui lòng chọn số sao" xml:space="preserve">
+    <value>Please select a star rating</value>
+  </data>
+  <data name="Vui lòng nhập nội dung đánh giá" xml:space="preserve">
+    <value>Please enter your review</value>
+  </data>
+  <data name="Vui lòng chọn thời gian xem phòng" xml:space="preserve">
+    <value>Please choose a viewing time</value>
+  </data>
+  <data name="Ghi chú tối đa 300 ký tự" xml:space="preserve">
+    <value>Notes may be at most 300 characters</value>
+  </data>
+  <data name="Vui lòng nhập mô tả" xml:space="preserve">
+    <value>Please enter a description</value>
+  </data>
+  <data name="Vui lòng nhập giá phòng" xml:space="preserve">
+    <value>Please enter the room rent</value>
+  </data>
+  <data name="Vui lòng nhập giá điện" xml:space="preserve">
+    <value>Please enter the electricity price</value>
+  </data>
+  <data name="Giá điện phải từ 1 đến 100.000 VNĐ/kWh" xml:space="preserve">
+    <value>Electricity price must be between 1 and 100,000 VND/kWh</value>
+  </data>
+  <data name="Vui lòng nhập giá nước" xml:space="preserve">
+    <value>Please enter the water price</value>
+  </data>
+  <data name="Giá nước phải từ 1 đến 1.000.000 VNĐ/m³" xml:space="preserve">
+    <value>Water price must be between 1 and 1,000,000 VND/m³</value>
+  </data>
+  <data name="Vui lòng nhập địa chỉ" xml:space="preserve">
+    <value>Please enter an address</value>
+  </data>
+  <data name="Chiều dài phải là số dương" xml:space="preserve">
+    <value>Length must be a positive number</value>
+  </data>
+  <data name="Chiều rộng phải là số dương" xml:space="preserve">
+    <value>Width must be a positive number</value>
+  </data>
+  <data name="Vui lòng nhập email" xml:space="preserve">
+    <value>Please enter your email</value>
+  </data>
+  <data name="Vui lòng nhập mật khẩu" xml:space="preserve">
+    <value>Please enter your password</value>
+  </data>
+  <data name="Email không hợp lệ" xml:space="preserve">
+    <value>Invalid email address</value>
+  </data>
+  <data name="Mật khẩu tối thiểu 6 ký tự" xml:space="preserve">
+    <value>Password must be at least 6 characters</value>
+  </data>
+  <data name="Vui lòng chọn vai trò" xml:space="preserve">
+    <value>Please select a role</value>
+  </data>
+  <data name="Vui lòng nhập mật khẩu hiện tại" xml:space="preserve">
+    <value>Please enter your current password</value>
+  </data>
+  <data name="Vui lòng nhập mật khẩu mới" xml:space="preserve">
+    <value>Please enter a new password</value>
+  </data>
+  <data name="Mật khẩu mới tối thiểu 6 ký tự" xml:space="preserve">
+    <value>The new password must be at least 6 characters</value>
+  </data>
+  <data name="Nội dung không được để trống" xml:space="preserve">
+    <value>The message cannot be left blank</value>
+  </data>
+  <data name="Số tiền nạp tối thiểu là 10.000đ" xml:space="preserve">
+    <value>The minimum top-up amount is 10,000 VND</value>
+  </data>
+  <data name="Thời hạn thuê phải từ 1 đến 120 tháng" xml:space="preserve">
+    <value>The rental term must be between 1 and 120 months</value>
+  </data>
+  <data name="Phòng trọ không hợp lệ" xml:space="preserve">
+    <value>Invalid rental room</value>
+  </data>
+  <data name="Vui lòng chọn giờ giấc sinh hoạt" xml:space="preserve">
+    <value>Please select your daily routine</value>
+  </data>
+  <data name="Ngân sách không hợp lệ" xml:space="preserve">
+    <value>Invalid budget</value>
+  </data>
+  <data name="Vui lòng nhập khu vực mong muốn" xml:space="preserve">
+    <value>Please enter your preferred area</value>
+  </data>
+  <data name="Giá phòng không hợp lệ" xml:space="preserve">
+    <value>Invalid room price</value>
+  </data>
+  <data name="Vui lòng chọn số sao từ 1 đến 5" xml:space="preserve">
+    <value>Please choose a rating from 1 to 5 stars</value>
+  </data>
+  <data name="Số điện thoại không hợp lệ" xml:space="preserve">
+    <value>Invalid phone number</value>
+  </data>
+  <data name="Vui lòng nhập họ tên" xml:space="preserve">
+    <value>Please enter your full name</value>
+  </data>
+  <data name="Vui lòng chọn loại tài khoản" xml:space="preserve">
+    <value>Please select an account type</value>
+  </data>
+  <data name="Giá thuê (VNĐ/Tháng)" xml:space="preserve">
+    <value>Rent (VND/month)</value>
+  </data>
+  <data name="Giá điện (VNĐ/kWh)" xml:space="preserve">
+    <value>Electricity price (VND/kWh)</value>
+  </data>
+  <data name="Giá nước (VNĐ/m³)" xml:space="preserve">
+    <value>Water price (VND/m³)</value>
+  </data>
+  <data name="Vĩ độ (Latitude)" xml:space="preserve">
+    <value>Latitude</value>
+  </data>
+  <data name="Kinh độ (Longitude)" xml:space="preserve">
+    <value>Longitude</value>
+  </data>
+  <data name="Chiều dài (m)" xml:space="preserve">
+    <value>Length (m)</value>
+  </data>
+  <data name="Chiều rộng (m)" xml:space="preserve">
+    <value>Width (m)</value>
+  </data>
+  <data name="Loại hình" xml:space="preserve">
+    <value>Room type</value>
+  </data>
+  <data name="Có nhà vệ sinh riêng" xml:space="preserve">
+    <value>Private bathroom</value>
+  </data>
+  <data name="Có ban công" xml:space="preserve">
+    <value>Has balcony</value>
   </data>
 </root>

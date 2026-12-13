@@ -108,7 +108,13 @@ builder.Services.AddLocalization(options => options.ResourcesPath = "Resources")
 // Bật tính năng dịch ngôn ngữ cho Controllers và Views
 builder.Services.AddControllersWithViews()
     .AddViewLocalization(Microsoft.AspNetCore.Mvc.Razor.LanguageViewLocationExpanderFormat.Suffix)
-    .AddDataAnnotationsLocalization(); // Bật dịch luôn cả các thông báo lỗi (vd: Vui lòng nhập giá...)
+    // Mặc định định vị theo tên class model (Do_an_co_so.Models.PhongTro), tức phải có
+    // SharedResource.PhongTro.resx riêng cho từng model. Gộp hết về SharedResource để mọi
+    // ErrorMessage/DisplayName trong Models + Api/Dtos dùng chung từ điển vi/en với dự án.
+    .AddDataAnnotationsLocalization(options =>
+    {
+        options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(Do_an_co_so.SharedResource));
+    }); // Bật dịch luôn cả các thông báo lỗi (vd: Vui lòng nhập giá...)
 // =======================================================
 
 // THÊM DÒNG NÀY ĐỂ HỖ TRỢ RAZOR PAGES CỦA IDENTITY

@@ -624,6 +624,13 @@ namespace Do_an_co_so.Services
             {
                 var minStr = rangeMatch.Groups[1].Value;
                 var maxStr = rangeMatch.Groups[2].Value;
+
+                // "từ 1,2 đến 1,8 triệu" chỉ ghi đơn vị ở vế trái cuối câu, vế đầu trần số.
+                // Không mượn thì "1.2" bị đọc thành 12 rồi nhân triệu lên 12.000.000đ.
+                var donViVeiSau = Regex.Match(maxStr, @"(?:tr|trieu|cu|chai|dong|m|xi|k).*$").Value;
+                if (donViVeiSau.Length > 0 && !Regex.IsMatch(minStr, "[a-z]"))
+                    minStr += " " + donViVeiSau;
+
                 var maxVal = ParseVietnameseMoney(maxStr);
                 var minVal = ParseVietnameseMoney(minStr);
                 if (minVal.HasValue && minVal.Value < 100 && maxVal.HasValue)
@@ -1308,9 +1315,22 @@ namespace Do_an_co_so.Services
             if (string.IsNullOrWhiteSpace(input)) return "";
             var normalized = input.Normalize(NormalizationForm.FormD);
             var sb = new StringBuilder(normalized.Length);
-            foreach (var ch in normalized)
+            for (var i = 0; i < normalized.Length; i++)
             {
+                var ch = normalized[i];
                 if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark) continue;
+
+                // Dấu chấm/phẩy kẹp giữa hai chữ số là phần thập phân hoặc phân cách hàng
+                // nghìn ("1.5 triệu", "1.000.000đ") -> phải giữ, nếu không máy đọc "1.5 trieu"
+                // thành "1 5 trieu" rồi chỉ bắt được "5 trieu" = 5.000.000đ.
+                if ((ch == '.' || ch == ',')
+                    && i > 0 && i < normalized.Length - 1
+                    && char.IsDigit(normalized[i - 1]) && char.IsDigit(normalized[i + 1]))
+                {
+                    sb.Append(ch);
+                    continue;
+                }
+
                 sb.Append(ch switch
                 {
                     'đ' => 'd',

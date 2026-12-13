@@ -34,10 +34,12 @@
                 <div class="col-md-6 mb-3">
                     <label asp-for="ChieuDai" class="form-label fw-bold">@Localizer["RoomLengthLabel"]</label>
                     <input asp-for="ChieuDai" type="number" step="0.1" class="form-control" placeholder="@Localizer["LengthPlaceholder"]" />
+                    <span asp-validation-for="ChieuDai" class="text-danger"></span>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label asp-for="ChieuRong" class="form-label fw-bold">@Localizer["RoomWidthLabel"]</label>
                     <input asp-for="ChieuRong" type="number" step="0.1" class="form-control" placeholder="@Localizer["WidthPlaceholder"]" />
+                    <span asp-validation-for="ChieuRong" class="text-danger"></span>
                 </div>
             </div>
 
