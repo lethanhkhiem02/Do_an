@@ -2253,4 +2253,16 @@
   <data name="Có ban công" xml:space="preserve">
     <value>Có ban công</value>
   </data>
+  <data name="CanhBaoSubtitle" xml:space="preserve">
+    <value>Kiểm tra ảnh trùng lặp, spam nhiều bài, ảnh AI / 3D / watermark và ảnh tải từ mạng.</value>
+  </data>
+  <data name="TotalWarnings" xml:space="preserve">
+    <value>Tổng cảnh báo</value>
+  </data>
+  <data name="FilterWarnings" xml:space="preserve">
+    <value>Lọc cảnh báo</value>
+  </data>
+  <data name="MarkHandledOrIgnore" xml:space="preserve">
+    <value>Đã xử lý / Bỏ qua</value>
+  </data>
 </root>

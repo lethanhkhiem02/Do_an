@@ -243,9 +243,15 @@
                     {
                         string vipClass = item.PhongTro.IsVip ? "vip-card" : "";
                         double saoTrungBinh = saoDict.ContainsKey(item.PhongTro.Id) ? saoDict[item.PhongTro.Id] : 0;
+                        var coords = Do_an_co_so.Services.TruongData.ResolveRoomCoords(
+                            item.PhongTro.Latitude, item.PhongTro.Longitude, item.PhongTro.DiaChi);
+                        string? dataLat = coords?.Lat.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        string? dataLng = coords?.Lng.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
                         <div class="col">
-                            <div class="card h-100 shadow-sm border-0 rounded-4 position-relative overflow-hidden @vipClass">
+                            <div class="card h-100 shadow-sm border-0 rounded-4 position-relative overflow-hidden @vipClass"
+                                 data-lat="@dataLat"
+                                 data-lng="@dataLng">
                                 @if (item.PhongTro.IsVip)
                                 {
                                     <div class="vip-badge">⭐ @Localizer["VipNews"]</div>
@@ -258,10 +264,27 @@
                                 }
 
                                 @{
-                                    string firstImage = "https://placehold.co/600x400/eeeeee/999999?text=No+Image";
-                                    if (!string.IsNullOrEmpty(item.PhongTro.HinhAnh)) { firstImage = "/images/" + item.PhongTro.HinhAnh.Split(',')[0]; }
+                                    string firstImage = !string.IsNullOrEmpty(item.PhongTro.HinhAnh) ? item.PhongTro.HinhAnh.Split(',')[0].Trim() : "";
                                 }
-                                <img src="@firstImage" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eeeeee/999999?text=Error';" class="card-img-top" style="height: 240px; object-fit: cover;">
+                                @if (!string.IsNullOrEmpty(firstImage))
+                                {
+                                    <img src="~/images/@firstImage"
+                                         alt="@Localizer["RoomPhotoAlt"]"
+                                         onerror="this.onerror=null;this.classList.add('d-none');this.nextElementSibling.classList.remove('d-none');"
+                                         class="card-img-top"
+                                         style="height: 240px; object-fit: cover;">
+                                    <div class="room-img-placeholder d-none" style="height: 240px;">
+                                        <i class="bi bi-house-door fs-1 opacity-50"></i>
+                                        <span class="small fw-semibold">@Localizer["NoImage"]</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="room-img-placeholder" style="height: 240px;">
+                                        <i class="bi bi-house-door fs-1 opacity-50"></i>
+                                        <span class="small fw-semibold">@Localizer["NoImage"]</span>
+                                    </div>
+                                }
 
                                 <div class="card-body d-flex flex-column">
                                     <h4 class="card-title text-primary fw-bold mb-1">@item.PhongTro.Gia.ToString("N0") @Localizer["CurrencyUnit"]</h4>
@@ -281,7 +304,10 @@
                                         <span class="text-muted ms-1 fs-6">(@saoTrungBinh.ToString("0.0"))</span>
                                     </div>
 
-                                    <small class="text-muted d-block mb-3"><i class="bi bi-geo-alt-fill text-danger me-1"></i> @dich(item.PhongTro.DiaChi)</small>
+                                    <small class="text-muted d-block mb-3">
+                                        <i class="bi bi-geo-alt-fill text-danger me-1"></i> @dich(item.PhongTro.DiaChi)
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill ms-1 room-distance-badge d-none"></span>
+                                    </small>
 
                                     <div class="mt-auto">
                                         <a asp-action="Details" asp-route-id="@item.PhongTro.Id" class="btn btn-outline-primary w-100 rounded-pill fw-bold">@Localizer["ViewDetails"]</a>
@@ -451,6 +477,10 @@
                         marker.bindPopup(popupContent);
                     }
                 });
+            }
+
+            if (window.initRoomDistanceBadges) {
+                window.initRoomDistanceBadges('Cách bạn');
             }
         });
     </script>

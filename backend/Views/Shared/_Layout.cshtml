@@ -112,8 +112,8 @@
 <body>
     <header>
         <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
-            <div class="container">
-                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+            <div class="container-xxl">
+                <a class="navbar-brand text-nowrap me-2" asp-controller="Home" asp-action="Index">
                     <i class="bi bi-house-heart-fill me-1"></i> RoomFinder
                 </a>
 
@@ -134,16 +134,17 @@
                                     @Localizer["Messages"]
                                 </a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-warning" asp-controller="Chat" asp-action="GlobalChat">
-                                    @Localizer["GlobalChat"]
-                                </a>
-                            </li>
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     <i class="bi bi-grid-1x2-fill"></i> @Localizer["NavUtilities"]
                                 </a>
                                 <ul class="dropdown-menu shadow border-0">
+                                    <li>
+                                        <a class="dropdown-item text-warning-emphasis fw-semibold" asp-controller="Chat" asp-action="GlobalChat">
+                                            @Localizer["GlobalChat"]
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
                                     <li>
                                         <a class="dropdown-item d-flex justify-content-between align-items-center"
                                            asp-controller="ThongBao" asp-action="Index">
@@ -186,40 +187,62 @@
                             @if (User.IsInRole("ChuTro"))
                             {
                                 var currentUser = await UserManager.GetUserAsync(User);
-                                <li class="nav-item ms-lg-2 d-flex align-items-center">
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle text-primary fw-bold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-houses-fill me-1"></i> @Localizer["ManagePosts"]
+                                    </a>
+                                    <ul class="dropdown-menu shadow border-0">
+                                        <li>
+                                            <a class="dropdown-item fw-bold text-primary" asp-controller="PhongTro" asp-action="Create">
+                                                <i class="bi bi-plus-circle me-1"></i> @Localizer["PostRoom"]
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="PhongTro" asp-action="QuanLyPhong">
+                                                <i class="bi bi-list-ul me-1"></i> @Localizer["MyRooms"]
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+                                <li class="nav-item ms-lg-1 d-flex align-items-center">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 text-nowrap">
                                         @Localizer["Wallet"]: @(currentUser?.SoDu.ToString("N0") ?? "0") @Localizer["CurrencyUnit"]
                                     </span>
                                 </li>
-                                <li class="nav-item ms-2 d-flex align-items-center">
-                                    <a class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3" asp-controller="PhongTro" asp-action="NapTien">
+                                <li class="nav-item ms-lg-1 d-flex align-items-center">
+                                    <a class="btn btn-sm btn-outline-success rounded-pill fw-bold px-2 py-1 text-nowrap" asp-controller="PhongTro" asp-action="NapTien">
                                         <i class="bi bi-credit-card me-1"></i> @Localizer["Deposit"]
                                     </a>
                                 </li>
-                                <li class="nav-item ms-2"><a class="nav-link text-primary fw-bold" asp-controller="PhongTro" asp-action="Create">+ @Localizer["PostRoom"]</a></li>
-                                <li class="nav-item"><a class="nav-link" asp-controller="PhongTro" asp-action="QuanLyPhong">@Localizer["ManagePosts"]</a></li>
                             }
 
                             @if (User.IsInRole("Admin"))
                             {
-                                <li class="nav-item">
-                                    <a class="nav-link text-danger fw-bold" asp-area="" asp-controller="Admin" asp-action="Index">
-                                        @Localizer["AdminManagement"]
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle text-danger fw-bold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-shield-lock-fill me-1"></i>Admin
                                     </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link text-danger" asp-area="" asp-controller="CanhBao" asp-action="Index">
-                                        <i class="bi bi-shield-exclamation"></i> @Localizer["NavAiWarnings"]
-                                    </a>
+                                    <ul class="dropdown-menu shadow border-0">
+                                        <li>
+                                            <a class="dropdown-item fw-semibold text-danger" asp-area="" asp-controller="Admin" asp-action="Index">
+                                                <i class="bi bi-people-fill me-1"></i> @Localizer["AdminManagement"]
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item text-danger" asp-area="" asp-controller="CanhBao" asp-action="Index">
+                                                <i class="bi bi-shield-exclamation me-1"></i> @Localizer["NavAiWarnings"]
+                                            </a>
+                                        </li>
+                                    </ul>
                                 </li>
                             }
                         }
                     </ul>
 
-                    <div class="d-flex align-items-center">
-                        <div class="dropdown me-3">
-                            <button class="btn btn-light dropdown-toggle rounded-pill shadow-sm fw-bold border" type="button" id="languageDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                                @(currentCulture == "en-US" ? "🇬🇧 English" : "🇻🇳 Tiếng Việt")
+                    <div class="d-flex flex-wrap flex-lg-nowrap align-items-center gap-2 pt-2 pt-lg-0 ms-lg-2">
+                        <div class="dropdown">
+                            <button class="btn btn-light btn-sm dropdown-toggle rounded-pill shadow-sm fw-bold border text-nowrap px-2 py-1" type="button" id="languageDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                @(currentCulture == "en-US" ? "🇬🇧 EN" : "🇻🇳 VI")
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="languageDropdown">
                                 <li>

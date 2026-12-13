@@ -6,6 +6,7 @@ import '../../core/api_client.dart';
 import '../../core/dich.dart';
 import '../../core/localization.dart';
 import '../../core/session.dart';
+import '../../core/vi_tri_nguoi_dung.dart';
 import '../../models/models.dart';
 import '../../widgets/ban_do.dart';
 import '../../widgets/common.dart';
@@ -15,7 +16,9 @@ import 'chi_tiet_phong_screen.dart';
 /// Màn hình tìm trọ: lọc theo trường đại học + bán kính, khoảng giá và cách sắp xếp.
 /// Gọi đúng API /api/phong-tro/tim-kiem mà trang web đang dùng.
 class TimPhongScreen extends StatefulWidget {
-  const TimPhongScreen({super.key});
+  const TimPhongScreen({super.key, this.hienNutDangPhong = true});
+
+  final bool hienNutDangPhong;
 
   @override
   State<TimPhongScreen> createState() => _TimPhongScreenState();
@@ -104,6 +107,7 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
   @override
   void initState() {
     super.initState();
+    ViTriNguoiDung.capNhatNeuChua();
     _khoiDong();
   }
 
@@ -267,7 +271,7 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
           IconButton(onPressed: _lamMoiHienTai, icon: const Icon(Icons.refresh)),
         ],
       ),
-      floatingActionButton: session.laChuTro
+      floatingActionButton: (widget.hienNutDangPhong && session.laChuTro)
           ? FloatingActionButton.extended(
               heroTag: 'fab_dang_phong_tim_phong',
               onPressed: () => Navigator.pushNamed(context, '/dang-phong'),
@@ -277,7 +281,7 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
           : null,
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
+          constraints: const BoxConstraints(maxWidth: 1040),
           child: Column(
             children: [
               _ThanhBoLoc(
@@ -307,12 +311,13 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
                 dangTim: _dangTimAi,
                 daTimAi: _daTimAi,
                 tieuChi: _tieuChiAi,
-                thongBao: _thongBaoAi,
                 goiY: _goiYAi,
                 onTim: _timBangAi,
                 onXoaLocAi: _xoaLocAi,
               ),
               if (_dangTimAi) const LinearProgressIndicator(minHeight: 2),
+              if (_daTimAi && (_thongBaoAi?.trim().isNotEmpty ?? false))
+                _HopTuVanAi(thongBao: _thongBaoAi!.trim()),
               Expanded(
                 child: _dangTai
                     ? const NangLuongView()
@@ -350,6 +355,7 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
                                 itemCount: _ketQua.length,
                                 itemBuilder: (context, chiSo) => PhongCard(
                                   phong: _ketQua[chiSo],
+                                  margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                                   onTap: () => _moChiTiet(_ketQua[chiSo]),
                                 ),
                               );
@@ -357,13 +363,13 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
 
                             final soHang = (_ketQua.length / 2).ceil();
                             return ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                               itemCount: soHang,
                               itemBuilder: (context, hang) {
                                 final i1 = hang * 2;
                                 final i2 = i1 + 1;
                                 return Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
+                                  padding: const EdgeInsets.only(bottom: 14),
                                   child: Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
@@ -374,7 +380,7 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
                                           onTap: () => _moChiTiet(_ketQua[i1]),
                                         ),
                                       ),
-                                      const SizedBox(width: 12),
+                                      const SizedBox(width: 14),
                                       Expanded(
                                         child: i2 < _ketQua.length
                                             ? PhongCard(
@@ -407,7 +413,6 @@ class _KhuVucTimAi extends StatelessWidget {
     required this.dangTim,
     required this.daTimAi,
     required this.tieuChi,
-    this.thongBao,
     required this.goiY,
     required this.onTim,
     required this.onXoaLocAi,
@@ -417,7 +422,6 @@ class _KhuVucTimAi extends StatelessWidget {
   final bool dangTim;
   final bool daTimAi;
   final List<String> tieuChi;
-  final String? thongBao;
   final List<String> goiY;
   final Future<void> Function([String? mau]) onTim;
   final Future<void> Function() onXoaLocAi;
@@ -425,7 +429,7 @@ class _KhuVucTimAi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      margin: const EdgeInsets.fromLTRB(14, 8, 14, 4),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.blue.shade50.withValues(alpha: 0.65),
@@ -559,30 +563,44 @@ class _KhuVucTimAi extends StatelessWidget {
               ),
             ),
           ],
-          if (daTimAi && (thongBao?.trim().isNotEmpty ?? false)) ...[
-            const SizedBox(height: 6),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.info_outline, size: 14, color: Colors.blueGrey.shade600),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    thongBao!.trim(),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontStyle: FontStyle.italic,
-                      color: Colors.blueGrey.shade700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );
   }
+}
+
+class _HopTuVanAi extends StatelessWidget {
+  const _HopTuVanAi({required this.thongBao});
+
+  final String thongBao;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: NhaCai.mauChuDao.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: NhaCai.mauChuDao.withValues(alpha: 0.25)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 1),
+          child: Icon(Icons.auto_awesome, size: 18, color: NhaCai.mauChuDao),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            thongBao,
+            style: const TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w500),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Ba chip loại hình phòng nằm ngay dưới thanh bộ lọc, đổi là tải lại luôn vì
@@ -603,7 +621,7 @@ class _HangLoaiHinh extends StatelessWidget {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
       child: Row(
         children: [
           for (final (giaTri, ten) in cacLoai)
@@ -637,26 +655,31 @@ class _ThanhBoLoc extends StatelessWidget {
   final VoidCallback moBoLoc;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.blueGrey.shade50,
-    child: InkWell(
-      onTap: moBoLoc,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Badge.count(
-              count: soLuong,
-              isLabelVisible: soLuong > 0,
-              child: const Icon(Icons.tune, color: NhaCai.mauChuDao),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: Text(moTa, style: Theme.of(context).textTheme.bodySmall, maxLines: 2),
-            ),
-            Text(context.t('Bộ lọc'), style: const TextStyle(fontWeight: FontWeight.w600)),
-          ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+    child: Material(
+      color: Colors.blueGrey.shade50,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: moBoLoc,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            children: [
+              Badge.count(
+                count: soLuong,
+                isLabelVisible: soLuong > 0,
+                child: const Icon(Icons.tune, color: NhaCai.mauChuDao),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: Text(moTa, style: Theme.of(context).textTheme.bodySmall, maxLines: 2),
+              ),
+              Text(context.t('Bộ lọc'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            ],
+          ),
         ),
       ),
     ),

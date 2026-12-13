@@ -499,5 +499,8 @@ const Map<String, String> tuDienBoSung = {
   'Ảnh AI / 3D / Có watermark': 'AI / 3D / Watermarked image',
   'Nghi ngờ ảnh tải từ mạng': 'Suspected web-downloaded image',
   'Trùng ảnh bài khác': 'Duplicate image',
+  'Ảnh trùng lặp': 'Duplicate image',
+  'Cách bạn': 'From you',
+  'Cách HUTECH': 'From HUTECH',
   'Spam ảnh nhiều bài': 'Spammy posts',
 };

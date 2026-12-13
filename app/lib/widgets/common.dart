@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_config.dart';
 import '../core/formatting.dart';
 import '../core/localization.dart';
+import '../core/vi_tri_nguoi_dung.dart';
 
 /// Các widget nhỏ dùng lại ở nhiều màn hình.
 class NhaCai {
@@ -49,57 +50,96 @@ class AnhPhongTro extends StatelessWidget {
     required this.duongDan,
     this.height = 180,
     this.fit = BoxFit.cover,
+    this.borderRadius,
   });
 
   final String duongDan;
   final double? height;
   final BoxFit fit;
+  final BorderRadiusGeometry? borderRadius;
 
   @override
   Widget build(BuildContext context) {
     final url = AppConfig.media(duongDan);
-    final iconSize = height == null ? 48.0 : height! / 3;
+    final radius = borderRadius ?? BorderRadius.circular(12);
     if (url.isEmpty) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          height: height,
-          width: double.infinity,
-          color: Colors.blueGrey.shade100,
-          child: Icon(Icons.house_siding_outlined, size: iconSize, color: Colors.blueGrey),
-        ),
-      );
+      return _RoomImagePlaceholder(height: height, borderRadius: radius);
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: radius,
       child: Image.network(
         url,
         height: height,
         width: double.infinity,
         fit: fit,
-        loadingBuilder: (context, child, progress) =>
-            progress == null ? child : _Placeholder(height: height, child: const CircularProgressIndicator()),
+        loadingBuilder: (context, child, progress) => progress == null
+            ? child
+            : Container(
+                height: height,
+                width: double.infinity,
+                alignment: Alignment.center,
+                color: const Color(0xFFEEF1F5),
+                child: const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
         errorBuilder: (context, error, stack) =>
-            _Placeholder(height: height, child: const Icon(Icons.broken_image_outlined)),
+            _RoomImagePlaceholder(height: height, borderRadius: radius),
       ),
     );
   }
 }
 
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.height, required this.child});
+class _RoomImagePlaceholder extends StatelessWidget {
+  const _RoomImagePlaceholder({required this.height, required this.borderRadius});
 
   final double? height;
-  final Widget child;
+  final BorderRadiusGeometry borderRadius;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: height,
-    width: double.infinity,
-    alignment: Alignment.center,
-    color: Colors.blueGrey.shade100,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final compact = height != null && height! < 110;
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: Container(
+        height: height,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: const Color(0xFFEEF1F5),
+          borderRadius: borderRadius,
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.home_work_outlined,
+              size: compact ? 26 : 44,
+              color: Colors.blueGrey.shade500,
+            ),
+            if (!compact) ...[
+              const SizedBox(height: 6),
+              Text(
+                context.t('Chưa có ảnh'),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: Colors.blueGrey.shade600,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class NangLuongView extends StatelessWidget {
@@ -158,6 +198,48 @@ class TrongView extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Huy hiệu hiển thị khoảng cách từ vị trí GPS hiện tại (hoặc mốc HUTECH) tới phòng trọ.
+class NhanKhoangCachTuBan extends StatelessWidget {
+  const NhanKhoangCachTuBan({
+    super.key,
+    required this.latitude,
+    required this.longitude,
+    this.diaChi,
+  });
+
+  final double? latitude;
+  final double? longitude;
+  final String? diaChi;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<MocViTri>(
+      valueListenable: ViTriNguoiDung.viTri,
+      builder: (context, _, _) {
+        final kq = ViTriNguoiDung.khoangCach(latitude, longitude, diaChi: diaChi);
+        if (kq == null) return const SizedBox.shrink();
+        final nhan = kq.laMacDinhHutech ? context.t('Cách HUTECH') : context.t('Cách bạn');
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: NhaCai.mauChuDao.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: NhaCai.mauChuDao.withValues(alpha: 0.25)),
+          ),
+          child: Text(
+            '📍 $nhan ~${kq.km.toStringAsFixed(1)} km',
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: NhaCai.mauChuDao,
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// Nhãn trạng thái phòng (Còn trống / Đang được giữ / Đã cho thuê / Hết hạn).

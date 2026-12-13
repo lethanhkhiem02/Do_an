@@ -61,19 +61,37 @@ class _AppShellState extends State<AppShell> {
     // dịch). Đổi key theo mã ngôn ngữ buộc cả stack tạo lại và gọi API với
     // Accept-Language mới.
     final maNgonNgu = context.watch<NgonNgu>().ma;
+    final tabHienTai = tabs[chiSo].chu;
+    final hienDangPhong =
+        session.laChuTro && (tabHienTai == 'Tìm trọ' || tabHienTai == 'Phòng của tôi');
 
     return Scaffold(
       body: IndexedStack(key: ValueKey(maNgonNgu), index: chiSo, children: manHinh),
-      floatingActionButton: FloatingActionButton.small(
-        heroTag: 'fab_tro_ly_ao_shell',
-        tooltip: context.t('Trợ lý RoomFinder'),
-        backgroundColor: Colors.amber.shade400,
-        foregroundColor: Colors.black87,
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const TroLyAoScreen()),
-        ),
-        child: const Icon(Icons.smart_toy_outlined),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton.small(
+            heroTag: 'fab_tro_ly_ao_shell',
+            tooltip: context.t('Trợ lý RoomFinder'),
+            backgroundColor: Colors.amber.shade400,
+            foregroundColor: Colors.black87,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TroLyAoScreen()),
+            ),
+            child: const Icon(Icons.smart_toy_outlined),
+          ),
+          if (hienDangPhong) ...[
+            const SizedBox(height: 12),
+            FloatingActionButton.extended(
+              heroTag: 'fab_dang_phong_shell',
+              onPressed: () => Navigator.pushNamed(context, '/dang-phong'),
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text(context.t('Đăng phòng')),
+            ),
+          ],
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: chiSo,
@@ -94,12 +112,12 @@ class _AppShellState extends State<AppShell> {
     'Người dùng' => const AdminNguoiDungScreen(),
     'Báo cáo' => const AdminBaoCaoScreen(),
     'Cảnh báo AI' => const AdminCanhBaoAiScreen(),
-    'Phòng của tôi' => const QuanLyPhongScreen(),
+    'Phòng của tôi' => const QuanLyPhongScreen(hienNutDangPhong: false),
     'Tin nhắn' => const DanhSachTroChuyenScreen(),
     'Thông báo' => const ThongBaoScreen(),
     'Ví' => const ViScreen(),
     'Cá nhân' => const CaNhanScreen(),
-    _ => const TimPhongScreen(),
+    _ => const TimPhongScreen(hienNutDangPhong: false),
   };
 }
 
