@@ -64,5 +64,78 @@ namespace Do_an_co_so.Services
                   * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
             return 6371 * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
         }
+
+        private static readonly (string Keyword, double Lat, double Lng)[] KhuVucToaDo =
+        {
+            ("ung van khiem", 10.8055, 106.7145),
+            ("dien bien phu", 10.8018, 106.7115),
+            ("xo viet nghe tinh", 10.8035, 106.7112),
+            ("dinh bo linh", 10.8118, 106.7081),
+            ("vo van ngan", 10.8505, 106.7720),
+            ("nguyen van bao", 10.8225, 106.6875),
+            ("khu cong nghe cao", 10.8411, 106.8099),
+            ("duong d1", 10.8411, 106.8099),
+            ("lang dai hoc", 10.8700, 106.7984),
+            ("binh thanh", 10.8045, 106.7095),
+            ("thu duc", 10.8495, 106.7717),
+            ("go vap", 10.8290, 106.6780),
+            ("phu nhuan", 10.7992, 106.6803),
+            ("tan binh", 10.8015, 106.6528),
+            ("tan phu", 10.7905, 106.6282),
+            ("binh tan", 10.7652, 106.6038),
+            ("quan 12", 10.8671, 106.6413),
+            ("q12", 10.8671, 106.6413),
+            ("quan 10", 10.7746, 106.6674),
+            ("q10", 10.7746, 106.6674),
+            ("quan 9", 10.8428, 106.8090),
+            ("q9", 10.8428, 106.8090),
+            ("quan 7", 10.7340, 106.7216),
+            ("q7", 10.7340, 106.7216),
+            ("quan 5", 10.7540, 106.6634),
+            ("q5", 10.7540, 106.6634),
+            ("quan 4", 10.7578, 106.7013),
+            ("q4", 10.7578, 106.7013),
+            ("quan 3", 10.7844, 106.6844),
+            ("q3", 10.7844, 106.6844),
+            ("quan 2", 10.7873, 106.7498),
+            ("q2", 10.7873, 106.7498),
+            ("quan 1", 10.7757, 106.7004),
+            ("q1", 10.7757, 106.7004),
+        };
+
+        /// <summary>
+        /// Trả về tọa độ của phòng; nếu DB chưa lưu hoặc bằng 0 thì ước lượng theo khu vực trong địa chỉ.
+        /// </summary>
+        public static (double Lat, double Lng)? ResolveRoomCoords(double? lat, double? lng, string? diaChi)
+        {
+            if (lat.HasValue && lng.HasValue && lat.Value != 0 && lng.Value != 0)
+            {
+                return (lat.Value, lng.Value);
+            }
+
+            if (string.IsNullOrWhiteSpace(diaChi)) return null;
+
+            var formD = diaChi.Normalize(System.Text.NormalizationForm.FormD);
+            var sb = new System.Text.StringBuilder(formD.Length);
+            foreach (var ch in formD)
+            {
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) ==
+                    System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+                sb.Append(ch is 'đ' or 'Đ' ? 'd' : char.ToLowerInvariant(ch));
+            }
+            var norm = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), @"[^\w\s]", " ");
+            norm = System.Text.RegularExpressions.Regex.Replace(norm, @"\s+", " ").Trim();
+
+            foreach (var (kw, kLat, kLng) in KhuVucToaDo)
+            {
+                if (System.Text.RegularExpressions.Regex.IsMatch(
+                        norm, $@"(?<![a-z0-9]){System.Text.RegularExpressions.Regex.Escape(kw)}(?![a-z0-9])"))
+                {
+                    return (kLat, kLng);
+                }
+            }
+
+            return null;
+        }
     }
 }

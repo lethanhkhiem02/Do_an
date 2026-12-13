@@ -56,6 +56,85 @@ body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
+html, body {
+    overflow-x: clip;
+    max-width: 100%;
+}
+
+/* Navbar responsive single-row & mobile drawer */
+@media (min-width: 992px) {
+    .navbar-custom .navbar-brand {
+        font-size: 1.3rem !important;
+    }
+
+    .navbar-custom .nav-link {
+        white-space: nowrap;
+        font-size: 0.875rem;
+        padding-left: 0.42rem;
+        padding-right: 0.42rem;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .navbar-custom .navbar-collapse {
+        max-height: calc(100vh - 70px);
+        overflow-y: auto;
+        padding-top: 0.5rem;
+        padding-bottom: 0.75rem;
+    }
+}
+
+/* Single-line select chevron fix */
+.form-select {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    padding-right: 2.25rem;
+    white-space: nowrap;
+}
+
+/* Aesthetic placeholder for missing/broken room & evidence images */
+.room-img-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    background-color: #eef1f5;
+    color: #6c757d;
+    text-align: center;
+    padding: 1rem;
+    user-select: none;
+}
+
+[data-theme="dark"] .room-img-placeholder {
+    background-color: #2a2a2a;
+    color: #aaaaaa;
+}
+
+.canh-bao-thumb-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    background-color: #eef1f5;
+    color: #6c757d;
+    text-align: center;
+    font-size: 0.7rem;
+    line-height: 1.15;
+    padding: 0.25rem;
+    user-select: none;
+}
+
+[data-theme="dark"] .canh-bao-thumb-fallback {
+    background-color: #2a2a2a;
+    color: #aaaaaa;
+}
+
 /* Giữ nguyên màu cho các trạng thái đặc biệt */
 [data-theme="dark"] p:not(.text-danger):not(.text-warning):not(.text-success),
 [data-theme="dark"] h1, [data-theme="dark"] h2, [data-theme="dark"] h3,

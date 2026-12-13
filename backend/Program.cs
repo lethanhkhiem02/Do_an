@@ -151,7 +151,7 @@ builder.Services.AddHttpClient();
 builder.Services.AddScoped<ImageModerationService>();
 
 // Tìm phòng trọ bằng mô tả tự nhiên (Gemini 2.5 Flash + fallback regex/từ khóa)
-builder.Services.AddHttpClient("gemini", client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient("gemini", client => client.Timeout = TimeSpan.FromSeconds(45));
 builder.Services.AddScoped<AiRoomSearchService>();
 
 // Ghi hộp thư thông báo và đẩy sự kiện cho người nhận qua hub /chatHub.

@@ -12,7 +12,9 @@ import '../../widgets/room_card.dart';
 
 /// Danh sách phòng chủ trọ đã đăng, cho phép xác nhận cho thuê / mở lại / xóa.
 class QuanLyPhongScreen extends StatefulWidget {
-  const QuanLyPhongScreen({super.key});
+  const QuanLyPhongScreen({super.key, this.hienNutDangPhong = true});
+
+  final bool hienNutDangPhong;
 
   @override
   State<QuanLyPhongScreen> createState() => _QuanLyPhongScreenState();
@@ -63,12 +65,14 @@ class _QuanLyPhongScreenState extends State<QuanLyPhongScreen> {
         title: Text(context.t('Phòng của tôi')),
         actions: [IconButton(onPressed: () => setState(() { _danhSach = _tai(); }), icon: const Icon(Icons.refresh))],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'fab_dang_phong_quan_ly',
-        onPressed: () => Navigator.pushNamed(context, '/dang-phong'),
-        icon: const Icon(Icons.add_a_photo_outlined),
-        label: Text(context.t('Đăng phòng')),
-      ),
+      floatingActionButton: widget.hienNutDangPhong
+          ? FloatingActionButton.extended(
+              heroTag: 'fab_dang_phong_quan_ly',
+              onPressed: () => Navigator.pushNamed(context, '/dang-phong'),
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text(context.t('Đăng phòng')),
+            )
+          : null,
       body: FutureBuilder<List<Room>>(
         future: _danhSach,
         builder: (context, snapshot) {
@@ -93,7 +97,7 @@ class _QuanLyPhongScreenState extends State<QuanLyPhongScreen> {
           final phong = snapshot.data!;
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
+              constraints: const BoxConstraints(maxWidth: 1040),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final haiCot = constraints.maxWidth >= 768;
@@ -166,7 +170,7 @@ class _QuanLyPhongScreenState extends State<QuanLyPhongScreen> {
                       itemCount: phong.length,
                       itemBuilder: (context, chiSo) => buildCard(
                         phong[chiSo],
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                       ),
                     );
                   }
@@ -179,12 +183,12 @@ class _QuanLyPhongScreenState extends State<QuanLyPhongScreen> {
                       final i1 = hang * 2;
                       final i2 = i1 + 1;
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(bottom: 14),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(child: buildCard(phong[i1], EdgeInsets.zero)),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 14),
                             Expanded(
                               child: i2 < phong.length
                                   ? buildCard(phong[i2], EdgeInsets.zero)

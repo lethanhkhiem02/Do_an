@@ -2124,4 +2124,16 @@
   <data name="AmenityUnnamed" xml:space="preserve">
     <value>Amenity</value>
   </data>
+  <data name="CanhBaoSubtitle" xml:space="preserve">
+    <value>Review duplicate photos, multi-post spam, AI / 3D / watermarked images, and web-downloaded images.</value>
+  </data>
+  <data name="TotalWarnings" xml:space="preserve">
+    <value>Total warnings</value>
+  </data>
+  <data name="FilterWarnings" xml:space="preserve">
+    <value>Filter warnings</value>
+  </data>
+  <data name="MarkHandledOrIgnore" xml:space="preserve">
+    <value>Handled / Dismiss</value>
+  </data>
 </root>

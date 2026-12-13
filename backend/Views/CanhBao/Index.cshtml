@@ -32,6 +32,7 @@
 <style>
     .canh-bao-table {
         width: 100%;
+        min-width: 820px;
         table-layout: fixed;
     }
 
@@ -82,7 +83,7 @@
                 <span>@Localizer["AiWarningQueue"]</span>
             </h2>
             <p class="text-muted small mb-0 mt-1">
-                Kiểm tra ảnh trùng lặp, spam nhiều bài, ảnh AI / 3D / watermark và ảnh tải từ mạng.
+                @Localizer["CanhBaoSubtitle"]
             </p>
         </div>
         <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary fw-semibold shadow-sm rounded-pill px-3">
@@ -111,7 +112,7 @@
             <div class="card border shadow-sm rounded-3 h-100">
                 <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
                     <div>
-                        <div class="text-muted small fw-semibold">Tổng cảnh báo</div>
+                        <div class="text-muted small fw-semibold">@Localizer["TotalWarnings"]</div>
                         <div class="fs-4 fw-bold">@tongSo</div>
                     </div>
                     <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill px-3 py-2">
@@ -172,7 +173,7 @@
                 </div>
                 <div class="col-12 col-md-3 d-grid">
                     <button type="submit" class="btn btn-primary fw-bold">
-                        <i class="bi bi-funnel me-1"></i> Lọc cảnh báo
+                        <i class="bi bi-funnel me-1"></i> @Localizer["FilterWarnings"]
                     </button>
                 </div>
             </form>
@@ -181,7 +182,7 @@
 
     <!-- Bảng danh sách cảnh báo -->
     <div class="card border shadow-sm rounded-3 overflow-hidden">
-        <div class="table-responsive-md">
+        <div class="table-responsive">
             <table class="table table-hover align-top mb-0 canh-bao-table">
                 <thead class="table-dark text-center align-middle">
                     <tr>
@@ -190,7 +191,7 @@
                         <th style="width: 18%;">@Localizer["RoomDetails"]</th>
                         <th style="width: 12%;">@Localizer["ViolationType"]</th>
                         <th style="width: 25%;">@Localizer["WarningEvidence"]</th>
-                        <th style="width: 18%;">Xử lý</th>
+                        <th style="width: 18%;">@Localizer["ColAction"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -250,7 +251,7 @@
                                         @if (c.GiaPhongTro.HasValue)
                                         {
                                             <div class="small text-danger fw-bold mb-1">
-                                                @c.GiaPhongTro.Value.ToString("N0") đ @Localizer["VNDPerMonth"]
+                                                @c.GiaPhongTro.Value.ToString("N0") @Localizer["VNDPerMonth"]
                                             </div>
                                         }
                                         @if (!string.IsNullOrWhiteSpace(c.DiaChiPhongTro))
@@ -294,7 +295,12 @@
                                             <div>
                                                 <a href="@evidenceHref" target="_blank" title="@Localizer["ClickToEnlarge"]" class="d-inline-block">
                                                     <img src="@evidenceHref" alt="@Localizer["Image"]"
-                                                         class="rounded-3 border shadow-sm canh-bao-thumb" />
+                                                         class="rounded-3 border shadow-sm canh-bao-thumb"
+                                                         onerror="this.onerror=null;this.classList.add('d-none');this.nextElementSibling.classList.remove('d-none');" />
+                                                    <div class="canh-bao-thumb-fallback rounded-3 border shadow-sm d-none">
+                                                        <i class="bi bi-image-alt fs-5 opacity-50"></i>
+                                                        <span>@Localizer["NoImage"]</span>
+                                                    </div>
                                                 </a>
                                             </div>
                                         }
@@ -317,14 +323,14 @@
                                                 class="btn btn-sm btn-success fw-semibold"
                                                 disabled="@(c.DaXuLy)"
                                                 onclick="return confirm(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmMarkHandled"].Value)));">
-                                            <i class="bi bi-check2-circle me-1"></i> Đã xử lý / Bỏ qua
+                                            <i class="bi bi-check2-circle me-1"></i> @Localizer["MarkHandledOrIgnore"]
                                         </button>
 
                                         @if (c.PhongTroId.HasValue)
                                         {
                                             <a asp-controller="PhongTro" asp-action="Details" asp-route-id="@c.PhongTroId"
                                                target="_blank" class="btn btn-sm btn-outline-primary fw-semibold">
-                                                <i class="bi bi-box-arrow-up-right me-1"></i> Xem phòng
+                                                <i class="bi bi-box-arrow-up-right me-1"></i> @Localizer["ViewRoom"]
                                             </a>
                                         }
 
@@ -332,7 +338,7 @@
                                                 class="btn btn-sm btn-outline-danger fw-semibold"
                                                 disabled="@(c.DaXuLy || c.TrangThaiKhoaChuTro)"
                                                 onclick="return confirm(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmLockLandlord"].Value)));">
-                                            <i class="bi bi-person-lock me-1"></i> Khóa tài khoản
+                                            <i class="bi bi-person-lock me-1"></i> @Localizer["LockAccount"]
                                         </button>
                                     </form>
                                 </td>

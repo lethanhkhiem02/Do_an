@@ -36,3 +36,44 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 });
+
+// ===== HAVERSINE DISTANCE FROM USER TO ROOM CARDS =====
+window.initRoomDistanceBadges = function (prefixText) {
+    const cards = document.querySelectorAll('[data-lat][data-lng]');
+    if (!cards.length) return;
+
+    const HUTECH_LAT = 10.8018;
+    const HUTECH_LNG = 106.7144;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const haversineKm = (lat1, lng1, lat2, lng2) => {
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    const renderBadges = (uLat, uLng, label) => {
+        cards.forEach((card) => {
+            const lat = parseFloat(card.getAttribute('data-lat'));
+            const lng = parseFloat(card.getAttribute('data-lng'));
+            const badge = card.querySelector('.room-distance-badge');
+            if (!badge || !Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return;
+            const km = haversineKm(uLat, uLng, lat, lng);
+            badge.textContent = `📍 ${label} ~${km.toFixed(1)} km`;
+            badge.classList.remove('d-none');
+        });
+    };
+
+    if (!navigator.geolocation) {
+        renderBadges(HUTECH_LAT, HUTECH_LNG, 'Cách HUTECH');
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        (pos) => renderBadges(pos.coords.latitude, pos.coords.longitude, prefixText || 'Cách bạn'),
+        () => renderBadges(HUTECH_LAT, HUTECH_LNG, 'Cách HUTECH'),
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
+    );
+};

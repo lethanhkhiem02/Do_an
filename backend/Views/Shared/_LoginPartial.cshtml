@@ -6,8 +6,8 @@
 @inject SignInManager<AppUser> SignInManager
 @inject UserManager<AppUser> UserManager
 
-<ul class="navbar-nav align-items-center gap-2">
-    <li class="nav-item ms-2 me-2">
+<ul class="navbar-nav flex-row flex-wrap align-items-center gap-2">
+    <li class="nav-item">
         <button id="theme-toggle" class="btn btn-outline-secondary btn-sm rounded-circle shadow-sm" type="button" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;">
             <i id="theme-icon" class="bi bi-sun-fill text-warning"></i>
         </button>
@@ -18,8 +18,9 @@
         var currentUser = await UserManager.GetUserAsync(User);
 
         <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle bg-light rounded-pill px-3 shadow-sm border d-flex align-items-center text-dark" href="#" id="userMenu" data-bs-toggle="dropdown" style="font-weight: bold;">
-                <i class="bi bi-person-circle text-primary me-2 fs-5"></i> @(currentUser?.HoTen ?? currentUser?.UserName)
+            <a class="nav-link dropdown-toggle bg-light rounded-pill px-2 py-1 shadow-sm border d-flex align-items-center text-dark fw-bold text-nowrap" href="#" id="userMenu" data-bs-toggle="dropdown">
+                <i class="bi bi-person-circle text-primary me-1 fs-6"></i>
+                <span class="text-truncate d-inline-block" style="max-width: 140px;">@(currentUser?.HoTen ?? currentUser?.UserName)</span>
             </a>
             <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2 rounded-3">
                 <li><a class="dropdown-item py-2 fw-semibold text-dark" asp-area="Identity" asp-page="/Account/Manage/Index">@Localizer["Profile"]</a></li>
@@ -35,10 +36,10 @@
     else
     {
         <li class="nav-item">
-            <a class="nav-link px-3 fw-bold" id="login" asp-area="Identity" asp-page="/Account/Login" style="color: #495057 !important;">@Localizer["Login"]</a>
+            <a class="nav-link px-2 fw-bold text-nowrap" id="login" asp-area="Identity" asp-page="/Account/Login">@Localizer["Login"]</a>
         </li>
         <li class="nav-item">
-            <a class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" id="register" asp-area="Identity" asp-page="/Account/Register" style="color: #ffffff !important;">@Localizer["Register"]</a>
+            <a class="btn btn-primary btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm text-nowrap" id="register" asp-area="Identity" asp-page="/Account/Register" style="color: #ffffff !important;">@Localizer["Register"]</a>
         </li>
     }
 </ul>

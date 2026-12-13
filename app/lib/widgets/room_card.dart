@@ -26,67 +26,120 @@ class PhongCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: margin,
+      elevation: phong.isVip ? 2 : 0.8,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: phong.isVip ? NhaCai.mauVip.withValues(alpha: 0.75) : Colors.grey.shade200,
+          width: phong.isVip ? 1.5 : 1,
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Stack(
-              children: [
-                _DanAnh(anh: phong.anh),
-                if (phong.isVip)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+              child: Stack(
+                children: [
+                  _DanAnh(anh: phong.anh),
+                  if (phong.isVip)
+                    const Positioned(
+                      top: 8,
+                      left: 8,
+                      child: _NhanVip(),
+                    ),
                   Positioned(
                     top: 8,
-                    left: 8,
-                    child: const _NhanVip(),
+                    right: 8,
+                    child: NhanTrangThai(trangThai: phong.trangThai),
                   ),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: NhanTrangThai(trangThai: phong.trangThai),
-                ),
-              ],
+                ],
+              ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: Text(
                           Fmt.tien(phong.gia),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: NhaCai.mauChuDao),
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: NhaCai.mauChuDao,
+                          ),
                         ),
                       ),
                       if (phong.trungBinhSao > 0)
-                        Text(Fmt.sao(phong.trungBinhSao, phong.soDanhGia),
-                            style: TextStyle(fontSize: 12, color: Colors.orange.shade800)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.shade50,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            Fmt.sao(phong.trungBinhSao, phong.soDanhGia),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.orange.shade800,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(phong.moTa, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
+                  Text(
+                    phong.moTa,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.location_on_outlined, size: 15, color: Colors.blueGrey),
+                      const Icon(Icons.location_on_outlined, size: 16, color: Colors.redAccent),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           phong.diaChi,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, color: Colors.blueGrey),
+                          style: TextStyle(fontSize: 13, color: Colors.blueGrey.shade600),
                         ),
                       ),
-                      if (hienKhoangCach && phong.khoangCach > 0)
-                        Text(Fmt.km(phong.khoangCach),
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      const SizedBox(width: 6),
+                      NhanKhoangCachTuBan(
+                        latitude: phong.latitude,
+                        longitude: phong.longitude,
+                        diaChi: phong.diaChi,
+                      ),
+                      if (hienKhoangCach && phong.khoangCach > 0) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          Fmt.km(phong.khoangCach),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: NhaCai.mauChuDao,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
@@ -97,7 +150,7 @@ class PhongCard extends StatelessWidget {
                       ),
                       if (phong.dienTich != null) _Teu(Icons.straighten, '${Fmt.soThapPhan(phong.dienTich)} m²'),
                       if (phong.coNhaVeSinh) _Teu(Icons.bathtub_outlined, context.t('Vệ sinh riêng')),
-                      if (phong.coBanCong) _Teu(Icons.security_outlined, context.t('Có ban công')),
+                      if (phong.coBanCong) _Teu(Icons.balcony_outlined, context.t('Có ban công')),
                       if (phong.tenChuTro != null) _Teu(Icons.person_outline, phong.tenChuTro!),
                     ],
                   ),
@@ -133,26 +186,31 @@ class _DanAnhState extends State<_DanAnh> {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(12);
     if (widget.anh.isEmpty) {
-      return const AspectRatio(
-        aspectRatio: 16 / 10,
-        child: AnhPhongTro(duongDan: '', height: null),
+      return AspectRatio(
+        aspectRatio: 16 / 9,
+        child: AnhPhongTro(duongDan: '', height: null, borderRadius: radius),
       );
     }
     return Column(
       children: [
         AspectRatio(
-          aspectRatio: 16 / 10,
+          aspectRatio: 16 / 9,
           child: PageView.builder(
             controller: _controller,
             itemCount: widget.anh.length,
             onPageChanged: (chiSo) => setState(() => _hienTai = chiSo),
-            itemBuilder: (context, chiSo) => AnhPhongTro(duongDan: widget.anh[chiSo], height: null),
+            itemBuilder: (context, chiSo) => AnhPhongTro(
+              duongDan: widget.anh[chiSo],
+              height: null,
+              borderRadius: radius,
+            ),
           ),
         ),
         if (widget.anh.length > 1)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.only(top: 6),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -160,9 +218,9 @@ class _DanAnhState extends State<_DanAnh> {
                   Container(
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     width: i == _hienTai ? 18 : 7,
-                    height: 7,
+                    height: 6,
                     decoration: BoxDecoration(
-                      color: i == _hienTai ? NhaCai.mauChuDao : Colors.grey.shade400,
+                      color: i == _hienTai ? NhaCai.mauChuDao : Colors.grey.shade300,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),

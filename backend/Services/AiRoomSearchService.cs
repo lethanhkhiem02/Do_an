@@ -142,7 +142,25 @@ namespace Do_an_co_so.Services
                 usedFallback = true;
             }
 
-            var (matches, cacTieuChi, thongBao) = await QueryRoomsAsync(criteria, trimmed);
+            var (matches, cacTieuChi, thongBao, daNoiLong) = await QueryRoomsAsync(criteria, trimmed);
+
+            if (!usedFallback && criteria.LaYeuCauHopLe)
+            {
+                var apiKey = ResolveGeminiApiKey(_configuration);
+                if (!string.IsNullOrWhiteSpace(apiKey))
+                {
+                    var advised = await TryRankAndAdviseWithGeminiAsync(trimmed, matches, daNoiLong, apiKey);
+                    if (advised != null)
+                    {
+                        matches = advised.Value.RankedMatches;
+                        if (!string.IsNullOrWhiteSpace(advised.Value.ThongBao))
+                        {
+                            thongBao = advised.Value.ThongBao;
+                        }
+                    }
+                }
+            }
+
             return new AiRoomSearchResult(matches, cacTieuChi, thongBao, usedFallback);
         }
 
@@ -242,7 +260,7 @@ namespace Do_an_co_so.Services
                     },
                     generationConfig = new
                     {
-                        response_mime_type = "application/json",
+                        responseMimeType = "application/json",
                         temperature = 0.1
                     }
                 };
@@ -263,7 +281,11 @@ namespace Do_an_co_so.Services
                 text = CleanGeminiJsonText(text);
                 if (string.IsNullOrWhiteSpace(text)) return null;
 
-                using var parsed = JsonDocument.Parse(text);
+                using var parsed = JsonDocument.Parse(text, new JsonDocumentOptions
+                {
+                    AllowTrailingCommas = true,
+                    CommentHandling = JsonCommentHandling.Skip
+                });
                 var root = parsed.RootElement;
                 if (root.ValueKind != JsonValueKind.Object) return null;
 
@@ -288,6 +310,133 @@ namespace Do_an_co_so.Services
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Gọi hoặc parse JSON từ Gemini AI Search thất bại, chuyển sang fallback regex.");
+                return null;
+            }
+        }
+
+        private async Task<(List<RoomMatch> RankedMatches, string ThongBao)?> TryRankAndAdviseWithGeminiAsync(
+            string moTa,
+            List<RoomMatch> candidates,
+            bool daNoiLong,
+            string apiKey)
+        {
+            if (candidates.Count == 0) return null;
+
+            try
+            {
+                var topCandidates = candidates.Take(15).Select(m =>
+                {
+                    var p = m.PhongTro;
+                    var desc = (p.MoTa ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+                    if (desc.Length > 160) desc = desc[..160] + "...";
+                    var area = (p.ChieuDai.HasValue && p.ChieuRong.HasValue)
+                        ? Math.Round(p.ChieuDai.Value * p.ChieuRong.Value, 1)
+                        : (double?)null;
+
+                    return new
+                    {
+                        id = p.Id,
+                        gia = p.Gia,
+                        diaChi = p.DiaChi,
+                        loaiHinh = p.LoaiHinh.ToString(),
+                        dienTichM2 = area,
+                        coNhaVeSinh = p.CoNhaVeSinh,
+                        coBanCong = p.CoBanCong,
+                        isVip = p.IsVip,
+                        khoangCachKm = m.KhoangCach > 0 ? Math.Round(m.KhoangCach, 2) : (double?)null,
+                        moTa = desc
+                    };
+                }).ToList();
+
+                var prompt =
+                    "Bạn là trợ lý tư vấn thuê phòng trọ RoomFinder.\n" +
+                    $"Nhu cầu người dùng: \"{moTa}\"\n" +
+                    $"Trạng thái lọc DB: {(daNoiLong ? "Không có phòng khớp 100%, đây là các phòng gần nhất sau khi nới lỏng tiêu chí." : "Đã lọc được các phòng khớp tiêu chí.")}\n" +
+                    $"Danh sách phòng ứng viên từ DB:\n{JsonSerializer.Serialize(topCandidates)}\n\n" +
+                    "Hãy xếp hạng lại danh sách ID phòng từ phù hợp nhất đến ít phù hợp hơn theo ngữ cảnh câu hỏi, và viết lời tư vấn tiếng Việt tự nhiên, thân thiện, ngắn gọn (1-2 câu, nêu số phòng phù hợp và điểm nổi bật/lưu ý).\n" +
+                    "Trả về DUY NHẤT 1 JSON object hợp lệ:\n" +
+                    "{\n" +
+                    "  \"rankedIds\": number[],\n" +
+                    "  \"thongBao\": string\n" +
+                    "}";
+
+                var payload = new
+                {
+                    contents = new[]
+                    {
+                        new
+                        {
+                            role = "user",
+                            parts = new object[] { new { text = prompt } }
+                        }
+                    },
+                    generationConfig = new
+                    {
+                        responseMimeType = "application/json",
+                        temperature = 0.2
+                    }
+                };
+
+                var client = _httpFactory.CreateClient("gemini");
+                var (statusCode, isSuccess, body) = await PostGeminiGenerateContentAsync(
+                    client, apiKey, JsonSerializer.Serialize(payload), _logger, "AI Rank", "AiRoomSearchRank");
+
+                if (!isSuccess)
+                {
+                    _logger.LogWarning("Gemini AI Rank trả mã {StatusCode}: {Error}", statusCode, body);
+                    return null;
+                }
+
+                var text = ExtractGeminiCandidateText(body, _logger, "AiRoomSearchRank");
+                if (string.IsNullOrWhiteSpace(text)) return null;
+
+                text = CleanGeminiJsonText(text);
+                if (string.IsNullOrWhiteSpace(text)) return null;
+
+                using var parsed = JsonDocument.Parse(text, new JsonDocumentOptions
+                {
+                    AllowTrailingCommas = true,
+                    CommentHandling = JsonCommentHandling.Skip
+                });
+                var root = parsed.RootElement;
+                if (root.ValueKind != JsonValueKind.Object) return null;
+
+                var rankedIds = new List<int>();
+                if (root.TryGetProperty("rankedIds", out var idsEl) && idsEl.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var el in idsEl.EnumerateArray())
+                    {
+                        if (el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out var id))
+                        {
+                            rankedIds.Add(id);
+                        }
+                    }
+                }
+
+                var byId = candidates.ToDictionary(m => m.PhongTro.Id);
+                var reordered = new List<RoomMatch>(candidates.Count);
+                var seen = new HashSet<int>();
+                foreach (var id in rankedIds)
+                {
+                    if (byId.TryGetValue(id, out var match) && seen.Add(id))
+                    {
+                        reordered.Add(match);
+                    }
+                }
+                foreach (var m in candidates)
+                {
+                    if (seen.Add(m.PhongTro.Id))
+                    {
+                        reordered.Add(m);
+                    }
+                }
+
+                var thongBao = GetString(root, "thongBao") ?? "";
+                return (reordered, thongBao);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Xếp hạng/tư vấn bằng Gemini thất bại, giữ nguyên kết quả DB.");
                 return null;
             }
         }
@@ -913,7 +1062,7 @@ namespace Do_an_co_so.Services
             return chips;
         }
 
-        private async Task<(List<RoomMatch> Matches, List<string> CacTieuChi, string ThongBao)> QueryRoomsAsync(
+        private async Task<(List<RoomMatch> Matches, List<string> CacTieuChi, string ThongBao, bool DaNoiLong)> QueryRoomsAsync(
             AiCriteria c,
             string rawQuery)
         {
@@ -935,18 +1084,41 @@ namespace Do_an_co_so.Services
             {
                 var suggested = SortRooms(allAvailable, "mac_dinh").Take(6).ToList();
                 var tier1Matches = await BuildRoomMatchesAsync(suggested, matchedSchools);
-                return (tier1Matches, new List<string> { "Gợi ý phòng nổi bật" }, ThongBaoKhongHopLe);
+                return (tier1Matches, new List<string> { "Gợi ý phòng nổi bật" }, ThongBaoKhongHopLe, false);
             }
 
             // Tầng 2: Lọc chính xác theo toàn bộ tiêu chí và sắp xếp đúng SapXep
             var exactRooms = FilterRoomsExact(allAvailable, c, matchedSchools);
+            if (exactRooms.Count == 0 && !string.IsNullOrWhiteSpace(c.TuKhoa))
+            {
+                // Nếu từ khóa phụ diễn đạt khác mô tả DB (VD: "nấu ăn" vs "bếp riêng"), thử bỏ ràng buộc TuKhoa nhưng giữ nguyên khu vực/giá/tiện ích chính.
+                var withoutKw = new AiCriteria
+                {
+                    LaYeuCauHopLe = c.LaYeuCauHopLe,
+                    KhuVuc = c.KhuVuc,
+                    GiaMin = c.GiaMin,
+                    GiaMax = c.GiaMax,
+                    DienTichMin = c.DienTichMin,
+                    LoaiHinh = c.LoaiHinh,
+                    CoNhaVeSinh = c.CoNhaVeSinh,
+                    CoBanCong = c.CoBanCong,
+                    CoMayLanh = c.CoMayLanh,
+                    CoGacLung = c.CoGacLung,
+                    CoChoDeXe = c.CoChoDeXe,
+                    SapXep = c.SapXep,
+                    TuKhoa = null,
+                    GeminiCacTieuChi = c.GeminiCacTieuChi
+                };
+                exactRooms = FilterRoomsExact(allAvailable, withoutKw, matchedSchools);
+            }
+
             if (exactRooms.Count > 0)
             {
                 var sortedExact = SortRooms(exactRooms, c.SapXep);
                 var tier2Matches = await BuildRoomMatchesAsync(sortedExact, matchedSchools);
                 var chips = BuildCriteriaChips(c);
                 var thongBao = $"Tìm thấy {tier2Matches.Count} phòng phù hợp với mô tả của bạn.";
-                return (tier2Matches, chips, thongBao);
+                return (tier2Matches, chips, thongBao, false);
             }
 
             // Tầng 3: Nới lỏng thông minh khi Tầng 2 ra 0 kết quả
@@ -958,7 +1130,7 @@ namespace Do_an_co_so.Services
                 ? ThongBaoNoiLong
                 : "Hiện hệ thống chưa có phòng trọ nào đang mở cho thuê.";
 
-            return (tier3Matches, tier3Chips, tier3ThongBao);
+            return (tier3Matches, tier3Chips, tier3ThongBao, tier3Matches.Count > 0);
         }
 
         private static List<PhongTro> FilterRoomsExact(
@@ -1359,6 +1531,7 @@ namespace Do_an_co_so.Services
             {
                 JsonValueKind.True => true,
                 JsonValueKind.False => false,
+                JsonValueKind.String when bool.TryParse(el.GetString()?.Trim(), out var b) => b,
                 _ => null
             };
         }

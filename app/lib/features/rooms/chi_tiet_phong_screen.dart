@@ -6,6 +6,7 @@ import '../../core/formatting.dart';
 import '../../core/localization.dart';
 import '../../core/session.dart';
 import '../../core/thanh_toan.dart';
+import '../../core/vi_tri_nguoi_dung.dart';
 import '../../models/models.dart';
 import '../../widgets/ban_do.dart';
 import '../../widgets/common.dart';
@@ -45,6 +46,7 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
   void initState() {
     super.initState();
     _tab = TabController(length: 2, vsync: this);
+    ViTriNguoiDung.capNhatNeuChua();
     _tai();
   }
 
@@ -339,146 +341,300 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
           ],
         ),
       ),
-      // persistentFooterButtons sát mép dưới nên hàng nút thứ hai (đặt lịch xem
-      // phòng) bị thanh điều hướng của Android che mất; bottomNavigationBar +
-      // SafeArea mới nằm trong vùng an toàn.
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: _nutHanhdDong(session, phong)
-                .map((nut) => Padding(padding: const EdgeInsets.only(top: 6), child: nut))
-                .toList(),
-          ),
-        ),
-      ),
+      bottomNavigationBar: _thanhHanhDongDuoi(session, phong),
       body: TabBarView(
         controller: _tab,
         children: [
           _tabThongTin(session, phong),
-          TienIchXungQuanh(phong: phong, duocQuet: _duocQuetTienIch(session, phong)),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1040),
+              child: TienIchXungQuanh(phong: phong, duocQuet: _duocQuetTienIch(session, phong)),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _tabThongTin(Session session, RoomDetail phong) => ListView(
-        padding: const EdgeInsets.only(bottom: 16),
-        children: [
-          _ThuAnh(anh: phong.anh.isEmpty ? const ['', ] : phong.anh),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        Fmt.tien(phong.gia),
-                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: NhaCai.mauChuDao),
-                      ),
-                    ),
-                    NhanTrangThai(trangThai: phong.trangThai),
+  Widget? _thanhHanhDongDuoi(Session session, RoomDetail phong) {
+    final nuts = _nutHanhdDong(session, phong);
+    if (nuts.isEmpty) return null;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(top: BorderSide(color: Colors.grey.shade200)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x12000000), blurRadius: 10, offset: Offset(0, -2)),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1040),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < nuts.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    nuts[i],
                   ],
-                ),
-                if (phong.coGiaDien || phong.coGiaNuoc) ...[
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 2,
-                    children: [
-                      if (phong.coGiaDien)
-                        Text(
-                          '⚡ ${context.t('Điện')}: ${Fmt.tien(phong.giaDien)}/${context.t('kWh')}',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      if (phong.coGiaNuoc)
-                        Text(
-                          '💧 ${context.t('Nước')}: ${Fmt.tien(phong.giaNuoc)}/${context.t('m³')}',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                    ],
-                  ),
                 ],
-                const SizedBox(height: 6),
-                Text(phong.diaChi, style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _TeuMau(
-                      icon: phong.laKyTucXa ? Icons.apartment_outlined : Icons.home_outlined,
-                      chu: phong.tenLoaiHinh,
-                      mau: phong.laKyTucXa ? Colors.indigo : Colors.blueGrey,
-                    ),
-                    if (phong.isVip)
-                      _TeuMau(icon: Icons.workspace_premium, chu: context.t('Tin VIP'), mau: Colors.amber),
-                    if (phong.dienTich != null)
-                      _TeuMau(icon: Icons.straighten, chu: '${Fmt.soThapPhan(phong.dienTich)} m²', mau: Colors.blueGrey),
-                    if (phong.coNhaVeSinh)
-                      _TeuMau(icon: Icons.bathtub_outlined, chu: context.t('Vệ sinh riêng'), mau: Colors.teal),
-                    if (phong.coBanCong)
-                      _TeuMau(icon: Icons.security_outlined, chu: context.t('Có ban công'), mau: Colors.teal),
-                    _TeuMau(
-                      icon: Icons.event_available_outlined,
-                      chu:
-                          demConLai(Fmt.ngayConLai(phong.ngayHetHan), 'ngày hiển thị'),
-                      mau: Colors.indigo,
-                    ),
-                    if (phong.soNgayGiuPhong != null)
-                      _TeuMau(
-                        icon: Icons.hourglass_bottom,
-                        chu:
-                            '${context.t('Giữ chỗ')} ${dem(phong.soNgayGiuPhong!, 'ngày')}',
-                        mau: Colors.orange,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(context.t('Mô tả'), style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(phong.moTa),
-                const SizedBox(height: 16),
-                _ChuTro(phong: phong, daDangNhap: session.daDangNhap),
-                const SizedBox(height: 16),
-                if (phong.latitude != null && phong.longitude != null) ...[
-                  Text(context.t('Vị trí trên bản đồ'), style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  BanDo(
-                    diem: [DiemDo(phong: phong, viDo: phong.latitude!, kinhDo: phong.longitude!)],
-                    height: 220,
-                    zoom: 15,
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(child: Text(context.t('Đánh giá'), style: Theme.of(context).textTheme.titleMedium)),
-                    Text(Fmt.sao(phong.trungBinhSao, phong.soDanhGia),
-                        style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (phong.duocDanhGia)
-                  OutlinedButton.icon(
-                    onPressed: _danhGia,
-                    icon: const Icon(Icons.rate_review_outlined),
-                    label: Text(context.t('Viết đánh giá cho phòng này')),
-                  ),
-                if (phong.duocDanhGia) const SizedBox(height: 12),
-                if (phong.danhGia.isEmpty)
-                  Text(context.t('Chưa có đánh giá nào cho phòng này.'))
-                else
-                  for (final danhGia in phong.danhGia) _DanhGiaCard(danhGia: danhGia),
-              ],
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tabThongTin(Session session, RoomDetail phong) {
+    Widget buildGiaVaThongSo() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                Fmt.tien(phong.gia),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: NhaCai.mauChuDao,
+                ),
+              ),
+            ),
+            NhanTrangThai(trangThai: phong.trangThai),
+          ],
+        ),
+        if (phong.coGiaDien || phong.coGiaNuoc) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              if (phong.coGiaDien)
+                Text(
+                  '⚡ ${context.t('Điện')}: ${Fmt.tien(phong.giaDien)}/${context.t('kWh')}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              if (phong.coGiaNuoc)
+                Text(
+                  '💧 ${context.t('Nước')}: ${Fmt.tien(phong.giaNuoc)}/${context.t('m³')}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+            ],
+          ),
         ],
-      );
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Icon(Icons.location_on_outlined, size: 18, color: Colors.redAccent),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(phong.diaChi, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  NhanKhoangCachTuBan(
+                    latitude: phong.latitude,
+                    longitude: phong.longitude,
+                    diaChi: phong.diaChi,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _TeuMau(
+              icon: phong.laKyTucXa ? Icons.apartment_outlined : Icons.home_outlined,
+              chu: phong.tenLoaiHinh,
+              mau: phong.laKyTucXa ? Colors.indigo : Colors.blueGrey,
+            ),
+            if (phong.isVip)
+              _TeuMau(icon: Icons.workspace_premium, chu: context.t('Tin VIP'), mau: Colors.amber),
+            if (phong.dienTich != null)
+              _TeuMau(icon: Icons.straighten, chu: '${Fmt.soThapPhan(phong.dienTich)} m²', mau: Colors.blueGrey),
+            if (phong.coNhaVeSinh)
+              _TeuMau(icon: Icons.bathtub_outlined, chu: context.t('Vệ sinh riêng'), mau: Colors.teal),
+            if (phong.coBanCong)
+              _TeuMau(icon: Icons.balcony_outlined, chu: context.t('Có ban công'), mau: Colors.teal),
+            _TeuMau(
+              icon: Icons.event_available_outlined,
+              chu: demConLai(Fmt.ngayConLai(phong.ngayHetHan), 'ngày hiển thị'),
+              mau: Colors.indigo,
+            ),
+            if (phong.soNgayGiuPhong != null)
+              _TeuMau(
+                icon: Icons.hourglass_bottom,
+                chu: '${context.t('Giữ chỗ')} ${dem(phong.soNgayGiuPhong!, 'ngày')}',
+                mau: Colors.orange,
+              ),
+          ],
+        ),
+      ],
+    );
+
+    Widget buildMoTa() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.t('Mô tả'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        Text(phong.moTa, style: const TextStyle(height: 1.45)),
+      ],
+    );
+
+    Widget buildBanDo() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.t('Vị trí trên bản đồ'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        BanDo(
+          diem: [DiemDo(phong: phong, viDo: phong.latitude!, kinhDo: phong.longitude!)],
+          height: 220,
+          zoom: 15,
+        ),
+      ],
+    );
+
+    Widget buildDanhGia() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.t('Đánh giá'),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+            Text(
+              Fmt.sao(phong.trungBinhSao, phong.soDanhGia),
+              style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (phong.duocDanhGia) ...[
+          OutlinedButton.icon(
+            onPressed: _danhGia,
+            icon: const Icon(Icons.rate_review_outlined),
+            label: Text(context.t('Viết đánh giá cho phòng này')),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (phong.danhGia.isEmpty)
+          Text(context.t('Chưa có đánh giá nào cho phòng này.'))
+        else
+          for (final danhGia in phong.danhGia) _DanhGiaCard(danhGia: danhGia),
+      ],
+    );
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1040),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final manHinhRong = constraints.maxWidth >= 768;
+            if (!manHinhRong) {
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                children: [
+                  _ThuAnh(anh: phong.anh),
+                  const SizedBox(height: 16),
+                  buildGiaVaThongSo(),
+                  const SizedBox(height: 16),
+                  buildMoTa(),
+                  const SizedBox(height: 16),
+                  _ChuTro(phong: phong, daDangNhap: session.daDangNhap),
+                  if (phong.latitude != null && phong.longitude != null) ...[
+                    const SizedBox(height: 16),
+                    buildBanDo(),
+                  ],
+                  const SizedBox(height: 16),
+                  buildDanhGia(),
+                ],
+              );
+            }
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 6,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _ThuAnh(anh: phong.anh),
+                        const SizedBox(height: 18),
+                        Card(
+                          margin: EdgeInsets.zero,
+                          color: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(color: Colors.grey.shade200),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: buildMoTa(),
+                          ),
+                        ),
+                        if (phong.latitude != null && phong.longitude != null) ...[
+                          const SizedBox(height: 16),
+                          buildBanDo(),
+                        ],
+                        const SizedBox(height: 16),
+                        buildDanhGia(),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 20),
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Card(
+                          margin: EdgeInsets.zero,
+                          color: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(color: Colors.grey.shade200),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: buildGiaVaThongSo(),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _ChuTro(phong: phong, daDangNhap: session.daDangNhap),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 
   bool _duocQuetTienIch(Session session, RoomDetail phong) =>
       session.daDangNhap &&
@@ -583,49 +739,104 @@ class _ThuAnh extends StatefulWidget {
 }
 
 class _ThuAnhState extends State<_ThuAnh> {
+  final PageController _pageCtrl = PageController();
   int _hienTai = 0;
 
   @override
+  void dispose() {
+    _pageCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(14);
+    if (widget.anh.isEmpty) {
+      return AspectRatio(
+        aspectRatio: 16 / 9,
+        child: AnhPhongTro(duongDan: '', height: null, borderRadius: radius),
+      );
+    }
+
     return Column(
       children: [
-        SizedBox(
-          height: 260,
-          child: PageView.builder(
-            itemCount: widget.anh.length,
-            onPageChanged: (chiSo) => setState(() => _hienTai = chiSo),
-            itemBuilder: (context, chiSo) => AnhPhongTro(duongDan: widget.anh[chiSo], height: 260),
-          ),
-        ),
-        SizedBox(
-          height: 74,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            itemCount: widget.anh.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, chiSo) => GestureDetector(
-              onTap: () => setState(() => _hienTai = chiSo),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: AnhPhongTro(duongDan: widget.anh[chiSo], height: 58),
+        Stack(
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: PageView.builder(
+                controller: _pageCtrl,
+                itemCount: widget.anh.length,
+                onPageChanged: (chiSo) => setState(() => _hienTai = chiSo),
+                itemBuilder: (context, chiSo) => AnhPhongTro(
+                  duongDan: widget.anh[chiSo],
+                  height: null,
+                  borderRadius: radius,
+                ),
+              ),
+            ),
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${_hienTai + 1}/${widget.anh.length}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
-                  if (_hienTai == chiSo)
-                    DecoratedBox(
-                      decoration: BoxDecoration(
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (widget.anh.length > 1) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 62,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: widget.anh.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, chiSo) => GestureDetector(
+                onTap: () {
+                  setState(() => _hienTai = chiSo);
+                  _pageCtrl.animateToPage(
+                    chiSo,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOut,
+                  );
+                },
+                child: SizedBox(
+                  width: 84,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AnhPhongTro(
+                        duongDan: widget.anh[chiSo],
+                        height: 62,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: NhaCai.mauChuDao, width: 3),
                       ),
-                      child: const SizedBox.expand(),
-                    ),
-                ],
+                      if (_hienTai == chiSo)
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: NhaCai.mauChuDao, width: 2.5),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -645,8 +856,13 @@ class _ChuTro extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.grey.shade200),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           children: [
             Row(
@@ -800,8 +1016,11 @@ class _DanhSachPhongChuTroScreenState extends State<_DanhSachPhongChuTroScreen> 
           final trungBinhSao = (chuTro['trungBinhSao'] as num?)?.toDouble() ?? 0;
           final soDanhGia = (chuTro['soDanhGia'] as num?)?.toInt() ?? 0;
 
-          return ListView(
-            padding: const EdgeInsets.all(12),
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1040),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
             children: [
               Card(
                 margin: EdgeInsets.zero,
@@ -931,6 +1150,8 @@ class _DanhSachPhongChuTroScreenState extends State<_DanhSachPhongChuTroScreen> 
                     ),
                   ),
             ],
+              ),
+            ),
           );
         },
       ),

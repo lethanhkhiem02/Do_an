@@ -2,6 +2,8 @@
     <!-- App chỉ là frontend: mọi dữ liệu lấy từ backend RoomFinder (Visual Studio) -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
 
     <application
         android:label="RoomFinder"

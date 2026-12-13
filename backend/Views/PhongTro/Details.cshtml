@@ -8,15 +8,6 @@
     ViewData["Title"] = Localizer["RoomDetails"];
     var dich = (Func<string?, string>)ViewBag.Dich;
     var coToaDo = Model.Latitude is >= -90 and <= 90 && Model.Longitude is >= -180 and <= 180;
-
-    // JavaScriptEncoder.Default escape hết <, >, & nên nhúng vào <script> an toàn,
-    // kể cả khi địa chỉ phòng có nội dung do chủ trọ tự nhập.
-    var duLieuViTri = coToaDo ? System.Text.Json.JsonSerializer.Serialize(
-        new { viDo = Model.Latitude, kinhDo = Model.Longitude, diaChi = dich(Model.DiaChi) },
-        new System.Text.Json.JsonSerializerOptions
-        {
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
-        }) : null;
 }
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -37,34 +28,74 @@
         </div>
     }
 
-    <div class="row">
-        <div class="col-md-7">
-            <div class="card card-custom p-2 shadow-sm border-0">
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-7">
+            <div class="card card-custom p-2 shadow-sm border-0 rounded-4 overflow-hidden mb-4">
                 @if (!string.IsNullOrEmpty(Model.HinhAnh))
                 {
-                    var allImages = Model.HinhAnh.Split(',');
-                    <div id="roomCarousel" class="carousel slide" data-bs-ride="carousel">
-                        <div class="carousel-inner">
-                            @for (int i = 0; i < allImages.Length; i++)
+                    var allImages = Model.HinhAnh.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    if (allImages.Length > 0)
+                    {
+                        <div id="roomCarousel" class="carousel slide" data-bs-ride="carousel">
+                            <div class="carousel-inner">
+                                @for (int i = 0; i < allImages.Length; i++)
+                                {
+                                    <div class="carousel-item @(i == 0 ? "active" : "")">
+                                        <img src="~/images/@allImages[i]"
+                                             alt="@Localizer["RoomPhotoAlt"]"
+                                             class="d-block w-100 rounded-3"
+                                             style="min-height: 360px; height: 420px; object-fit: cover;"
+                                             onerror="this.onerror=null;this.classList.add('d-none');this.nextElementSibling.classList.remove('d-none');">
+                                        <div class="room-img-placeholder rounded-3 d-none" style="min-height: 360px; height: 420px;">
+                                            <i class="bi bi-house-door opacity-50" style="font-size: 3rem;"></i>
+                                            <span class="fw-semibold">@Localizer["NoImage"]</span>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            @if (allImages.Length > 1)
                             {
-                                <div class="carousel-item @(i == 0 ? "active" : "")">
-                                    <img src="~/images/@allImages[i]" class="d-block w-100" style="height: 450px; object-fit: cover; border-radius: 8px;">
-                                </div>
+                                <button class="carousel-control-prev" type="button" data-bs-target="#roomCarousel" data-bs-slide="prev">
+                                    <span class="carousel-control-prev-icon bg-dark rounded-circle"></span>
+                                </button>
+                                <button class="carousel-control-next" type="button" data-bs-target="#roomCarousel" data-bs-slide="next">
+                                    <span class="carousel-control-next-icon bg-dark rounded-circle"></span>
+                                </button>
                             }
                         </div>
-                        <button class="carousel-control-prev" type="button" data-bs-target="#roomCarousel" data-bs-slide="prev">
-                            <span class="carousel-control-prev-icon bg-dark rounded-circle"></span>
-                        </button>
-                        <button class="carousel-control-next" type="button" data-bs-target="#roomCarousel" data-bs-slide="next">
-                            <span class="carousel-control-next-icon bg-dark rounded-circle"></span>
-                        </button>
+                    }
+                    else
+                    {
+                        <div class="room-img-placeholder rounded-3" style="min-height: 360px; height: 420px;">
+                            <i class="bi bi-house-door opacity-50" style="font-size: 3rem;"></i>
+                            <span class="fw-semibold">@Localizer["NoImage"]</span>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="room-img-placeholder rounded-3" style="min-height: 360px; height: 420px;">
+                        <i class="bi bi-house-door opacity-50" style="font-size: 3rem;"></i>
+                        <span class="fw-semibold">@Localizer["NoImage"]</span>
                     </div>
                 }
             </div>
+
+            <div class="card card-custom p-4 shadow-sm border-0 rounded-4 mb-4">
+                <h5 class="fw-bold mb-2">@Localizer["DetailDescription"]</h5>
+                <p style="white-space: pre-line;" class="text-muted mb-0">@dich(Model.MoTa)</p>
+            </div>
+
+            @if (!coToaDo)
+            {
+                <div class="alert alert-warning small py-2 mb-3">@Localizer["RoomNoCoords"]</div>
+            }
+
+            @await Component.InvokeAsync("TienIchXungQuanh", new { phongTroId = Model.Id })
         </div>
 
-        <div class="col-md-5">
-            <div class="card card-custom p-4 h-100 shadow-sm border-0">
+        <div class="col-lg-5">
+            <div class="card card-custom p-4 shadow-sm border-0 rounded-4">
                 <h3 class="text-danger fw-bold">@Model.Gia.ToString("N0") @Localizer["VNDPerMonth"]</h3>
                 @* Bài đăng cũ trước khi có hai cột này lưu về 0 nên phải chặn cả 0. *@
                 @if (Model.GiaDien > 0 || Model.GiaNuoc > 0)
@@ -104,16 +135,6 @@
                 </div>
                 <p><strong>📍 @Localizer["Address"]:</strong> @dich(Model.DiaChi)</p>
 
-                @if (coToaDo)
-                {
-                    <h6 class="fw-bold mb-2">🗺️ @Localizer["RoomLocation"]</h6>
-                    <div id="viTriPhongMap" class="rounded border mb-3" style="height:260px;z-index:0;"></div>
-                }
-                else
-                {
-                    <div class="alert alert-warning small py-2">@Localizer["RoomNoCoords"]</div>
-                }
-
                 <div class="mb-3 p-3 bg-light rounded border">
                     <p class="mb-1 text-muted small text-uppercase fw-bold">@Localizer["LandlordInfo"]</p>
                     <div class="d-flex align-items-center gap-2">
@@ -132,12 +153,7 @@
                     <p class="mb-0 mt-1"><strong>📧 @Localizer["Contact"]:</strong> @Model.ChuTro?.Email</p>
                 </div>
 
-                <h5 class="mt-3 fw-bold">@Localizer["DetailDescription"]:</h5>
-                <p style="white-space: pre-line;" class="text-muted">@dich(Model.MoTa)</p>
-
-                @await Component.InvokeAsync("TienIchXungQuanh", new { phongTroId = Model.Id })
-
-                <div class="mt-4 mb-3 p-3 border rounded bg-light">
+                <div class="mt-2 mb-3 p-3 border rounded bg-light">
                     @{
                         var currentUserId = User.Identity.IsAuthenticated ? UserManager.GetUserId(User) : null;
                         bool isMyDeposit = !string.IsNullOrEmpty(Model.NguoiDatCocId) && Model.NguoiDatCocId == currentUserId;
@@ -245,7 +261,7 @@
                     @if (User.Identity.IsAuthenticated && UserManager.GetUserId(User) != Model.ChuTroId)
                     {
                         <button type="button" class="btn btn-outline-danger w-100 fw-bold shadow-sm mt-2" data-bs-toggle="modal" data-bs-target="#reportModal">
-                            🚩 @Localizer["ReportFakeNews"]
+                            @Localizer["ReportFakeNews"]
                         </button>
                     }
                 </div>
@@ -401,48 +417,6 @@
 @section Scripts {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    @if (coToaDo)
-    {
-        <script>
-            (function () {
-                var duLieu = @Html.Raw(duLieuViTri);
-                var nhanPhong = @Json.Serialize(Localizer["RoomLocation"].Value);
-
-                function ve() {
-                    var node = document.getElementById('viTriPhongMap');
-                    if (!node) return;
-                    if (!window.L) { setTimeout(ve, 120); return; }
-
-                    var tam = [duLieu.viDo, duLieu.kinhDo];
-                    var banDo = L.map(node, { scrollWheelZoom: false }).setView(tam, 15);
-                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 19,
-                        attribution: '&copy; OpenStreetMap'
-                    }).addTo(banDo);
-
-                    var popup = document.createElement('div');
-                    var ten = document.createElement('b');
-                    ten.textContent = nhanPhong;
-                    var phu = document.createElement('div');
-                    phu.textContent = duLieu.diaChi || '';
-                    popup.appendChild(ten);
-                    popup.appendChild(phu);
-
-                    L.marker(tam, {
-                        icon: L.divIcon({
-                            className: '',
-                            html: '<i class="bi bi-house-fill" style="font-size:28px;color:#1565C0;text-shadow:0 0 4px #fff,0 0 4px #fff"></i>',
-                            iconSize: [28, 28],
-                            iconAnchor: [14, 22]
-                        })
-                    }).addTo(banDo).bindPopup(popup);
-                }
-                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ve);
-                else ve();
-            })();
-        </script>
-    }
 
     <script>
         const receiverId = '@Model.ChuTroId';

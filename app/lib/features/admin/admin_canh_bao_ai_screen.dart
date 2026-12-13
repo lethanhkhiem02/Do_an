@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
-import '../../core/app_config.dart';
 import '../../core/formatting.dart';
 import '../../core/localization.dart';
 import '../../core/session.dart';
@@ -126,8 +125,6 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
     }
   }
 
-  String _urlAnh(String? relative) => AppConfig.media(relative);
-
   Future<void> _xuLyCanhBao(CanhBaoItem item, {required bool khoaTaiKhoan}) async {
     final api = context.read<Session>().api;
 
@@ -204,7 +201,7 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
           Colors.amber.shade50,
           Colors.amber.shade900,
           Icons.photo_library_outlined,
-          context.t('Trùng ảnh bài khác'),
+          context.t('Ảnh trùng lặp'),
         ),
       _ => (
           Colors.blueGrey.shade50,
@@ -256,7 +253,7 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
+          constraints: const BoxConstraints(maxWidth: 1040),
           child: Column(
             children: [
               // Thanh bộ lọc
@@ -326,7 +323,7 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
                     ),
                     DropdownMenuItem<String?>(
                       value: 'AnhTrungLap',
-                      child: Text(context.t('Trùng ảnh bài khác')),
+                      child: Text(context.t('Ảnh trùng lặp')),
                     ),
                     DropdownMenuItem<String?>(
                       value: 'Ảnh AI / 3D / Có watermark',
@@ -372,7 +369,7 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
                             final haiCot = constraints.maxWidth >= 768;
                             if (!haiCot) {
                               return ListView.builder(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                                padding: const EdgeInsets.fromLTRB(14, 8, 14, 96),
                                 itemCount: _danhSach.length,
                                 itemBuilder: (context, index) => _buildWarningCard(_danhSach[index]),
                               );
@@ -415,19 +412,20 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
     );
   }
 
-  Widget _buildWarningCard(CanhBaoItem item, {EdgeInsetsGeometry margin = const EdgeInsets.only(bottom: 16)}) {
-    final urlAnh = _urlAnh(item.anhBangChungUrl);
+  Widget _buildWarningCard(CanhBaoItem item, {EdgeInsetsGeometry margin = const EdgeInsets.only(bottom: 14)}) {
+    final coAnh = item.anhBangChungUrl?.trim().isNotEmpty == true;
 
     return Card(
       margin: margin,
+      color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: item.daXuLy ? Colors.grey.shade300 : Colors.orange.shade300,
+          color: item.daXuLy ? Colors.grey.shade200 : Colors.orange.shade300,
           width: item.daXuLy ? 1 : 1.5,
         ),
       ),
-      elevation: item.daXuLy ? 1 : 3,
+      elevation: item.daXuLy ? 0.8 : 2,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -487,22 +485,14 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Ảnh bằng chứng (tỷ lệ cố định 16/10, bo góc đẹp)
-            if (urlAnh.isNotEmpty) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: AspectRatio(
-                  aspectRatio: 16 / 10,
-                  child: Container(
-                    color: Colors.grey.shade100,
-                    child: Image.network(
-                      urlAnh,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Center(
-                        child: Icon(Icons.broken_image_outlined, size: 40, color: Colors.grey.shade400),
-                      ),
-                    ),
-                  ),
+            // Ảnh bằng chứng (tỷ lệ 16/9, bo góc và fallback đồng bộ)
+            if (coAnh) ...[
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: AnhPhongTro(
+                  duongDan: item.anhBangChungUrl!,
+                  height: null,
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               const SizedBox(height: 12),
@@ -525,9 +515,9 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
                     child: Text(
                       item.moTaChiTiet,
                       style: TextStyle(
-                        fontSize: 13,
-                        height: 1.4,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                        height: 1.45,
+                        fontWeight: FontWeight.w500,
                         color: Colors.blueGrey.shade900,
                       ),
                     ),
@@ -613,7 +603,7 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
               ),
             ),
 
-            // Hàng nút hành động
+            // Hàng nút hành động căn đều, không cắt chữ
             if (!item.daXuLy) ...[
               const SizedBox(height: 14),
               Row(
@@ -622,30 +612,32 @@ class _AdminCanhBaoAiScreenState extends State<AdminCanhBaoAiScreen> {
                     child: OutlinedButton.icon(
                       onPressed: () => _xuLyCanhBao(item, khoaTaiKhoan: false),
                       icon: const Icon(Icons.done_all, size: 16),
-                      label: Text(
-                        context.t('Bỏ qua / Đã xử lý'),
-                        overflow: TextOverflow.ellipsis,
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(context.t('Đã xử lý'), maxLines: 1),
                       ),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: item.trangThaiKhoaChuTro
                           ? null
                           : () => _xuLyCanhBao(item, khoaTaiKhoan: true),
                       icon: const Icon(Icons.lock_person_outlined, size: 16),
-                      label: Text(
-                        context.t('Khóa tài khoản'),
-                        overflow: TextOverflow.ellipsis,
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(context.t('Khóa tài khoản'), maxLines: 1),
                       ),
                       style: FilledButton.styleFrom(
                         backgroundColor: Colors.red.shade700,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                       ),
                     ),
                   ),
