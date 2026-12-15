@@ -19,14 +19,16 @@ namespace Do_an_co_so.Api
         private readonly ApplicationDbContext _db;
         private readonly UserManager<AppUser> _userManager;
         private readonly GiaiNganPhatCocService _phatCoc;
+        private readonly TheoDoiPhongTroService _theoDoi;
 
         public PaymentApiController(ApplicationDbContext db, UserManager<AppUser> userManager,
-            GiaiNganPhatCocService phatCoc,
+            GiaiNganPhatCocService phatCoc, TheoDoiPhongTroService theoDoi,
             IStringLocalizer<SharedResource> localizer) : base(localizer)
         {
             _db = db;
             _userManager = userManager;
             _phatCoc = phatCoc;
+            _theoDoi = theoDoi;
         }
 
         // ============================ THUÊ PHÒNG ============================
@@ -299,6 +301,9 @@ namespace Do_an_co_so.Api
             phong.HanDatCoc = null;
 
             await _db.SaveChangesAsync();
+
+            // Sinh viên nhả slot: báo cho những người đang theo dõi bài đăng này.
+            await _theoDoi.BaoCoiKhiCoSlotAsync(phong, user.Id);
 
             return Ok(new MessageResponse(Localizer["Api_DepositCancelled",
                 tienHoan.ToString("N0"), tienPhat.ToString("N0"),

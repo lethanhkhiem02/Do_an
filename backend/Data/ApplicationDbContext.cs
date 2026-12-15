@@ -44,6 +44,9 @@ namespace Do_an_co_so.Data
         // --- HỘP THƯ THÔNG BÁO CỦA TỪNG TÀI KHOẢN ---
         public DbSet<ThongBao> ThongBaos { get; set; }
 
+        // --- DANH SÁCH BÀI ĐĂNG SINH VIÊN ĐANG THEO DÕI ---
+        public DbSet<TheoDoiPhongTro> TheoDoiPhongTros { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -159,6 +162,16 @@ namespace Do_an_co_so.Data
                 t.HasOne(x => x.TacNhan).WithMany().HasForeignKey(x => x.TacNhanId).OnDelete(DeleteBehavior.Restrict);
                 t.HasIndex(x => new { x.NguoiNhanId, x.DaDoc });
                 t.Property(x => x.Loai).HasMaxLength(50);
+            });
+
+            // Một tài khoản chỉ theo dõi một bài đăng đúng một lần; bảng này nối tới
+            // PhongTro và AppUser theo hai đường riêng nên xóa cascade được cả hai.
+            modelBuilder.Entity<TheoDoiPhongTro>(t =>
+            {
+                t.HasOne(x => x.NguoiDung).WithMany().HasForeignKey(x => x.NguoiDungId).OnDelete(DeleteBehavior.Cascade);
+                t.HasOne(x => x.PhongTro).WithMany().HasForeignKey(x => x.PhongTroId).OnDelete(DeleteBehavior.Cascade);
+                t.HasIndex(x => new { x.PhongTroId, x.NguoiDungId }).IsUnique();
+                t.HasIndex(x => x.NguoiDungId);
             });
         }
     }

@@ -221,6 +221,9 @@ class NhanKhoangCachTuBan extends StatelessWidget {
         final kq = ViTriNguoiDung.khoangCach(latitude, longitude, diaChi: diaChi);
         if (kq == null) return const SizedBox.shrink();
         final nhan = kq.laMacDinhHutech ? context.t('Cách HUTECH') : context.t('Cách bạn');
+        // Toạ độ suy từ tên quận chỉ đúng tới vài km; ghi rõ kẻo người xem tưởng
+        // đây là khoảng cách đo từ vị trí thật của mình.
+        final uocLuong = kq.laUocLuong ? ' (${context.t('ước lượng')})' : '';
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
@@ -229,7 +232,7 @@ class NhanKhoangCachTuBan extends StatelessWidget {
             border: Border.all(color: NhaCai.mauChuDao.withValues(alpha: 0.25)),
           ),
           child: Text(
-            '📍 $nhan ~${kq.km.toStringAsFixed(1)} km',
+            '📍 $nhan ~${kq.km.toStringAsFixed(1)} km$uocLuong',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -244,7 +247,8 @@ class NhanKhoangCachTuBan extends StatelessWidget {
   }
 }
 
-/// Nhãn trạng thái phòng (Còn trống / Đang được giữ / Đã cho thuê / Hết hạn).
+/// Nhãn trạng thái slot của bài đăng — lấy đúng chữ web đang dùng (SharedResource:
+/// SlotStatus*) để cùng một trạng thái không hiện hai cách nói trên hai nền tảng.
 class NhanTrangThai extends StatelessWidget {
   const NhanTrangThai({super.key, required this.trangThai});
 
@@ -253,10 +257,10 @@ class NhanTrangThai extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (mau, chu) = switch (trangThai) {
-      'DaChoThue' => (Colors.green, context.t('Đã cho thuê')),
-      'DangGiuCho' => (Colors.orange, context.t('Đang giữ chỗ')),
-      'HetHienThi' => (Colors.blueGrey, context.t('Tạm ẩn (hết hạn đăng)')),
-      _ => (NhaCai.mauChuDao, context.t('Còn trống')),
+      'DaChoThue' => (Colors.red.shade400, context.t('Hết slot (đã có người thuê)')),
+      'DangGiuCho' => (Colors.orange, context.t('Đang giữ chỗ (đã đặt cọc)')),
+      'HetHienThi' => (Colors.blueGrey, context.t('Đã ẩn (hết hạn hiển thị)')),
+      _ => (NhaCai.mauChuDao, context.t('Còn slot trống')),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

@@ -52,16 +52,18 @@ class _AppShellState extends State<AppShell> {
               _Tab(Icons.person_outline, 'Cá nhân'),
             ];
 
-    final manHinh = [for (final tab in tabs) _manHinhCua(tab.chu)];
     // Đăng xuất/đổi tài khoản có thể khiến số tab thay đổi nên phải kẹp lại chỉ mục.
-    final chiSo = _tab < manHinh.length ? _tab : 0;
+    final chiSo = _tab < tabs.length ? _tab : 0;
+    final tabHienTai = tabs[chiSo].chu;
+    final manHinh = [
+      for (final tab in tabs) _manHinhCua(tab.chu, dangHien: tab.chu == tabHienTai),
+    ];
 
     // IndexedStack giữ nguyên state của mọi tab, nên sau khi đổi VI/EN các màn
     // vẫn hiển thị dữ liệu cũ tải bằng ngôn ngữ cũ (thông báo, địa chỉ do server
     // dịch). Đổi key theo mã ngôn ngữ buộc cả stack tạo lại và gọi API với
     // Accept-Language mới.
     final maNgonNgu = context.watch<NgonNgu>().ma;
-    final tabHienTai = tabs[chiSo].chu;
     final hienDangPhong =
         session.laChuTro && (tabHienTai == 'Tìm trọ' || tabHienTai == 'Phòng của tôi');
 
@@ -100,7 +102,9 @@ class _AppShellState extends State<AppShell> {
           for (final tab in tabs)
             NavigationDestination(
               // Chuông tự mang huy hiệu số thông báo chưa đọc nên không cần icon tĩnh.
-              icon: tab.chu == 'Thông báo' ? const ChuongThongBao() : Icon(tab.icon),
+              icon: tab.chu == 'Thông báo'
+                  ? ChuongThongBao(dangHien: tabHienTai == 'Thông báo')
+                  : Icon(tab.icon),
               label: context.t(tab.chu),
             ),
         ],
@@ -108,13 +112,13 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _manHinhCua(String tab) => switch (tab) {
+  Widget _manHinhCua(String tab, {required bool dangHien}) => switch (tab) {
     'Người dùng' => const AdminNguoiDungScreen(),
     'Báo cáo' => const AdminBaoCaoScreen(),
     'Cảnh báo AI' => const AdminCanhBaoAiScreen(),
     'Phòng của tôi' => const QuanLyPhongScreen(hienNutDangPhong: false),
     'Tin nhắn' => const DanhSachTroChuyenScreen(),
-    'Thông báo' => const ThongBaoScreen(),
+    'Thông báo' => ThongBaoScreen(dangHien: dangHien),
     'Ví' => const ViScreen(),
     'Cá nhân' => const CaNhanScreen(),
     _ => const TimPhongScreen(hienNutDangPhong: false),

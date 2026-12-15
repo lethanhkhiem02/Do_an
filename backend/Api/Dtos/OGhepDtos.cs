@@ -87,7 +87,9 @@ namespace Do_an_co_so.Api.Dtos
         public string UserId { get; set; } = string.Empty;
         public string HoTen { get; set; } = string.Empty;
         public string? Avatar { get; set; }
-        public string? PhoneNumber { get; set; }
+
+        // Cố ý không có SốĐiệnThoại: danh sách gợi ý ai cũng đọc được khi đăng nhập,
+        // đưa SĐT vào đây là phát tán thông tin cá nhân hàng loạt. Liên hệ qua chat.
         public string GioGiacSinhHoat { get; set; } = "Linh hoạt";
         public string GioiTinhUuTien { get; set; } = "Không yêu cầu";
         public bool CoNauAn { get; set; }

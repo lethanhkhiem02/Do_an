@@ -33,7 +33,7 @@ class _HoSoOGhepScreenState extends State<HoSoOGhepScreen> {
   final _khuVucController = TextEditingController();
   final _moTaController = TextEditingController();
 
-  String _thoiGianDonVao = 'Ở ngay';
+  String _thoiGianDonVao = 'Ngay lập tức';
   String _gioGiac = 'Linh hoạt';
   String _gioiTinhUuTien = 'Không yêu cầu';
   bool _coNauAn = false;
@@ -42,7 +42,9 @@ class _HoSoOGhepScreenState extends State<HoSoOGhepScreen> {
   bool _uaSachSe = true;
   bool _dangTimBan = true;
 
-  final List<String> _cacMocThoiGian = ['Ở ngay', 'Đầu tháng sau', 'Giữa tháng sau', 'Linh hoạt'];
+  // Phải trùng thang giá trị web đang ghi vào cùng cột (Views/OGhep/HoSo.cshtml):
+  // OGhepMatcher so khớp ThoiGianDonVao bằng chuỗi đúng, khác từ vựng là trừ điểm oan.
+  final List<String> _cacMocThoiGian = ['Ngay lập tức', 'Trong tuần', 'Trong tháng', 'Linh hoạt'];
   final List<String> _cacMucGioGiac = ['Ngủ sớm', 'Cú đêm', 'Linh hoạt'];
   final List<String> _cacMucGioiTinh = ['Không yêu cầu', 'Nam', 'Nữ'];
 
@@ -163,9 +165,9 @@ class _HoSoOGhepScreenState extends State<HoSoOGhepScreen> {
           }
 
           _khuVucController.text = res['khuVucMongMuon']?.toString() ?? '';
-          _thoiGianDonVao = res['thoiGianDonVao']?.toString() ?? 'Ở ngay';
+          _thoiGianDonVao = res['thoiGianDonVao']?.toString() ?? 'Ngay lập tức';
           if (!_cacMocThoiGian.contains(_thoiGianDonVao)) {
-            _thoiGianDonVao = 'Ở ngay';
+            _thoiGianDonVao = 'Ngay lập tức';
           }
 
           _gioGiac = res['gioGiacSinhHoat']?.toString() ?? 'Linh hoạt';

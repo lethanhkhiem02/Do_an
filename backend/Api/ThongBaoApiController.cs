@@ -115,19 +115,35 @@ namespace Do_an_co_so.Api
             var diaChi = await _dich.TaoHamDichAsync(
                 lichs.Values.Select(l => l.PhongTro?.DiaChi));
 
+            // Thông báo "còn slot" phải nói rõ bài đăng nào, nên lấy lại địa chỉ của chính
+            // bài đó và đưa qua cùng lô dịch với địa chỉ trong lịch hẹn.
+            var maPhongBenTheoDoi = danhSach
+                .Where(t => t.MaPhongTro != null)
+                .Select(t => t.MaPhongTro!.Value).Distinct().ToList();
+            var diaChiPhong = maPhongBenTheoDoi.Count == 0
+                ? new Dictionary<int, string>()
+                : await _db.PhongTro
+                    .Where(p => maPhongBenTheoDoi.Contains(p.Id))
+                    .ToDictionaryAsync(p => p.Id, p => p.DiaChi ?? "");
+            var dichPhong = await _dich.TaoHamDichAsync(diaChiPhong.Values);
+
             return danhSach.Select(t =>
             {
                 LichXemPhong? lich = t.MaLichXemPhong != null && lichs.TryGetValue(t.MaLichXemPhong.Value, out var tim) ? tim : null;
                 var tenTacNhan = t.TacNhanId != null && ten.TryGetValue(t.TacNhanId, out var gia) ? gia : "";
+                var diaChiPhongTheoDoi = t.MaPhongTro != null && diaChiPhong.TryGetValue(t.MaPhongTro.Value, out var diaChiPhongCuThe)
+                    ? dichPhong(diaChiPhongCuThe)
+                    : null;
 
                 return new ThongBaoDto
                 {
                     Id = t.Id,
                     Loai = t.Loai,
                     TieuDe = TieuDe(t.Loai),
-                    NoiDung = NoiDung(t.Loai, tenTacNhan, lich == null ? null : diaChi(lich.PhongTro?.DiaChi), lich?.NgayHen),
+                    NoiDung = NoiDung(t.Loai, tenTacNhan, lich == null ? null : diaChi(lich.PhongTro?.DiaChi),
+                        lich?.NgayHen, diaChiPhongTheoDoi),
                     MaLichXemPhong = t.MaLichXemPhong,
-                    PhongTroId = lich?.PhongTroId,
+                    PhongTroId = lich?.PhongTroId ?? t.MaPhongTro,
                     NgayHen = lich?.NgayHen,
                     TrangThaiLich = lich?.TrangThai,
                     DaDoc = t.DaDoc,
@@ -141,10 +157,12 @@ namespace Do_an_co_so.Api
             ThongBao.LoaiDatLich => Localizer["Noti_ViewingRequested"],
             ThongBao.LoaiXacNhanLich => Localizer["Noti_ViewingConfirmed"],
             ThongBao.LoaiTuChoiLich => Localizer["Noti_ViewingDeclined"],
+            ThongBao.LoaiPhongConSlot => Localizer["Noti_RoomSlotFreed"],
             _ => Localizer["Noti_Generic"]
         };
 
-        private string? NoiDung(string loai, string tenTacNhan, string? diaChiPhong, DateTime? ngayHen)
+        private string? NoiDung(string loai, string tenTacNhan, string? diaChiPhong, DateTime? ngayHen,
+            string? diaChiPhongTheoDoi)
         {
             if (loai == ThongBao.LoaiDatLich || loai == ThongBao.LoaiXacNhanLich || loai == ThongBao.LoaiTuChoiLich)
             {
@@ -163,6 +181,9 @@ namespace Do_an_co_so.Api
                 ThongBao.LoaiDatLich => Localizer["Noti_ViewingRequestedBody", tenTacNhan, diaChiPhong, gioHen],
                 ThongBao.LoaiXacNhanLich => Localizer["Noti_ViewingConfirmedBody", tenTacNhan, diaChiPhong, gioHen],
                 ThongBao.LoaiTuChoiLich => Localizer["Noti_ViewingDeclinedBody", tenTacNhan, diaChiPhong, gioHen],
+                ThongBao.LoaiPhongConSlot => string.IsNullOrEmpty(diaChiPhongTheoDoi)
+                    ? null
+                    : Localizer["Noti_RoomSlotFreedBody", diaChiPhongTheoDoi],
                 _ => null
             };
         }

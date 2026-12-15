@@ -2271,4 +2271,46 @@
   <data name="DistanceFromSchool" xml:space="preserve">
     <value>Cách HUTECH</value>
   </data>
+  <data name="Api_FollowRoomDone" xml:space="preserve">
+    <value>Bạn đã theo dõi bài đăng này. Hệ thống sẽ báo cho bạn khi bài đăng còn lại slot trống.</value>
+  </data>
+  <data name="Api_UnfollowRoomDone" xml:space="preserve">
+    <value>Bạn đã bỏ theo dõi bài đăng.</value>
+  </data>
+  <data name="Noti_RoomSlotFreed" xml:space="preserve">
+    <value>Bài đăng bạn theo dõi còn slot trống</value>
+  </data>
+  <data name="Noti_RoomSlotFreedBody" xml:space="preserve">
+    <value>Phòng tại {0} vừa có lại slot trống.</value>
+  </data>
+  <data name="SlotStatusAvailable" xml:space="preserve">
+    <value>Còn slot trống</value>
+  </data>
+  <data name="SlotStatusHeld" xml:space="preserve">
+    <value>Đang giữ chỗ (đã đặt cọc)</value>
+  </data>
+  <data name="SlotStatusRented" xml:space="preserve">
+    <value>Hết slot (đã có người thuê)</value>
+  </data>
+  <data name="SlotStatusHidden" xml:space="preserve">
+    <value>Đã ẩn (hết hạn hiển thị)</value>
+  </data>
+  <data name="OnlyAvailableRooms" xml:space="preserve">
+    <value>Chỉ hiện phòng còn trống</value>
+  </data>
+  <data name="FollowRoom" xml:space="preserve">
+    <value>Theo dõi</value>
+  </data>
+  <data name="UnfollowRoom" xml:space="preserve">
+    <value>Bỏ theo dõi</value>
+  </data>
+  <data name="FollowedRooms" xml:space="preserve">
+    <value>Bài đăng đang theo dõi</value>
+  </data>
+  <data name="NoFollowedRooms" xml:space="preserve">
+    <value>Bạn chưa theo dõi bài đăng nào. Hãy mở một phòng rồi bấm Theo dõi để nhận thông báo khi phòng còn slot trống.</value>
+  </data>
+  <data name="FollowRoomHint" xml:space="preserve">
+    <value>Nhận thông báo ngay khi bài đăng này còn lại slot trống.</value>
+  </data>
 </root>

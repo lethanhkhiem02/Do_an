@@ -16,5 +16,8 @@
     {
         public PhongTro PhongTro { get; set; }
         public double KhoangCach { get; set; }
+
+        // Người đang xem có theo dõi bài này không, để card tô ngôi sao và đúng nhãn nút.
+        public bool DaTheoDoi { get; set; }
     }
 }

@@ -57,6 +57,33 @@ class PhongCard extends StatelessWidget {
                     right: 8,
                     child: NhanTrangThai(trangThai: phong.trangThai),
                   ),
+                  if (phong.daTheoDoi)
+                    Positioned(
+                      bottom: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.favorite, size: 13, color: Colors.pink.shade300),
+                            const SizedBox(width: 4),
+                            Text(
+                              context.t('Đang theo dõi'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

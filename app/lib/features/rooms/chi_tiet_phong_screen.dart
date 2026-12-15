@@ -40,6 +40,9 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
 
   /// Lịch hẹn xem phòng trực tiếp của chính người đang xem (chỉ có sau khi đặt cọc).
   ViewingAppointment? _lichHen;
+
+  /// Chặn bấm liên tục lúc đang gửi yêu cầu theo dõi, tránh ghi trùng bản ghi.
+  bool _dangGuiTheoDoi = false;
   late final TabController _tab;
 
   @override
@@ -640,6 +643,31 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
       session.daDangNhap &&
       (session.laAdmin || (session.laChuTro && session.user?.id == phong.chuTroId));
 
+  Future<void> _doiTheoDoi(RoomDetail phong) async {
+    if (_dangGuiTheoDoi) return;
+    setState(() => _dangGuiTheoDoi = true);
+
+    String? loi;
+    try {
+      final api = context.read<Session>().api;
+      if (phong.daTheoDoi) {
+        await api.delete('api/phong-tro/${phong.id}/theo-doi');
+      } else {
+        await api.post('api/phong-tro/${phong.id}/theo-doi');
+      }
+    } on ApiException catch (e) {
+      loi = e.message;
+    }
+
+    if (!mounted) return;
+    setState(() => _dangGuiTheoDoi = false);
+    if (loi != null) {
+      bao(context: context, message: loi, loi: true);
+      return;
+    }
+    await _tai();
+  }
+
   List<Widget> _nutHanhdDong(Session session, RoomDetail phong) {
     if (!session.daDangNhap) {
       return [
@@ -654,8 +682,10 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
     }
     if (!session.laSinhVien) return const [];
 
+    final nuts = <Widget>[];
+
     if (phong.daThue) {
-      return [
+      nuts.add(
         SizedBox(
           width: double.infinity,
           child: FilledButton.tonal(
@@ -663,11 +693,9 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
             child: Text(context.t('Bạn đã thuê phòng này 🎉')),
           ),
         ),
-      ];
-    }
-
-    if (phong.daDatCoc) {
-      return [
+      );
+    } else if (phong.daDatCoc) {
+      nuts.add(
         Row(
           children: [
             Expanded(
@@ -685,12 +713,10 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
             ),
           ],
         ),
-        _NutDatLichHen(lich: _lichHen, onDat: _datLichXemPhong),
-      ];
-    }
-
-    if (!phong.conTrong) {
-      return [
+      );
+      nuts.add(_NutDatLichHen(lich: _lichHen, onDat: _datLichXemPhong));
+    } else if (!phong.conTrong) {
+      nuts.add(
         SizedBox(
           width: double.infinity,
           child: FilledButton.tonal(
@@ -702,30 +728,56 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
             ),
           ),
         ),
-      ];
+      );
+    } else {
+      nuts.add(
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _datCoc,
+                icon: const Icon(Icons.lock_clock),
+                label: Text(context.t('Đặt cọc 500.000đ')),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _thuePhong,
+                icon: const Icon(Icons.key_outlined),
+                label: Text(context.t('Thuê ngay')),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
-    return [
-      Row(
-        children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: _datCoc,
-              icon: const Icon(Icons.lock_clock),
-              label: Text(context.t('Đặt cọc 500.000đ')),
+    // Nút theo dõi hiện cả khi bài đã đầy slot: đợi có lại chỗ trống chính là lý do theo dõi.
+    if (session.user?.id != null && session.user!.id != phong.chuTroId) {
+      nuts.add(
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _dangGuiTheoDoi ? null : () => _doiTheoDoi(phong),
+            icon: Icon(
+              phong.daTheoDoi ? Icons.favorite : Icons.favorite_border,
+              color: phong.daTheoDoi ? Colors.red.shade700 : null,
             ),
+            label: Text(phong.daTheoDoi ? context.t('Đang theo dõi') : context.t('Theo dõi bài đăng')),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: FilledButton.icon(
-              onPressed: _thuePhong,
-              icon: const Icon(Icons.key_outlined),
-              label: Text(context.t('Thuê ngay')),
-            ),
-          ),
-        ],
-      ),
-    ];
+        ),
+      );
+      nuts.add(
+        Text(
+          context.t('Nhận thông báo ngay khi bài đăng này còn lại slot trống.'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12, color: Colors.grey),
+        ),
+      );
+    }
+
+    return nuts;
   }
 }
 

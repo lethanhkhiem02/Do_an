@@ -73,7 +73,7 @@ namespace Do_an_co_so.Controllers
 
             var nguoiKhac = await query.ToListAsync();
             var danhSach = OGhepMatcher.GoiY(cuaMinh, nguoiKhac);
-            await DichAsync(danhSach);
+            await OGhepMatcher.DichNoiDungAsync(_dich, danhSach);
 
             return View(new OGhepWebViewModel
             {
@@ -189,26 +189,5 @@ namespace Do_an_co_so.Controllers
             Avatar = user.Avatar,
             PhoneNumber = user.PhoneNumber,
         };
-
-        // Khu vực, địa chỉ và mô tả do người dùng tự viết bằng tiếng Việt.
-        private async Task DichAsync(List<GoiYOGhepDto> danhSach)
-        {
-            var dich = await _dich.TaoHamDichAsync(danhSach.SelectMany(h => new string?[]
-            {
-                h.KhuVucMongMuon, h.DiaChiPhongHienTai, h.MoTaThem, h.PhongTro?.MoTa, h.PhongTro?.DiaChi,
-            }));
-
-            foreach (var h in danhSach)
-            {
-                h.KhuVucMongMuon = dich(h.KhuVucMongMuon);
-                h.DiaChiPhongHienTai = dich(h.DiaChiPhongHienTai);
-                h.MoTaThem = dich(h.MoTaThem);
-                if (h.PhongTro != null)
-                {
-                    h.PhongTro.MoTa = dich(h.PhongTro.MoTa);
-                    h.PhongTro.DiaChi = dich(h.PhongTro.DiaChi);
-                }
-            }
-        }
     }
 }

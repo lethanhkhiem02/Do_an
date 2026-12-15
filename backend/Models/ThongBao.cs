@@ -16,6 +16,9 @@ namespace Do_an_co_so.Models
         public const string LoaiXacNhanLich = "XacNhanLichXemPhong";
         public const string LoaiTuChoiLich = "TuChoiLichXemPhong";
 
+        /// Bài đăng đang theo dõi vừa có lại slot trống (người cọc hủy / hết hạn cọc / chủ mở lại).
+        public const string LoaiPhongConSlot = "PhongConSlot";
+
         [Key]
         public int Id { get; set; }
 
@@ -36,6 +39,11 @@ namespace Do_an_co_so.Models
         /// khóa ngoại: bảng này đã có hai đường cascade từ AppUser và PhongTro, thêm
         /// đường thứ ba nữa là SQL Server từ chối migration vì trùng luồng xóa.
         public int? MaLichXemPhong { get; set; }
+
+        /// Bài đăng liên quan tới thông báo "còn slot". Cũng cố ý không khai báo khóa
+        /// ngoại: người nhận và bài đăng đã có hai luồng xóa đổ vào bảng này, thêm
+        /// luồng thứ ba là SQL Server sẽ từ chối migration vì trùng đường cascade.
+        public int? MaPhongTro { get; set; }
 
         public bool DaDoc { get; set; } = false;
 

@@ -23,12 +23,13 @@ namespace Do_an_co_so.Controllers
         private readonly ImageModerationService _imageModeration;
         private readonly IStringLocalizer<SharedResource> _localizer;
         private readonly NoiDungDichService _dich;
+        private readonly TheoDoiPhongTroService _theoDoi;
 
         private const string VNP_TMNCODE = Services.VnPayOptions.TmnCode;
         private const string VNP_HASHSECRET = Services.VnPayOptions.HashSecret;
         private const string VNP_URL = Services.VnPayOptions.Url;
 
-        public PhongTroController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, UserManager<AppUser> userManager, ImageModerationService imageModeration, IStringLocalizer<SharedResource> localizer, NoiDungDichService dich)
+        public PhongTroController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, UserManager<AppUser> userManager, ImageModerationService imageModeration, IStringLocalizer<SharedResource> localizer, NoiDungDichService dich, TheoDoiPhongTroService theoDoi)
         {
             _context = context;
             _webHostEnvironment = webHostEnvironment;
@@ -36,6 +37,7 @@ namespace Do_an_co_so.Controllers
             _imageModeration = imageModeration;
             _localizer = localizer;
             _dich = dich;
+            _theoDoi = theoDoi;
         }
 
         [Authorize(Roles = "ChuTro")]
@@ -134,11 +136,18 @@ namespace Do_an_co_so.Controllers
 
             if (!string.IsNullOrEmpty(phongTro.NguoiDatCocId) && phongTro.HanDatCoc.HasValue && phongTro.HanDatCoc.Value < DateTime.Now)
             {
+                var nguoiDaCoc = phongTro.NguoiDatCocId;
                 phongTro.NguoiDatCocId = null;
                 phongTro.TienCoc = null;
                 phongTro.HanDatCoc = null;
                 await _context.SaveChangesAsync();
+
+                // Cọc hết hạn nghĩa là slot vừa trống: báo cho người đang theo dõi bài này.
+                await _theoDoi.BaoCoiKhiCoSlotAsync(phongTro, nguoiDaCoc);
             }
+
+            var currentUserForFollow = await _userManager.GetUserAsync(User);
+            ViewBag.DaTheoDoi = await _theoDoi.DaTheoDoiAsync(phongTro.Id, currentUserForFollow?.Id);
 
             var danhSachDanhGia = await _context.DanhGias.Include(d => d.User)
                 .Where(d => d.PhongTroId == id).OrderByDescending(d => d.NgayTao).ToListAsync();
@@ -563,6 +572,9 @@ namespace Do_an_co_so.Controllers
 
             await _context.SaveChangesAsync();
 
+            // Sinh viên nhả slot: báo cho những người đang theo dõi bài đăng này.
+            await _theoDoi.BaoCoiKhiCoSlotAsync(phong, user.Id);
+
             TempData["Success"] = _localizer["Api_DepositCancelled",
                 tienHoan.ToString("N0"), tienPhat.ToString("N0"),
                 soNgayCho.ToString(), hanCho.ToString("dd/MM/yyyy")].Value;
@@ -614,9 +626,63 @@ namespace Do_an_co_so.Controllers
             phong.DaChoThue = false;
 
             await _context.SaveChangesAsync();
+
+            // Chủ mở lại bài đăng nghĩa là slot trống: báo cho người đang theo dõi.
+            await _theoDoi.BaoCoiKhiCoSlotAsync(phong, user.Id);
+
             TempData["Success"] = _localizer["Api_ReopenedRoom"].Value;
             return RedirectToAction("QuanLyPhong");
         }
+
+        // ================================ THEO DÕI BÀI ĐĂNG ================================
+
+        /// Trang "Bài đăng đang theo dõi": hiện cả bài đang đầy slot, vì chính những bài
+        /// đó là thứ sinh viên đang chờ có lại chỗ trống.
+        public async Task<IActionResult> TheoDoi()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return RedirectToAction("Login", "Account");
+            if (user.TrangThaiKhoa) return Content(_localizer["Api_AccountLocked"].Value);
+
+            var ds = await _theoDoi.DanhSachPhongTheoDoiAsync(user.Id);
+            ViewBag.Dich = await _dich.TaoHamDichAsync(ds.SelectMany(p => new[] { p.DiaChi, p.MoTa }));
+            return View(ds);
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> TheoDoiPhong(int id, string? returnUrl)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return RedirectToAction("Login", "Account");
+            if (user.TrangThaiKhoa) return Content(_localizer["Api_AccountLocked"].Value);
+
+            if (!await _context.PhongTro.AnyAsync(p => p.Id == id)) return NotFound();
+
+            await _theoDoi.TheoDoiAsync(id, user.Id);
+            TempData["Success"] = _localizer["Api_FollowRoomDone"].Value;
+            return VeNguon(returnUrl, id);
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> BoTheoDoiPhong(int id, string? returnUrl)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            await _theoDoi.BoTheoDoiAsync(id, user.Id);
+            TempData["Success"] = _localizer["Api_UnfollowRoomDone"].Value;
+            return VeNguon(returnUrl, id);
+        }
+
+        // Chỉ nhảy tới URL nội bộ của chính site, chống mở luôn một trang lạ do người dùng gửi lên.
+        private IActionResult VeNguon(string? returnUrl, int phongTroId)
+            => !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+                ? LocalRedirect(returnUrl)
+                : RedirectToAction("Details", new { id = phongTroId });
 
         [HttpPost]
         [Authorize(Roles = "ChuTro")]
@@ -631,7 +697,7 @@ namespace Do_an_co_so.Controllers
         }
 
         [AllowAnonymous]
-        public async Task<IActionResult> TimKiem(string truongId, double? radius, decimal? minPrice, decimal? maxPrice, string sortBy, string? loaiHinh)
+        public async Task<IActionResult> TimKiem(string truongId, double? radius, decimal? minPrice, decimal? maxPrice, string sortBy, string? loaiHinh, bool chiConTrong = false)
         {
             var dsTruong = GetDanhSachTruong();
             ViewBag.DanhSachTruong = dsTruong;
@@ -642,11 +708,16 @@ namespace Do_an_co_so.Controllers
             ViewBag.MaxPrice = maxPrice;
             ViewBag.SortBy = string.IsNullOrEmpty(sortBy) ? "distance_asc" : sortBy;
             ViewBag.LoaiHinh = loaiHinh;
+            ViewBag.ChiConTrong = chiConTrong;
 
+            // Bài đăng vẫn hiện sau khi có người cọc/thuê để sinh viên thấy còn slot hay đã đầy
+            // mà bấm theo dõi; chỉ bài hết hạn hiển thị là ẩn.
             var query = _context.PhongTro
                 .Include(p => p.ChuTro)
-                .Where(p => p.DaChoThue == false && (p.NgayHetHan == null || p.NgayHetHan >= DateTime.Now))
-                .AsQueryable();
+                .AsQueryable()
+                .ChiConHienThi();
+
+            if (chiConTrong) query = query.ChiConSlot();
 
             if (minPrice.HasValue) query = query.Where(p => p.Gia >= minPrice.Value);
             if (maxPrice.HasValue) query = query.Where(p => p.Gia <= maxPrice.Value);
@@ -684,6 +755,11 @@ namespace Do_an_co_so.Controllers
                 "price_desc" => ketQua.OrderByDescending(k => k.PhongTro.IsVip).ThenByDescending(k => k.PhongTro.Gia).ToList(),
                 _ => ketQua.OrderByDescending(k => k.PhongTro.IsVip).ThenBy(k => k.KhoangCach).ToList()
             };
+
+            // Cờ "đang theo dõi" để card hiển thị ngôi sao đậm và nút đúng trạng thái.
+            var nguoiXem = await _userManager.GetUserAsync(User);
+            var dangTheoDoi = await _theoDoi.CacPhongDangTheoDoiAsync(nguoiXem?.Id, ketQua.Select(k => k.PhongTro.Id));
+            foreach (var k in ketQua) k.DaTheoDoi = dangTheoDoi.Contains(k.PhongTro.Id);
 
             // Địa chỉ phòng được ưu tiên trong lô dịch, tên trường đại học xếp sau.
             ViewBag.Dich = await _dich.TaoHamDichAsync(ketQua.Select(k => k.PhongTro.DiaChi)

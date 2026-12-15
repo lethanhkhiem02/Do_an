@@ -503,4 +503,169 @@ const Map<String, String> tuDienBoSung = {
   'Cách bạn': 'From you',
   'Cách HUTECH': 'From HUTECH',
   'Spam ảnh nhiều bài': 'Spammy posts',
+
+  // Màn Cảnh báo AI của admin (chuỗi chỉ tồn tại trong app, chưa từng có khoá EN).
+  'Không thể tải danh sách cảnh báo.': 'Could not load the alert list.',
+  'Khóa tài khoản chủ trọ?': 'Lock landlord account?',
+  'Bạn có chắc chắn muốn khóa tài khoản của chủ trọ':
+      'Are you sure you want to lock the account of landlord',
+  'Tài khoản này sẽ không thể đăng phòng hoặc thực hiện các thao tác trên hệ thống.': 'This account will no longer be able to post rooms or perform any action on the system.',
+  'Xác nhận khóa': 'Confirm lock',
+  'Đã xử lý cảnh báo và khóa tài khoản chủ trọ thành công.':
+      'Alert handled and landlord account locked successfully.',
+  'Đã đánh dấu xử lý cảnh báo thành công.':
+      'Alert marked as handled successfully.',
+  'Lỗi khi xử lý cảnh báo.': 'Failed to handle the alert.',
+  'Cảnh báo bất thường (AI)': 'Anomaly alerts (AI)',
+  'Chưa xử lý': 'Unresolved',
+  'Không có cảnh báo bất thường nào.': 'No anomaly alerts.',
+  'Đã khóa': 'Locked',
+  'Phòng trọ liên quan:': 'Related room:',
+  'Lọc ảnh trùng lặp & AI phát hiện ảnh mẫu':
+      'Duplicate photo filtering & AI stock-image detection',
+  'Hệ thống đã hủy đăng bài!': 'The system removed your post!',
+  'Hệ thống kiểm duyệt hình ảnh tự động đã phát hiện ảnh vi phạm và hủy đăng bài:': 'The automatic image moderation system found violating photos and removed the post:',
+  'Vui lòng kiểm tra lại danh sách ảnh bên dưới, xóa bỏ ảnh bị trùng lặp hoặc chụp lại ảnh thực tế mới của phòng trọ để tiếp tục đăng bài.': 'Please review the photos below, remove duplicates or take new real photos of the room before posting again.',
+  'Đã hiểu, tôi sẽ chọn ảnh khác': 'Got it, I will choose different photos',
+
+  // Hồ sơ + danh sách tìm bạn ở ghép.
+  'Tìm bạn ở ghép': 'Find a roommate',
+  'Gợi ý bạn cùng phòng phù hợp': 'Matching roommate suggestions',
+  'Không thể tải thông tin hồ sơ.': 'Could not load the profile.',
+  'Chọn phòng trọ trên RoomFinder': 'Choose a room on RoomFinder',
+  'Tìm theo tên phòng, đường, quận...':
+      'Search by room name, street, district...',
+  'Không tìm thấy phòng trọ nào phù hợp.': 'No matching room found.',
+  'Vui lòng nhập giá chia mỗi người/tháng hợp lệ.':
+      'Please enter a valid per-person monthly share.',
+  'Vui lòng nhập ngân sách tối đa hợp lệ.':
+      'Please enter a valid maximum budget.',
+  'Đã lưu hồ sơ tìm bạn ở ghép!': 'Roommate profile saved!',
+  'Lỗi khi lưu hồ sơ, vui lòng thử lại.':
+      'Failed to save the profile, please try again.',
+  'Tình trạng chỗ ở hiện tại của bạn:': 'Your current housing status:',
+  'ĐÃ CÓ PHÒNG': 'ALREADY HAVE A ROOM',
+  'Tìm bạn ở ghép cùng để chia tiền': 'Find a roommate to split the rent',
+  'CHƯA CÓ PHÒNG': 'NO ROOM YET',
+  'Tìm chỗ ở ghép hoặc rủ thuê chung':
+      'Find a shared place or invite someone to share',
+  'Chi tiết phòng trọ hiện tại của bạn': 'Details of your current room',
+  'Hủy liên kết': 'Unlink',
+  'Gắn phòng trọ từ RoomFinder (tùy chọn)':
+      'Link a room from RoomFinder (optional)',
+  'Địa chỉ / Khu vực phòng hiện tại *': 'Current room address / area *',
+  'Địa chỉ chi tiết phòng hiện tại *': 'Detailed current room address *',
+  'Vui lòng nhập địa chỉ phòng trọ hiện tại':
+      'Please enter your current room address',
+  'Giá chia mỗi người / tháng (VNĐ) *': 'Per-person share / month (VNĐ) *',
+  'Vui lòng nhập số tiền chia mỗi người': 'Please enter the per-person share',
+  'Số tiền không hợp lệ': 'Invalid amount',
+  'Chọn nhanh giá chia:': 'Quick share price:',
+  'Thời gian có thể dọn vào:': 'Available to move in:',
+  'Nhu cầu tìm chỗ ở & Ngân sách': 'Housing needs & budget',
+  'Khu vực mong muốn *': 'Preferred area *',
+  'Chi tiết khu vực / quận khác *': 'Other area / district details *',
+  'Vui lòng nhập hoặc chọn khu vực mong muốn':
+      'Please enter or choose a preferred area',
+  'Ngân sách tối đa (VNĐ/tháng) *': 'Maximum budget (VNĐ/month) *',
+  'Vui lòng nhập ngân sách tối đa': 'Please enter a maximum budget',
+  'Ngân sách không hợp lệ': 'Invalid budget',
+  'Chọn nhanh ngân sách:': 'Quick budget:',
+  'Thời gian dự kiến dọn vào:': 'Expected move-in date:',
+  'Hồ sơ ở ghép của tôi': 'My roommate profile',
+  'Đang lưu hồ sơ...': 'Saving profile...',
+  'Lưu hồ sơ ở ghép': 'Save roommate profile',
+  'Đang tìm bạn ở ghép': 'Looking for a roommate',
+  'Hồ sơ của bạn đang hiển thị cho các bạn khác tìm kiếm':
+      'Your profile is visible to other users searching',
+  'Tạm dừng tìm kiếm (hồ sơ sẽ ẩn khỏi danh sách gợi ý)':
+      'Pause searching (your profile will be hidden from suggestions)',
+  'Tiêu chí ưu tiên': 'Preferences',
+  'Ưu tiên giới tính bạn cùng phòng:': 'Preferred roommate gender:',
+  'Không hút thuốc': 'Non-smoker',
+  'Không hút thuốc lá hoặc thuốc lá điện tử': 'No cigarettes or e-cigarettes',
+  'Ưa gọn gàng, sạch sẽ': 'Tidy and clean',
+  'Giữ gìn vệ sinh chung, dọn dẹp phòng thường xuyên':
+      'Keeps shared areas clean and tidies the room regularly',
+  'Thói quen sinh hoạt': 'Daily habits',
+  'Giờ giấc sinh hoạt:': 'Daily schedule:',
+  'Có tự nấu ăn': 'Cooks at home',
+  'Thường xuyên nấu nướng tại phòng': 'Frequently cooks in the room',
+  'Có nuôi thú cưng': 'Has pets',
+  'Đang nuôi hoặc đồng ý ở cùng thú cưng':
+      'Has pets or agrees to live with them',
+  'Giới thiệu bản thân & Ghi chú thêm': 'About me & extra notes',
+  'Mô tả tính cách, sở thích, yêu cầu bạn cùng phòng':
+      'Describe your personality, interests and roommate requirements',
+  'Không thể tải danh sách gợi ý.': 'Could not load the suggestions.',
+  'Hợp': 'Compatible',
+  'Đã có phòng sẵn': 'Has a room already',
+  'Chưa có phòng (Thuê chung)': 'No room yet (sharing a rent)',
+  'Hồ sơ của tôi': 'My profile',
+  'Thiết lập hồ sơ của tôi': 'Set up my profile',
+  'Gợi ý hàng đầu': 'Top suggestions',
+  'Trùng khu vực': 'Same area',
+  'người': 'person',
+  'Chưa có phòng': 'No room yet',
+  'Ngân sách': 'Budget',
+  'Dọn vào:': 'Move in:',
+  'Mọi giới tính': 'Any gender',
+  'Ưu tiên': 'Preferred',
+  'Chấp nhận hút thuốc': 'Smoking accepted',
+  'Ưa sạch sẽ': 'Clean',
+  'Thoải mái': 'Easy-going',
+  'Không nấu ăn': 'Does not cook',
+  'Có nuôi pet': 'Has pets',
+  'Không nuôi pet': 'No pets',
+  'Nhắn tin / Xin ở ghép': 'Message / Ask to share',
+  'Nhắn tin kết nối': 'Send a message',
+
+  // Nhãn "ước lượng" cho badge khoảng cách tính từ tọa độ suy theo quận.
+  'ước lượng': 'est.',
+  'VD: Mình là sinh viên năm 3 vui vẻ, sạch sẽ, tìm bạn nam/nữ cùng phòng không hút thuốc...': 'E.g. I am a cheerful, tidy third-year student looking for a male/female roommate who does not smoke...',
+  'Không tìm thấy bạn ở ghép nào phù hợp bộ lọc hiện tại. Hãy tạo hồ sơ của bạn để nhận thêm gợi ý!': 'No roommate matches the current filters. Create your profile to get more suggestions!',
+
+  // Tin nhắn mồi khi bấm "Nhắn tin / Xin ở ghép". {ten}/{diaDiem}/{khuVuc}/{tyLe}
+  // được điền tại tim_ban_o_ghep_screen.dart nên phải giữ nguyên trong bản EN.
+  'Chào {ten}, mình thấy bạn đang có phòng ở ghép tại {diaDiem} và hồ sơ của tụi mình phù hợp {tyLe}%. Mình muốn trao đổi thêm về việc ở ghép cùng bạn nhé!':
+      'Hi {ten}, I saw that you already have a shared room at {diaDiem} and our profiles match {tyLe}%. I would like to chat more about rooming in with you!',
+  'Chào {ten}, mình thấy hồ sơ tìm bạn ở ghép của tụi mình hợp {tyLe}% tại khu vực {khuVuc}. Mình muốn trao đổi thêm về việc tìm phòng và ở ghép cùng bạn nhé!':
+      'Hi {ten}, our roommate profiles match {tyLe}% in the {khuVuc} area. I would like to chat more about finding a place and sharing it with you!',
+
+  // Giá trị enum của hồ sơ ở ghép: DB lưu tiếng Việt, màn hình dịch bằng context.t(biến)
+  // nên script quét chuỗi cứng không phát hiện được — phải nhập tay.
+  // Bản dịch lấy đúng chữ web đang dùng (SharedResource: MoveInNow/Week/Month, Routine*)
+  // để demo trên hai nền tảng không hiện hai cách nói khác nhau cho cùng một giá trị.
+  'Ngay lập tức': 'Immediately',
+  'Trong tuần': 'Within a week',
+  'Trong tháng': 'Within a month',
+  'Linh hoạt': 'Flexible',
+  'Ngủ sớm': 'Early sleeper',
+  'Cú đêm': 'Night owl',
+  'Không yêu cầu': 'No preference',
+  'Nam': 'Male',
+  'Nữ': 'Female',
+
+  // Nhãn slot + theo dõi bài đăng: lấy đúng chữ web đang dùng (SharedResource:
+  // SlotStatus*, FollowedRooms, OnlyAvailableRooms) để hai nền tảng gọi cùng một
+  // trạng thái bằng cùng một từ.
+  'Còn slot trống': 'Slot available',
+  'Đang giữ chỗ (đã đặt cọc)': 'Held (deposit paid)',
+  'Hết slot (đã có người thuê)': 'Slot full (rented)',
+  'Đã ẩn (hết hạn hiển thị)': 'Hidden (expired)',
+  'Chỉ hiện phòng còn trống': 'Only show rooms with an open slot',
+  'Tắt sẽ thấy cả bài đang giữ chỗ hoặc đã có người thuê, kèm nhãn trạng thái slot.':
+      'Leave it off to also see listings that are held or rented, each with its slot status.',
+  'Bài đăng đang theo dõi': 'Followed listings',
+  'Nhận thông báo khi bài đăng còn lại slot trống':
+      'Get notified when a listing has an open slot again',
+  'Đang theo dõi': 'Following',
+  'Theo dõi bài đăng': 'Follow listing',
+  'Bỏ theo dõi': 'Unfollow',
+  'Nhận thông báo ngay khi bài đăng này còn lại slot trống.':
+      'Get notified as soon as this listing has an open slot again.',
+  'Bạn đã bỏ theo dõi bài đăng.': 'You have unfollowed this listing.',
+  'Không tải được danh sách bài đăng đang theo dõi.': 'Could not load your followed listings.',
+  'Bạn chưa theo dõi bài đăng nào. Hãy mở một phòng rồi bấm Theo dõi để nhận thông báo khi phòng còn slot trống.':
+      'You are not following any listing yet. Open a room and press Follow to be notified when a slot opens up.',
 };

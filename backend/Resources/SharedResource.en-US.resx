@@ -2271,4 +2271,46 @@
   <data name="DistanceFromSchool" xml:space="preserve">
     <value>From HUTECH</value>
   </data>
+  <data name="Api_FollowRoomDone" xml:space="preserve">
+    <value>You are following this listing. We will notify you when a slot opens up again.</value>
+  </data>
+  <data name="Api_UnfollowRoomDone" xml:space="preserve">
+    <value>You have unfollowed this listing.</value>
+  </data>
+  <data name="Noti_RoomSlotFreed" xml:space="preserve">
+    <value>A listing you follow has an open slot</value>
+  </data>
+  <data name="Noti_RoomSlotFreedBody" xml:space="preserve">
+    <value>The room at {0} has an open slot again.</value>
+  </data>
+  <data name="SlotStatusAvailable" xml:space="preserve">
+    <value>Slot available</value>
+  </data>
+  <data name="SlotStatusHeld" xml:space="preserve">
+    <value>Held (deposit paid)</value>
+  </data>
+  <data name="SlotStatusRented" xml:space="preserve">
+    <value>Slot full (rented)</value>
+  </data>
+  <data name="SlotStatusHidden" xml:space="preserve">
+    <value>Hidden (expired)</value>
+  </data>
+  <data name="OnlyAvailableRooms" xml:space="preserve">
+    <value>Only show rooms with an open slot</value>
+  </data>
+  <data name="FollowRoom" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="UnfollowRoom" xml:space="preserve">
+    <value>Unfollow</value>
+  </data>
+  <data name="FollowedRooms" xml:space="preserve">
+    <value>Followed listings</value>
+  </data>
+  <data name="NoFollowedRooms" xml:space="preserve">
+    <value>You are not following any listing yet. Open a room and press Follow to be notified when a slot opens up.</value>
+  </data>
+  <data name="FollowRoomHint" xml:space="preserve">
+    <value>Get notified as soon as this listing has an open slot again.</value>
+  </data>
 </root>

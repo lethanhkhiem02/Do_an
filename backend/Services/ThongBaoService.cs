@@ -22,7 +22,8 @@ namespace Do_an_co_so.Services
             _hub = hub;
         }
 
-        public async Task<ThongBao> GhiAsync(string nguoiNhanId, string loai, string? tacNhanId, int? maLichXemPhong)
+        public async Task<ThongBao> GhiAsync(string nguoiNhanId, string loai, string? tacNhanId,
+            int? maLichXemPhong = null, int? maPhongTro = null)
         {
             var thongBao = new ThongBao
             {
@@ -30,6 +31,7 @@ namespace Do_an_co_so.Services
                 Loai = loai,
                 TacNhanId = tacNhanId,
                 MaLichXemPhong = maLichXemPhong,
+                MaPhongTro = maPhongTro,
                 DaDoc = false,
                 NgayTao = DateTime.Now
             };
@@ -42,6 +44,7 @@ namespace Do_an_co_so.Services
                 id = thongBao.Id,
                 loai = thongBao.Loai,
                 maLichXemPhong = thongBao.MaLichXemPhong,
+                maPhongTro = thongBao.MaPhongTro,
                 ngayTao = thongBao.NgayTao
             });
 

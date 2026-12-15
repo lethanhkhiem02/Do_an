@@ -125,6 +125,7 @@ class Room {
     this.tenChuTro,
     this.trangThai = 'ConTrong',
     this.loaiHinh = 'PhongRieng',
+    this.daTheoDoi = false,
   });
 
   factory Room.fromJson(dynamic json) {
@@ -154,6 +155,7 @@ class Room {
       tenChuTro: m['tenChuTro'],
       trangThai: m['trangThai'] ?? 'ConTrong',
       loaiHinh: m['loaiHinh'] ?? 'PhongRieng',
+      daTheoDoi: _b(m['daTheoDoi']),
     );
   }
 
@@ -186,6 +188,10 @@ class Room {
 
   /// "PhongRieng" hoặc "KyTucXa", đúng như enum LoaiHinhPhong của backend.
   final String loaiHinh;
+
+  /// Tài khoản đang đăng nhập có bấm theo dõi bài này không — backend trả theo
+  /// người gọi, nên danh sách không phải truy vấn riêng từng bài.
+  final bool daTheoDoi;
 
   bool get laKyTucXa => loaiHinh == 'KyTucXa';
 
@@ -259,6 +265,7 @@ class RoomDetail extends Room {
     super.tenChuTro,
     super.trangThai,
     super.loaiHinh,
+    super.daTheoDoi,
     this.avatarChuTro,
     this.chuTroDienThoai,
     this.chuTroDiaChi,
@@ -300,6 +307,7 @@ class RoomDetail extends Room {
       tenChuTro: base.tenChuTro,
       trangThai: base.trangThai,
       loaiHinh: base.loaiHinh,
+      daTheoDoi: base.daTheoDoi,
       avatarChuTro: m['avatarChuTro'],
       chuTroDienThoai: m['chuTroDienThoai'],
       chuTroDiaChi: m['chuTroDiaChi'],

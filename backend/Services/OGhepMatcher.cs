@@ -30,7 +30,6 @@ namespace Do_an_co_so.Services
                     UserId = other.UserId,
                     HoTen = other.User?.HoTen ?? other.User?.UserName ?? "Ẩn danh",
                     Avatar = other.User?.Avatar,
-                    PhoneNumber = other.User?.PhoneNumber,
                     GioGiacSinhHoat = other.GioGiacSinhHoat,
                     GioiTinhUuTien = other.GioiTinhUuTien,
                     CoNauAn = other.CoNauAn,
@@ -230,6 +229,31 @@ namespace Do_an_co_so.Services
             if (tg1.Trim().Equals("Linh hoạt", StringComparison.OrdinalIgnoreCase) ||
                 tg2.Trim().Equals("Linh hoạt", StringComparison.OrdinalIgnoreCase)) return true;
             return string.Equals(tg1.Trim(), tg2.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Khu vực, địa chỉ và ghi chú do người dùng tự viết tiếng Việt, nên bản dịch
+        /// phải tra qua cache trước khi trả về cho cả web lẫn app dùng chung một hàm.
+        /// </summary>
+        public static async Task DichNoiDungAsync(NoiDungDichService dich, IEnumerable<GoiYOGhepDto> danhSach)
+        {
+            var cacBan = danhSach.ToList();
+            var ham = await dich.TaoHamDichAsync(cacBan.SelectMany(h => new string?[]
+            {
+                h.KhuVucMongMuon, h.DiaChiPhongHienTai, h.MoTaThem, h.PhongTro?.MoTa, h.PhongTro?.DiaChi,
+            }));
+
+            foreach (var h in cacBan)
+            {
+                h.KhuVucMongMuon = ham(h.KhuVucMongMuon);
+                h.DiaChiPhongHienTai = ham(h.DiaChiPhongHienTai);
+                h.MoTaThem = ham(h.MoTaThem);
+                if (h.PhongTro != null)
+                {
+                    h.PhongTro.MoTa = ham(h.PhongTro.MoTa);
+                    h.PhongTro.DiaChi = ham(h.PhongTro.DiaChi);
+                }
+            }
         }
     }
 }

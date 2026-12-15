@@ -32,6 +32,7 @@ class _BoLoc {
     required this.max,
     required this.sapXep,
     this.loaiHinh,
+    this.chiConTrong = false,
   });
 
   final String? truongId;
@@ -44,23 +45,29 @@ class _BoLoc {
   /// LoaiHinhPhong của backend nhận qua query `loaiHinh`.
   final String? loaiHinh;
 
+  /// Bật lên thì backend bỏ hẳn bài đang giữ chỗ/đã cho thuê; tắt là mặc định,
+  /// bài đầy slot vẫn hiện kèm nhãn trạng thái để bấm theo dõi.
+  final bool chiConTrong;
+
   bool get coBoLoc =>
       truongId != null ||
       min.trim().isNotEmpty ||
       max.trim().isNotEmpty ||
-      loaiHinh != null;
+      loaiHinh != null ||
+      chiConTrong;
 
   static double? _soHoa(String text) => double.tryParse(text.replaceAll('.', '').replaceAll(',', ''));
 
   /// Chỉ có loại hình đổi được ngay trên danh sách (bằng chip), nên copyWith
   /// bắt buộc nêu rõ giá trị mới, kể cả null để bỏ lọc.
-  _BoLoc copyWith({required String? loaiHinh}) => _BoLoc(
+  _BoLoc copyWith({required String? loaiHinh, bool? chiConTrong}) => _BoLoc(
     truongId: truongId,
     banKinh: banKinh,
     min: min,
     max: max,
     sapXep: sapXep,
     loaiHinh: loaiHinh,
+    chiConTrong: chiConTrong ?? this.chiConTrong,
   );
 
   Map<String, dynamic> toJson() => {
@@ -69,6 +76,7 @@ class _BoLoc {
     if (_soHoa(min) != null) 'minPrice': _soHoa(min),
     if (_soHoa(max) != null) 'maxPrice': _soHoa(max),
     if (loaiHinh != null) 'loaiHinh': loaiHinh,
+    if (chiConTrong) 'chiConTrong': true,
     'sortBy': sapXep,
   };
 }
@@ -290,6 +298,7 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
                   _loc.min.trim().isNotEmpty,
                   _loc.max.trim().isNotEmpty,
                   _loc.loaiHinh != null,
+                  _loc.chiConTrong,
                 ].where((e) => e).length,
                 moTa: _moTaKetQua,
                 moBoLoc: _moBoLoc,
@@ -705,6 +714,7 @@ class _BoLocSheetState extends State<_BoLocSheet> {
   late String? _truongId = widget.hienTai.truongId;
   late double _banKinh = widget.hienTai.banKinh;
   late String _sapXep = widget.hienTai.sapXep;
+  late bool _chiConTrong = widget.hienTai.chiConTrong;
   late final TextEditingController _min = TextEditingController(text: widget.hienTai.min);
   late final TextEditingController _max = TextEditingController(text: widget.hienTai.max);
 
@@ -724,6 +734,7 @@ class _BoLocSheetState extends State<_BoLocSheet> {
         min: _min.text.trim(),
         max: _max.text.trim(),
         sapXep: _sapXep,
+        chiConTrong: _chiConTrong,
       ),
     );
   }
@@ -741,6 +752,8 @@ class _BoLocSheetState extends State<_BoLocSheet> {
             const SizedBox(height: 16),
             DropdownButtonFormField<String?>(
               initialValue: _truongId,
+              // Không isExpanded thì item dài tràn khung khi font hệ thống scale >1.
+              isExpanded: true,
               decoration: InputDecoration(
                 labelText: context.t('Gần trường đại học'),
                 prefixIcon: const Icon(Icons.school_outlined),
@@ -749,7 +762,10 @@ class _BoLocSheetState extends State<_BoLocSheet> {
               items: [
                 DropdownMenuItem<String?>(
                   value: null,
-                  child: Text(context.t('Toàn bộ (không lọc theo trường)')),
+                  child: Text(
+                    context.t('Toàn bộ (không lọc theo trường)'),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 for (final truong in widget.truongs)
                   DropdownMenuItem<String?>(
@@ -800,6 +816,7 @@ class _BoLocSheetState extends State<_BoLocSheet> {
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _sapXep,
+              isExpanded: true,
               decoration: InputDecoration(
                 labelText: context.t('Sắp xếp'),
                 prefixIcon: const Icon(Icons.sort),
@@ -807,9 +824,20 @@ class _BoLocSheetState extends State<_BoLocSheet> {
               ),
               items: [
                 for (final (giaTri, nhan) in widget.cachSapXep)
-                  DropdownMenuItem(value: giaTri, child: Text(context.t(nhan)))
+                  DropdownMenuItem(
+                    value: giaTri,
+                    child: Text(context.t(nhan), overflow: TextOverflow.ellipsis),
+                  )
               ],
               onChanged: (value) => setState(() => _sapXep = value ?? 'newest'),
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              value: _chiConTrong,
+              onChanged: (value) => setState(() => _chiConTrong = value),
+              title: Text(context.t('Chỉ hiện phòng còn trống')),
+              subtitle: Text(context.t('Tắt sẽ thấy cả bài đang giữ chỗ hoặc đã có người thuê, kèm nhãn trạng thái slot.')),
+              contentPadding: EdgeInsets.zero,
             ),
             const SizedBox(height: 20),
             Row(

@@ -38,6 +38,13 @@ namespace Do_an_co_so.Api.Dtos
 
         // Trạng thái hiển thị cho app: ConTrong / DangGiuCho / DaChoThue / HetHien
         public string TrangThai { get; init; } = "ConTrong";
+
+        // Còn slot cho người mới hay không (đã cọc hoặc đã thuê là hết). Tách riêng khỏi
+        // TrangThai vì danh sách bây giờ vẫn trả cả bài đã đầy kèm badge.
+        public bool ConSlot { get; init; }
+
+        // Người đang gọi có đang theo dõi bài này không; khách chưa đăng nhập = false.
+        public bool DaTheoDoi { get; init; }
     }
 
     public class ReviewDto

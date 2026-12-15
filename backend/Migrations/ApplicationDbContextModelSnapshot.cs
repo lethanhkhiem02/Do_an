@@ -663,6 +663,34 @@ namespace Do_an_co_so.Migrations
                     b.ToTable("PhongTro");
                 });
 
+            modelBuilder.Entity("Do_an_co_so.Models.TheoDoiPhongTro", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("NgayTao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NguoiDungId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("PhongTroId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NguoiDungId");
+
+                    b.HasIndex("PhongTroId", "NguoiDungId")
+                        .IsUnique();
+
+                    b.ToTable("TheoDoiPhongTros");
+                });
+
             modelBuilder.Entity("Do_an_co_so.Models.ThongBao", b =>
                 {
                     b.Property<int>("Id")
@@ -680,6 +708,9 @@ namespace Do_an_co_so.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("MaLichXemPhong")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaPhongTro")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("NgayTao")
@@ -1045,6 +1076,25 @@ namespace Do_an_co_so.Migrations
                         .HasForeignKey("ChuTroId");
 
                     b.Navigation("ChuTro");
+                });
+
+            modelBuilder.Entity("Do_an_co_so.Models.TheoDoiPhongTro", b =>
+                {
+                    b.HasOne("Do_an_co_so.Models.AppUser", "NguoiDung")
+                        .WithMany()
+                        .HasForeignKey("NguoiDungId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Do_an_co_so.Models.PhongTro", "PhongTro")
+                        .WithMany()
+                        .HasForeignKey("PhongTroId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("NguoiDung");
+
+                    b.Navigation("PhongTro");
                 });
 
             modelBuilder.Entity("Do_an_co_so.Models.ThongBao", b =>

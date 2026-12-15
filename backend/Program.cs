@@ -157,11 +157,17 @@ builder.Services.AddHttpClient();
 builder.Services.AddScoped<ImageModerationService>();
 
 // Tìm phòng trọ bằng mô tả tự nhiên (Gemini 2.5 Flash + fallback regex/từ khóa)
-builder.Services.AddHttpClient("gemini", client => client.Timeout = TimeSpan.FromSeconds(45));
+// Ngân sách thật nằm trong AiRoomSearchService (15s/lần thử, 20s cho cả vòng 3 endpoint).
+// Giá trị 45s ở điều này vô nghĩa vì CancelAfter(15s) bên trong luôn cắt trước; hạ xuống
+// 15s để hai con số không còn mâu thuẫn nhau.
+builder.Services.AddHttpClient("gemini", client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<AiRoomSearchService>();
 
 // Ghi hộp thư thông báo và đẩy sự kiện cho người nhận qua hub /chatHub.
 builder.Services.AddScoped<ThongBaoService>();
+
+// Bài đăng sinh viên đang theo dõi + báo cho họ khi bài đó có lại slot trống.
+builder.Services.AddScoped<TheoDoiPhongTroService>();
 
 var app = builder.Build();
 

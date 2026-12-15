@@ -175,6 +175,9 @@ namespace Do_an_co_so.Services
 
         private static readonly TimeSpan GeminiRequestTimeout = TimeSpan.FromSeconds(15);
 
+        // Tran cho CA vong thu noi tiep 3 endpoint cua mot lan goi, khong phai tran tung lan.
+        private static readonly TimeSpan GeminiTotalTimeout = TimeSpan.FromSeconds(20);
+
         private async Task<(AiCriteria Criteria, bool UsedFallback)> ExtractCriteriaWithFallbackAsync(string moTa)
         {
             var apiKey = ResolveGeminiApiKey(_configuration);
@@ -476,12 +479,29 @@ namespace Do_an_co_so.Services
             bool isSuccess = false;
             string responseBody = string.Empty;
 
+            var daBatDau = System.Diagnostics.Stopwatch.StartNew();
+
             for (int i = 0; i < endpoints.Length; i++)
             {
                 var url = endpoints[i];
                 bool hasFallback = i + 1 < endpoints.Length;
+
+                // Mot lan tim phong goi ham nay hai lan (tach tieu chi + xep hang) va moi lan thu
+                // endpoint co the keo dai du ca 15s, nen phai tran tong lai; neu khong, ba endpoint
+                // lien tiep hai lan = ~90s cho mot request dong bo cua trinh duyet.
+                var conLai = GeminiTotalTimeout - daBatDau.Elapsed;
+                if (conLai <= TimeSpan.Zero)
+                {
+                    statusCode = 408;
+                    responseBody = $"Het ngan sach {GeminiTotalTimeout.TotalSeconds:0}s cho tim phong AI.";
+                    logger.LogWarning(
+                        "[{LogTag}] {Target}: het ngan sach {Budget:0}s sau {Attempts} lan thu, dung vong thu endpoint.",
+                        logTag, itemLabel ?? "Gemini", GeminiTotalTimeout.TotalSeconds, i);
+                    break;
+                }
+
                 using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                attemptCts.CancelAfter(GeminiRequestTimeout);
+                attemptCts.CancelAfter(conLai < GeminiRequestTimeout ? conLai : GeminiRequestTimeout);
 
                 try
                 {
@@ -768,9 +788,12 @@ namespace Do_an_co_so.Services
 
         private static void ExtractPricesFallback(string norm, AiCriteria criteria)
         {
+            // "800k den 1tr2" từng bị loại vì vế sau "1tr2" dính (?!\s*(?:2|et)) áp lên mọi đơn vị.
+            // Chỉ "m" cần chốt đó để "25m2" không đọc thành giá; áp cho "trieu"/"k" thì cả dải
+            // 800.000đ - 1.200.000đ bị bỏ.
             var rangeMatch = Regex.Match(
                 norm,
-                @"(?:tu\s+)?(\d+(?:[.,]\d+)?(?:\s*(?:tr|trieu|cu|chai|dong|m|xi|k)(?!\s*(?:2|et)))?(?:\s*(?:ruoi|\d{1,3}))?)\s*(?:-|den|toi)\s*(\d+(?:[.,]\d+)?\s*(?:tr|trieu|cu|chai|dong|m|xi|k)(?!\s*(?:2|et))(?:\s*(?:ruoi|\d{1,3}))?|\d{6,8})\b");
+                @"(?:tu\s+)?(\d+(?:[.,]\d+)?(?:\s*(?:tr|trieu|cu|chai|dong|m(?!\s*(?:2|et))|xi|k))?(?:\s*(?:ruoi|\d{1,3}))?)\s*(?:-|den|toi)\s*(\d+(?:[.,]\d+)?\s*(?:tr|trieu|cu|chai|dong|m(?!\s*(?:2|et))|xi|k)(?:\s*(?:ruoi|\d{1,3}))?|\d{6,8})\b");
 
             if (rangeMatch.Success)
             {
@@ -802,9 +825,12 @@ namespace Do_an_co_so.Services
                 }
             }
 
+            // "1.000.000đ" về "1.000.000d" nên không còn ranh giới từ giữa "0" và "d": các nhánh
+            // thuần số ("x.yyy[.zzz]", "3000000") dùng (?![0-9]) thay cho \b. Vẫn giữ \b cho nhánh
+            // đơn vị chữ, nếu bỏ thì "1 trieu" khớp sớm thành "1 tr" và bị đọc là 1.000.000đ.
             var priceMatches = Regex.Matches(
                 norm,
-                @"(?:(duoi|toi\s*da|khong\s*qua|nho\s*hon|re\s*hon|<=|<|tren|toi\s*thieu|tu|lon\s*hon|>=|>|hon|khoang|tam|chung|gia)\s*)?(\d+(?:[.,]\d+)?\s*(?:tr|trieu|cu|chai|dong|m)(?!\s*(?:2|et))(?:\s*(?:ruoi|\d{1,3}))?|\d+(?:[.,]\d+)?\s*(?:xi|k)|\d{1,2}(?:[.,]\d{3}){2}|\d{6,8})\b(?:\s*(quay\s*dau|tro\s*xuong|tro\s*lai|do\s*lai|tro\s*len))?");
+                @"(?:(duoi|toi\s*da|khong\s*qua|nho\s*hon|re\s*hon|<=|<|tren|toi\s*thieu|tu|lon\s*hon|>=|>|hon|khoang|tam|chung|gia)\s*)?((?:\d+(?:[.,]\d+)?\s*(?:tr|trieu|cu|chai|dong|m(?!\s*(?:2|et)))(?:\s*(?:ruoi|\d{1,3}))?|\d+(?:[.,]\d+)?\s*(?:xi|k))\b|\d{1,3}(?:[.,]\d{3}){1,2}(?![0-9])|\d{6,8}(?![0-9]))(?:\s*(quay\s*dau|tro\s*xuong|tro\s*lai|do\s*lai|tro\s*len))?");
 
             foreach (Match m in priceMatches)
             {

@@ -15,7 +15,11 @@ import '../rooms/chi_tiet_phong_screen.dart';
 /// Hộp thư thông báo của tài khoản đang đăng nhập. Chủ trọ duyệt hoặc từ chối lịch
 /// hẹn xem phòng ngay trong mục này nên app không cần màn hình lịch hẹn riêng.
 class ThongBaoScreen extends StatefulWidget {
-  const ThongBaoScreen({super.key});
+  const ThongBaoScreen({super.key, this.dangHien = true});
+
+  /// AppShell dựng mọi tab trong IndexedStack nên màn này vẫn sống khi tab khác
+  /// đang hiện; cờ này báo cho nó biết lúc vừa được lật ra để tải lại.
+  final bool dangHien;
 
   @override
   State<ThongBaoScreen> createState() => _ThongBaoScreenState();
@@ -35,6 +39,14 @@ class _ThongBaoScreenState extends State<ThongBaoScreen> {
     _nhanThongBao = context.read<SignalRChat>().onThongBao.listen((_) {
       if (mounted) _taiLai();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant ThongBaoScreen phongCu) {
+    super.didUpdateWidget(phongCu);
+    // SignalR chỉ bắt được tin đẩy lúc kết nối còn sống; lật lại tab phải đọc lại
+    // server để không hiển thị hộp thư cũ (tin đã đọc ở web, tin sinh lúc mất mạng).
+    if (widget.dangHien && !phongCu.dangHien) _taiLai();
   }
 
   @override
@@ -144,6 +156,7 @@ class _The extends StatelessWidget {
     'DatLichXemPhong' => Icons.event_available_outlined,
     'XacNhanLichXemPhong' => Icons.event_available,
     'TuChoiLichXemPhong' => Icons.event_busy_outlined,
+    'PhongConSlot' => Icons.lock_open_outlined,
     _ => Icons.notifications_none,
   };
 
@@ -235,7 +248,9 @@ class _The extends StatelessWidget {
 
 /// Chuông ở tab dưới: hiện số thông báo chưa đọc và tự cập nhật khi hub đẩy sự kiện.
 class ChuongThongBao extends StatefulWidget {
-  const ChuongThongBao({super.key});
+  const ChuongThongBao({super.key, this.dangHien = true});
+
+  final bool dangHien;
 
   @override
   State<ChuongThongBao> createState() => _ChuongThongBaoState();
@@ -252,6 +267,12 @@ class _ChuongThongBaoState extends State<ChuongThongBao> {
     _nhanThongBao = context.read<SignalRChat>().onThongBao.listen((_) {
       if (mounted) _taiSoDong();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant ChuongThongBao phongCu) {
+    super.didUpdateWidget(phongCu);
+    if (widget.dangHien && !phongCu.dangHien) _taiSoDong();
   }
 
   @override

@@ -19,6 +19,11 @@ class ViTriNguoiDung {
 
   static bool _dangThu = false;
   static bool _daThu = false;
+  static int _soLanThatBei = 0;
+
+  /// GPS tắt hoặc từ chối quyền không phải trạng thái vĩnh viễn — người dùng có
+  /// thể bật định vị rồi mở lại màn hình, nên chỉ ngừng thử sau vài lần thất bại.
+  static const int _maxLanThu = 3;
 
   static const List<(String, double, double)> _khuVucToaDo = [
     ('ung van khiem', 10.8055, 106.7145),
@@ -58,8 +63,10 @@ class ViTriNguoiDung {
   ];
 
   static Future<void> capNhatNeuChua() async {
-    if (_daThu || _dangThu || !viTri.value.laMacDinhHutech) return;
+    if (_daThu || _dangThu || _soLanThatBei >= _maxLanThu) return;
+    if (!viTri.value.laMacDinhHutech) return;
     _dangThu = true;
+    var thanhCong = false;
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) return;
@@ -84,36 +91,43 @@ class ViTriNguoiDung {
         lng: pos.longitude,
         laMacDinhHutech: false,
       );
+      thanhCong = true;
     } catch (_) {
       // Từ chối quyền hoặc lỗi/timeout: giữ nguyên mốc mặc định ĐH HUTECH.
     } finally {
-      _daThu = true;
       _dangThu = false;
+      if (thanhCong) {
+        _daThu = true;
+      } else {
+        _soLanThatBei++;
+      }
     }
   }
 
   /// Trả về tọa độ phòng; nếu thiếu hoặc bằng 0 thì ước lượng theo khu vực trong [diaChi].
-  static ({double lat, double lng})? resolveRoomCoords(
+  /// Cờ [laUocLuong] báo toạ độ chỉ là tâm quận suy ra từ địa chỉ, không phải vị trí
+  /// chủ trọ đã ghim — khoảng cách tính từ đó chỉ đúng tới vài km.
+  static ({double lat, double lng, bool laUocLuong})? resolveRoomCoords(
     double? roomLat,
     double? roomLng,
     String? diaChi,
   ) {
     if (roomLat != null && roomLng != null && roomLat != 0 && roomLng != 0) {
-      return (lat: roomLat, lng: roomLng);
+      return (lat: roomLat, lng: roomLng, laUocLuong: false);
     }
     if (diaChi == null || diaChi.trim().isEmpty) return null;
 
     final norm = _boDau(diaChi);
     for (final (kw, lat, lng) in _khuVucToaDo) {
       if (RegExp('(?<![a-z0-9])${RegExp.escape(kw)}(?![a-z0-9])').hasMatch(norm)) {
-        return (lat: lat, lng: lng);
+        return (lat: lat, lng: lng, laUocLuong: true);
       }
     }
     return null;
   }
 
   /// Tính khoảng cách Haversine (km) từ vị trí hiện tại (hoặc mốc HUTECH) tới phòng.
-  static ({double km, bool laMacDinhHutech})? khoangCach(
+  static ({double km, bool laMacDinhHutech, bool laUocLuong})? khoangCach(
     double? roomLat,
     double? roomLng, {
     String? diaChi,
@@ -131,7 +145,11 @@ class ViTriNguoiDung {
             math.sin(dLng / 2) *
             math.sin(dLng / 2);
     final km = 2 * earthRadiusKm * math.atan2(math.sqrt(a), math.sqrt(1 - a));
-    return (km: km, laMacDinhHutech: user.laMacDinhHutech);
+    return (
+      km: km,
+      laMacDinhHutech: user.laMacDinhHutech,
+      laUocLuong: coords.laUocLuong,
+    );
   }
 
   static double _toRad(double deg) => deg * math.pi / 180.0;

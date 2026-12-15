@@ -12,6 +12,7 @@ import '../admin/admin_bao_cao_screen.dart';
 import '../admin/admin_canh_bao_ai_screen.dart';
 import '../admin/admin_nguoi_dung_screen.dart';
 import '../contracts/hop_dong_screen.dart';
+import '../rooms/dang_theo_doi_screen.dart';
 import '../rooms/phong_da_thue_screen.dart';
 import '../roommate/tim_ban_o_ghep_screen.dart';
 import 'doi_mat_khau_screen.dart';
@@ -151,6 +152,18 @@ class CaNhanScreen extends StatelessWidget {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const PhongDaThueScreen()),
+                    ),
+                  ),
+                if (session.laSinhVien) const Divider(height: 1),
+                if (session.laSinhVien)
+                  ListTile(
+                    leading: Icon(Icons.favorite_border, color: Colors.red.shade400),
+                    title: Text(context.t('Bài đăng đang theo dõi')),
+                    subtitle: Text(context.t('Nhận thông báo khi bài đăng còn lại slot trống')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const DangTheoDoiScreen()),
                     ),
                   ),
                 if (session.laSinhVien) const Divider(height: 1),

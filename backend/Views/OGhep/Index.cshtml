@@ -140,12 +140,10 @@
                             <p class="small mb-2">@h.MoTaThem</p>
                         }
 
-                        @if (!string.IsNullOrWhiteSpace(h.PhoneNumber))
-                        {
-                            <a href="tel:@h.PhoneNumber" class="btn btn-sm btn-outline-success fw-bold">
-                                <i class="bi bi-telephone"></i> @h.PhoneNumber
-                            </a>
-                        }
+                        <a asp-controller="Chat" asp-action="Conversation" asp-route-receiverId="@h.UserId"
+                           class="btn btn-sm btn-outline-success fw-bold">
+                            <i class="bi bi-chat-dots"></i> @Localizer["SendMessage"]
+                        </a>
                     </div>
                 </div>
             </div>

@@ -1,0 +1,101 @@
+@model IEnumerable<Do_an_co_so.Models.PhongTro>
+@using Do_an_co_so.Models
+@using Do_an_co_so.Services
+@using Microsoft.Extensions.Localization
+
+@inject IStringLocalizer<Do_an_co_so.SharedResource> Localizer
+
+@{
+    ViewData["Title"] = Localizer["FollowedRooms"];
+    var dich = (Func<string?, string>)ViewBag.Dich;
+    string nguon = Context.Request.Path + Context.Request.QueryString.Value;
+}
+
+<div class="container mt-4 mb-5">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show fw-bold shadow-sm" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0"><i class="bi bi-bell-fill text-primary me-2"></i>@Localizer["FollowedRooms"]
+            <span class="text-primary">(@Model.Count())</span>
+        </h4>
+        <a asp-action="TimKiem" class="btn btn-outline-primary rounded-pill fw-bold">@Localizer["FindRoom"]</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-light border text-center rounded-4 shadow-sm py-5">
+            <span class="fs-1 d-block mb-2">🔔</span>
+            <p class="mb-0 text-muted">@Localizer["NoFollowedRooms"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            @foreach (var phong in Model)
+            {
+                string slot = PhongSlot.TrangThai(phong);
+                (string Nhan, string Mau) hien = slot switch
+                {
+                    PhongSlot.ConTrong => (Localizer["SlotStatusAvailable"].Value, "text-bg-success"),
+                    PhongSlot.DangGiuCho => (Localizer["SlotStatusHeld"].Value, "text-bg-warning"),
+                    PhongSlot.DaChoThue => (Localizer["SlotStatusRented"].Value, "text-bg-danger"),
+                    _ => (Localizer["SlotStatusHidden"].Value, "text-bg-secondary")
+                };
+                string firstImage = !string.IsNullOrEmpty(phong.HinhAnh) ? phong.HinhAnh.Split(',')[0].Trim() : "";
+
+                <div class="col">
+                    <div class="card h-100 shadow-sm border-0 rounded-4 overflow-hidden @(slot == PhongSlot.ConTrong ? "" : "opacity-75")">
+                        @if (!string.IsNullOrEmpty(firstImage))
+                        {
+                            <img src="~/images/@firstImage" alt="@Localizer["RoomPhotoAlt"]"
+                                 onerror="this.onerror=null;this.classList.add('d-none');this.nextElementSibling.classList.remove('d-none');"
+                                 class="card-img-top" style="height: 200px; object-fit: cover;">
+                            <div class="room-img-placeholder d-none" style="height: 200px;">
+                                <i class="bi bi-house-door fs-1 opacity-50"></i>
+                                <span class="small fw-semibold">@Localizer["NoImage"]</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="room-img-placeholder" style="height: 200px;">
+                                <i class="bi bi-house-door fs-1 opacity-50"></i>
+                                <span class="small fw-semibold">@Localizer["NoImage"]</span>
+                            </div>
+                        }
+
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <h4 class="card-title text-primary fw-bold mb-0">@phong.Gia.ToString("N0") @Localizer["CurrencyUnit"]</h4>
+                                <span class="badge @hien.Mau rounded-pill px-3 py-2 text-nowrap">@hien.Nhan</span>
+                            </div>
+
+                            <small class="text-muted d-block mb-2">
+                                <i class="bi bi-geo-alt-fill text-danger me-1"></i> @dich(phong.DiaChi)
+                            </small>
+                            <small class="text-muted d-block mb-3">
+                                <i class="bi bi-person-badge me-1"></i> @(phong.ChuTro?.HoTen ?? Localizer["Updating"].Value)
+                            </small>
+
+                            <div class="mt-auto d-flex gap-2">
+                                <a asp-action="Details" asp-route-id="@phong.Id"
+                                   class="btn btn-outline-primary rounded-pill fw-bold flex-grow-1">@Localizer["ViewDetails"]</a>
+                                <form asp-action="BoTheoDoiPhong" method="post" class="m-0">
+                                    <input type="hidden" name="id" value="@phong.Id" />
+                                    <input type="hidden" name="returnUrl" value="@nguon" />
+                                    <button type="submit" class="btn btn-outline-danger rounded-pill fw-bold px-3"
+                                            title="@Localizer["UnfollowRoom"].Value">❤️</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

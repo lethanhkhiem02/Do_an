@@ -7,6 +7,16 @@
 @{
     ViewData["Title"] = Localizer["RoomDetails"];
     var dich = (Func<string?, string>)ViewBag.Dich;
+    string? maHienTai = User.Identity?.IsAuthenticated == true ? UserManager.GetUserId(User) : null;
+    string nguon = Context.Request.Path + Context.Request.QueryString.Value;
+    string slotCuaPhong = Do_an_co_so.Services.PhongSlot.TrangThai(Model);
+    (string Nhan, string Mau) slotHienThi = slotCuaPhong switch
+    {
+        Do_an_co_so.Services.PhongSlot.ConTrong => (Localizer["SlotStatusAvailable"].Value, "text-bg-success"),
+        Do_an_co_so.Services.PhongSlot.DangGiuCho => (Localizer["SlotStatusHeld"].Value, "text-bg-warning"),
+        Do_an_co_so.Services.PhongSlot.DaChoThue => (Localizer["SlotStatusRented"].Value, "text-bg-danger"),
+        _ => (Localizer["SlotStatusHidden"].Value, "text-bg-secondary")
+    };
     var coToaDo = Model.Latitude is >= -90 and <= 90 && Model.Longitude is >= -180 and <= 180;
 
     // JavaScriptEncoder.Default escape hết <, >, & nên nhúng vào <script> an toàn,
@@ -114,6 +124,9 @@
         <div class="col-lg-5">
             <div class="card card-custom p-4 shadow-sm border-0 rounded-4">
                 <h3 class="text-danger fw-bold">@Model.Gia.ToString("N0") @Localizer["VNDPerMonth"]</h3>
+                <div class="mb-2">
+                    <span class="badge @slotHienThi.Mau rounded-pill px-3 py-2 fw-bold">@slotHienThi.Nhan</span>
+                </div>
                 @* Bài đăng cũ trước khi có hai cột này lưu về 0 nên phải chặn cả 0. *@
                 @if (Model.GiaDien > 0 || Model.GiaNuoc > 0)
                 {
@@ -248,6 +261,19 @@
                                 @Localizer["LoginToRentDeposit"]
                             </a>
                         }
+                    }
+
+                    @if (maHienTai != null && maHienTai != Model.ChuTroId)
+                    {
+                        bool daTheoDoi = ViewBag.DaTheoDoi is true;
+                        <form asp-action="@(daTheoDoi ? "BoTheoDoiPhong" : "TheoDoiPhong")" method="post" class="mt-3">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="returnUrl" value="@nguon" />
+                            <button type="submit" class="btn @(daTheoDoi ? "btn-outline-danger" : "btn-outline-dark") fw-bold w-100 shadow-sm">
+                                @(daTheoDoi ? "❤️ " + Localizer["UnfollowRoom"].Value : "🤍 " + Localizer["FollowRoom"].Value)
+                            </button>
+                        </form>
+                        <p class="small text-muted text-center mt-2 mb-0">@Localizer["FollowRoomHint"]</p>
                     }
                 </div>
                 <div class="mt-auto">

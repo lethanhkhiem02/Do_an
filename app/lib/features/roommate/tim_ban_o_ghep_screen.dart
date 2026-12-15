@@ -16,7 +16,6 @@ class GoiYOGhepItem {
     required this.userId,
     required this.hoTen,
     this.avatar,
-    this.phoneNumber,
     required this.gioGiacSinhHoat,
     required this.gioiTinhUuTien,
     required this.coNauAn,
@@ -54,7 +53,6 @@ class GoiYOGhepItem {
       userId: json['userId']?.toString() ?? '',
       hoTen: json['hoTen']?.toString() ?? '',
       avatar: json['avatar']?.toString(),
-      phoneNumber: json['phoneNumber']?.toString(),
       gioGiacSinhHoat: json['gioGiacSinhHoat']?.toString() ?? 'Linh hoạt',
       gioiTinhUuTien: json['gioiTinhUuTien']?.toString() ?? 'Không yêu cầu',
       coNauAn: json['coNauAn'] == true,
@@ -93,7 +91,6 @@ class GoiYOGhepItem {
   final String userId;
   final String hoTen;
   final String? avatar;
-  final String? phoneNumber;
   final String gioGiacSinhHoat;
   final String gioiTinhUuTien;
   final bool coNauAn;
@@ -646,7 +643,7 @@ class _TimBanOGhepScreenState extends State<TimBanOGhepScreen> {
                                                     Icon(Icons.calendar_month_outlined, size: 13, color: Colors.purple.shade700),
                                                     const SizedBox(width: 4),
                                                     Text(
-                                                      '${context.t('Dọn vào:')} ${item.thoiGianDonVao}',
+                                                      '${context.t('Dọn vào:')} ${context.t(item.thoiGianDonVao!)}',
                                                       style: TextStyle(
                                                         fontSize: 11,
                                                         color: Colors.purple.shade900,
@@ -666,7 +663,7 @@ class _TimBanOGhepScreenState extends State<TimBanOGhepScreen> {
                                                       : Icons.wc_outlined,
                                               label: item.gioiTinhUuTien == 'Không yêu cầu'
                                                   ? context.t('Mọi giới tính')
-                                                  : '${context.t('Ưu tiên')} ${item.gioiTinhUuTien}',
+                                                  : '${context.t('Ưu tiên')} ${context.t(item.gioiTinhUuTien)}',
                                               trungKhop: item.matchGioiTinh,
                                             ),
 
@@ -677,7 +674,7 @@ class _TimBanOGhepScreenState extends State<TimBanOGhepScreen> {
                                                   : item.gioGiacSinhHoat == 'Cú đêm'
                                                       ? Icons.nightlight_round
                                                       : Icons.timelapse,
-                                              label: item.gioGiacSinhHoat,
+                                              label: context.t(item.gioGiacSinhHoat),
                                               trungKhop: item.matchGioGiac,
                                             ),
 
@@ -741,13 +738,25 @@ class _TimBanOGhepScreenState extends State<TimBanOGhepScreen> {
                                           width: double.infinity,
                                           child: FilledButton.icon(
                                             onPressed: () {
-                                              final diaDiem = item.phongTro?['diaChi'] ??
-                                                  item.diaChiPhongHienTai ??
-                                                  item.khuVucMongMuon;
+                                              final diaDiem =
+                                                  (item.phongTro?['diaChi'] ??
+                                                          item.diaChiPhongHienTai ??
+                                                          item.khuVucMongMuon)
+                                                      .toString();
 
-                                              final tinNhanBanDau = item.daCoPhong
-                                                  ? 'Chào ${item.hoTen}, mình thấy bạn đang có phòng ở ghép tại $diaDiem và hồ sơ của tụi mình phù hợp ${item.phanTramPhuHop}%. Mình muốn trao đổi thêm về việc ở ghép cùng bạn nhé!'
-                                                  : 'Chào ${item.hoTen}, mình thấy hồ sơ tìm bạn ở ghép của tụi mình hợp ${item.phanTramPhuHop}% tại khu vực ${item.khuVucMongMuon}. Mình muốn trao đổi thêm về việc tìm phòng và ở ghép cùng bạn nhé!';
+                                              final mau = item.daCoPhong
+                                                  ? context.t(
+                                                      'Chào {ten}, mình thấy bạn đang có phòng ở ghép tại {diaDiem} và hồ sơ của tụi mình phù hợp {tyLe}%. Mình muốn trao đổi thêm về việc ở ghép cùng bạn nhé!',
+                                                    )
+                                                  : context.t(
+                                                      'Chào {ten}, mình thấy hồ sơ tìm bạn ở ghép của tụi mình hợp {tyLe}% tại khu vực {khuVuc}. Mình muốn trao đổi thêm về việc tìm phòng và ở ghép cùng bạn nhé!',
+                                                    );
+
+                                              final tinNhanBanDau = mau
+                                                  .replaceAll('{ten}', item.hoTen)
+                                                  .replaceAll('{diaDiem}', diaDiem)
+                                                  .replaceAll('{khuVuc}', item.khuVucMongMuon)
+                                                  .replaceAll('{tyLe}', '${item.phanTramPhuHop}');
 
                                               Navigator.push(
                                                 context,

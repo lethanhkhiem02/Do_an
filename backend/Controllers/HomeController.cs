@@ -1,5 +1,6 @@
 ﻿using Do_an_co_so.Data;
 using Do_an_co_so.Models;
+using Do_an_co_so.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -33,9 +34,11 @@ namespace Do_an_co_so.Controllers
 
         public async Task<IActionResult> Index()
         {
-            // Ẩn phòng đã thuê VÀ ẩn bài đăng đã hết hạn hiển thị công khai trên hệ thống
+            // Chỉ ẩn bài đã hết hạn hiển thị; bài đang có người cọc/thuê vẫn hiện kèm
+            // badge "hết slot" để trang chủ phản ánh đúng thị trường.
             var danhSachPhong = await _context.PhongTro
-                .Where(p => p.DaChoThue == false && (p.NgayHetHan == null || p.NgayHetHan >= DateTime.Now))
+                .AsQueryable()
+                .ChiConHienThi()
                 .OrderByDescending(p => p.IsVip)
                 .ThenByDescending(p => p.Id)
                 .ToListAsync();

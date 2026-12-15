@@ -26,13 +26,14 @@ namespace Do_an_co_so.Api
         private readonly TimViTriService _timViTri;
         private readonly ImageModerationService _imageModeration;
         private readonly AiRoomSearchService _aiSearch;
+        private readonly TheoDoiPhongTroService _theoDoi;
 
         public RoomsApiController(ApplicationDbContext db, UserManager<AppUser> userManager,
             RoomQueryService search, IWebHostEnvironment env,
             IStringLocalizer<SharedResource> localizer, NoiDungDichService dich,
             TienIchQuetService quetTienIch, TimViTriService timViTri,
             ImageModerationService imageModeration,
-            AiRoomSearchService aiSearch) : base(localizer)
+            AiRoomSearchService aiSearch, TheoDoiPhongTroService theoDoi) : base(localizer)
         {
             _db = db;
             _userManager = userManager;
@@ -43,19 +44,21 @@ namespace Do_an_co_so.Api
             _timViTri = timViTri;
             _imageModeration = imageModeration;
             _aiSearch = aiSearch;
+            _theoDoi = theoDoi;
         }
 
         // ------------------------------- ĐỌC (khách chưa cần đăng nhập vẫn xem được như trên web) -------------------------------
 
         [AllowAnonymous]
         [HttpGet("danh-sach")]
-        public async Task<ActionResult<SearchRoomsResponse>> DanhSach()
+        public async Task<ActionResult<SearchRoomsResponse>> DanhSach(bool chiConTrong = false)
         {
-            var ketQua = await _search.SearchAsync(null, null, null, null, "newest");
+            var ketQua = await _search.SearchAsync(null, null, null, null, "newest", chiConTrong);
             var dich = await _dich.TaoHamDichAsync(LayNoiDungPhong(ketQua));
+            var dangTheoDoi = await DangTheoDoiCua(ketQua);
             return Ok(new SearchRoomsResponse
             {
-                Phong = ketQua.Select(k => ToListItem(k, dich)).ToList()
+                Phong = ketQua.Select(k => ToListItem(k, dich, dangTheoDoi)).ToList()
             });
         }
 
@@ -63,16 +66,17 @@ namespace Do_an_co_so.Api
         [HttpGet("tim-kiem")]
         public async Task<ActionResult<SearchRoomsResponse>> TimKiem(
             string? truongId, double? radius, decimal? minPrice, decimal? maxPrice, string? sortBy,
-            string? loaiHinh)
+            string? loaiHinh, bool chiConTrong = false)
         {
             var ketQua = await _search.SearchAsync(truongId, radius, minPrice, maxPrice, sortBy,
-                loaiHinh: loaiHinh);
+                chiConTrong: chiConTrong, loaiHinh: loaiHinh);
             var truong = TruongData.GetAll().FirstOrDefault(t => t.Id == truongId);
             var dich = await _dich.TaoHamDichAsync(LayNoiDungPhong(ketQua));
+            var dangTheoDoi = await DangTheoDoiCua(ketQua);
 
             return Ok(new SearchRoomsResponse
             {
-                Phong = ketQua.Select(k => ToListItem(k, dich)).ToList(),
+                Phong = ketQua.Select(k => ToListItem(k, dich, dangTheoDoi)).ToList(),
                 TruongId = truongId,
                 TenTruong = truong?.TenTruong,
                 BanKinh = radius,
@@ -94,12 +98,13 @@ namespace Do_an_co_so.Api
             {
                 var ketQuaAi = await _aiSearch.SearchAsync(moTa);
                 var dich = await _dich.TaoHamDichAsync(LayNoiDungPhong(ketQuaAi.Matches));
+                var dangTheoDoi = await DangTheoDoiCua(ketQuaAi.Matches);
 
                 return Ok(new AiRoomSearchResponse
                 {
                     CacTieuChi = ketQuaAi.CacTieuChi,
                     ThongBao = ketQuaAi.ThongBao,
-                    DanhSachPhong = ketQuaAi.Matches.Select(k => ToListItem(k, dich)).ToList()
+                    DanhSachPhong = ketQuaAi.Matches.Select(k => ToListItem(k, dich, dangTheoDoi)).ToList()
                 });
             }
             catch (Exception)
@@ -188,7 +193,9 @@ namespace Do_an_co_so.Api
                 NguoiDatCocId = room.NguoiDatCocId,
                 TienCoc = room.TienCoc,
                 HanDatCoc = room.HanDatCoc,
-                TrangThai = TrangThaiCua(room),
+                TrangThai = PhongSlot.TrangThai(room),
+                ConSlot = PhongSlot.ConSlot(room),
+                DaTheoDoi = await _theoDoi.DaTheoDoiAsync(room.Id, currentUser?.Id),
                 DanhGia = danhGia.Select(d => new ReviewDto
                 {
                     Id = d.Id,
@@ -261,7 +268,7 @@ namespace Do_an_co_so.Api
                     NgayHetHan = p.NgayHetHan,
                     SoNgayGiuPhong = p.SoNgayGiuPhong,
                     LoaiHinh = p.LoaiHinh.ToString(),
-                    TrangThai = TrangThaiCua(p)
+                    TrangThai = PhongSlot.TrangThai(p)
                 }).ToList()
             });
         }
@@ -442,7 +449,55 @@ namespace Do_an_co_so.Api
             room.DaChoThue = false;
             await _db.SaveChangesAsync();
 
+            // Chủ mở lại bài đăng nghĩa là slot trống: báo cho người đang theo dõi.
+            await _theoDoi.BaoCoiKhiCoSlotAsync(room, user.Id);
+
             return Ok(new MessageResponse(Localizer["Api_ReopenedRoom"]));
+        }
+
+        // ------------------------------- THEO DÕI BÀI ĐĂNG -------------------------------
+
+        [Authorize]
+        [HttpPost("{id:int}/theo-doi")]
+        public async Task<IActionResult> TheoDoi(int id)
+        {
+            var user = await CurrentUserAsync();
+            if (user == null) return Unauthorized();
+            if (user.TrangThaiKhoa) return StatusCode(403, new ApiError(Localizer["Api_AccountLocked"]));
+
+            if (!await _db.PhongTro.AnyAsync(p => p.Id == id))
+                return NotFound(new ApiError(Localizer["Api_RoomNotFound"]));
+
+            await _theoDoi.TheoDoiAsync(id, user.Id);
+            return Ok(new MessageResponse(Localizer["Api_FollowRoomDone"]));
+        }
+
+        [Authorize]
+        [HttpDelete("{id:int}/theo-doi")]
+        public async Task<IActionResult> BoTheoDoi(int id)
+        {
+            var user = await CurrentUserAsync();
+            if (user == null) return Unauthorized();
+
+            await _theoDoi.BoTheoDoiAsync(id, user.Id);
+            return Ok(new MessageResponse(Localizer["Api_UnfollowRoomDone"]));
+        }
+
+        [Authorize]
+        [HttpGet("theo-doi")]
+        public async Task<ActionResult<List<RoomListItemDto>>> DanhSachTheoDoi()
+        {
+            var user = await CurrentUserAsync();
+            if (user == null) return Unauthorized();
+            if (user.TrangThaiKhoa) return StatusCode(403, new ApiError(Localizer["Api_AccountLocked"]));
+
+            var danhSach = await _theoDoi.DanhSachPhongTheoDoiAsync(user.Id);
+            var dich = await _dich.TaoHamDichAsync(danhSach.SelectMany(p => new[] { p.MoTa, p.DiaChi }));
+            var dangTheoDoi = danhSach.Select(p => p.Id).ToHashSet();
+
+            return Ok(danhSach
+                .Select(p => ToListItem(new RoomMatch(p, 0, 0, 0), dich, dangTheoDoi))
+                .ToList());
         }
 
         [Authorize(Roles = "ChuTro")]
@@ -637,21 +692,17 @@ namespace Do_an_co_so.Api
         // Phòng đang bị giữ chỗ nhưng quá hạn thì nhả ra cho người khác (giống trang Details của web)
         private async Task XoaCocHetHanAsync(PhongTro room)
         {
-            if (!string.IsNullOrEmpty(room.NguoiDatCocId) && room.HanDatCoc.HasValue && room.HanDatCoc.Value < DateTime.Now)
-            {
-                room.NguoiDatCocId = null;
-                room.TienCoc = null;
-                room.HanDatCoc = null;
-                await _db.SaveChangesAsync();
-            }
-        }
+            if (string.IsNullOrEmpty(room.NguoiDatCocId) || room.HanDatCoc == null || room.HanDatCoc.Value >= DateTime.Now)
+                return;
 
-        private static string TrangThaiCua(PhongTro p)
-        {
-            if (p.DaChoThue) return "DaChoThue";
-            if (!string.IsNullOrEmpty(p.NguoiDatCocId) && p.HanDatCoc > DateTime.Now) return "DangGiuCho";
-            if (p.NgayHetHan.HasValue && p.NgayHetHan.Value < DateTime.Now) return "HetHienThi";
-            return "ConTrong";
+            var nguoiDaCoc = room.NguoiDatCocId;
+            room.NguoiDatCocId = null;
+            room.TienCoc = null;
+            room.HanDatCoc = null;
+            await _db.SaveChangesAsync();
+
+            // Slot vừa trống lại: báo cho những người đang theo dõi bài đăng này.
+            await _theoDoi.BaoCoiKhiCoSlotAsync(room, nguoiDaCoc);
         }
 
         private static List<string> TachAnh(string? hinhAnh) => string.IsNullOrEmpty(hinhAnh)
@@ -676,7 +727,8 @@ namespace Do_an_co_so.Api
             KhoangCachMet = t.KhoangCachMet
         };
 
-        private RoomListItemDto ToListItem(RoomMatch match, Func<string?, string>? dich = null)
+        private RoomListItemDto ToListItem(RoomMatch match, Func<string?, string>? dich = null,
+            HashSet<int>? dangTheoDoi = null)
         {
             var p = match.PhongTro;
             Func<string?, string> layBanDich = dich ?? (nguyenVan => nguyenVan ?? "");
@@ -705,8 +757,19 @@ namespace Do_an_co_so.Api
                 SoDanhGia = match.SoDanhGia,
                 ChuTroId = p.ChuTroId,
                 TenChuTro = p.ChuTro?.HoTen ?? p.ChuTro?.UserName,
-                TrangThai = TrangThaiCua(p)
+                TrangThai = PhongSlot.TrangThai(p),
+                ConSlot = PhongSlot.ConSlot(p),
+                DaTheoDoi = dangTheoDoi != null && dangTheoDoi.Contains(p.Id)
             };
+        }
+
+        // Tập bài đăng người đang gọi theo dõi; khách chưa đăng nhập nhận tập rỗng nên
+        // danh sách vẫn không phải truy vấn thêm bảng theo dõi.
+        private async Task<HashSet<int>> DangTheoDoiCua(IEnumerable<RoomMatch> ketQua)
+        {
+            var user = await TryCurrentUserAsync();
+            if (user == null) return new HashSet<int>();
+            return await _theoDoi.CacPhongDangTheoDoiAsync(user.Id, ketQua.Select(k => k.PhongTro.Id));
         }
         // Trả về khóa resx chứ không phải chữ Việt: người dùng bật English vẫn nhận
         // được danh sách trường thiếu bằng tiếng Anh.
