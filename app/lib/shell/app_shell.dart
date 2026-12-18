@@ -78,10 +78,7 @@ class _AppShellState extends State<AppShell> {
             tooltip: context.t('Trợ lý RoomFinder'),
             backgroundColor: Colors.amber.shade400,
             foregroundColor: Colors.black87,
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const TroLyAoScreen()),
-            ),
+            onPressed: () => moTroLyRoomFinderSheet(context),
             child: const Icon(Icons.smart_toy_outlined),
           ),
           if (hienDangPhong) ...[

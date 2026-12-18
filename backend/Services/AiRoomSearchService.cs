@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Do_an_co_so.Api.Dtos;
 using Do_an_co_so.Data;
 using Do_an_co_so.Models;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,12 @@ namespace Do_an_co_so.Services
         List<RoomMatch> Matches,
         List<string> CacTieuChi,
         string ThongBao,
-        bool UsedFallback);
+        bool UsedFallback,
+        string Intent = "search",
+        List<string>? GoiY = null,
+        string? LyDoCaNhanHoa = null,
+        string? LastTruongKey = null,
+        List<string>? LastKhuVuc = null);
 
     /// <summary>
     /// Phân tích mô tả tự nhiên bằng Gemini 2.5 Flash (kèm fallback regex/từ khóa tiếng Việt)
@@ -125,15 +131,40 @@ namespace Do_an_co_so.Services
             _logger = logger;
         }
 
-        public async Task<AiRoomSearchResult> SearchAsync(string moTa)
+        public Task<AiRoomSearchResult> SearchAsync(string moTa)
+            => SearchAsync(new AiRoomSearchRequest { MoTa = moTa }, null);
+
+        public async Task<AiRoomSearchResult> SearchAsync(AiRoomSearchRequest request, string? userId = null)
         {
-            var trimmed = (moTa ?? "").Trim();
+            var trimmed = (request?.MoTa ?? "").Trim();
+            var norm = NormalizeText(trimmed);
+
+            var faqOrClarify = TryHandleFaqOrClarify(norm);
+            if (faqOrClarify != null)
+            {
+                return faqOrClarify;
+            }
+
+            if (IsFollowupIntent(norm, request))
+            {
+                var followupResult = await HandleFollowupAsync(trimmed, norm, request!);
+                if (followupResult != null)
+                {
+                    return followupResult;
+                }
+            }
+
+            if (IsRecommendIntent(norm))
+            {
+                return await HandleRecommendAsync(trimmed, norm, request, userId);
+            }
+
             AiCriteria criteria;
             bool usedFallback;
 
             try
             {
-                (criteria, usedFallback) = await ExtractCriteriaWithFallbackAsync(trimmed);
+                (criteria, usedFallback) = await ExtractCriteriaWithFallbackAsync(trimmed, request?.LichSu);
             }
             catch (Exception ex)
             {
@@ -142,14 +173,22 @@ namespace Do_an_co_so.Services
                 usedFallback = true;
             }
 
-            var (matches, cacTieuChi, thongBao, daNoiLong) = await QueryRoomsAsync(criteria, trimmed);
+            UserPreferenceProfile? profile = null;
+            if (!string.IsNullOrWhiteSpace(userId) && criteria.LaYeuCauHopLe && criteria.SapXep == "mac_dinh")
+            {
+                profile = await LoadUserPreferenceProfileAsync(userId);
+            }
 
-            if (!usedFallback && criteria.LaYeuCauHopLe)
+            var (matches, cacTieuChi, thongBao, daNoiLong, intent, lastTruongKey, lastKhuVuc) =
+                await QueryRoomsAsync(criteria, trimmed, request, profile);
+
+            if (!usedFallback && criteria.LaYeuCauHopLe && matches.Count > 0)
             {
                 var apiKey = ResolveGeminiApiKey(_configuration);
                 if (!string.IsNullOrWhiteSpace(apiKey))
                 {
-                    var advised = await TryRankAndAdviseWithGeminiAsync(trimmed, matches, daNoiLong, apiKey);
+                    var advised = await TryRankAndAdviseWithGeminiAsync(
+                        trimmed, matches, daNoiLong, apiKey, profile?.BuildAnonymizedSummary());
                     if (advised != null)
                     {
                         matches = advised.Value.RankedMatches;
@@ -161,7 +200,17 @@ namespace Do_an_co_so.Services
                 }
             }
 
-            return new AiRoomSearchResult(matches, cacTieuChi, thongBao, usedFallback);
+            var goiY = BuildDynamicSuggestions(intent, criteria, matches, lastTruongKey);
+            return new AiRoomSearchResult(
+                matches,
+                cacTieuChi,
+                thongBao,
+                usedFallback,
+                Intent: intent,
+                GoiY: goiY,
+                LyDoCaNhanHoa: null,
+                LastTruongKey: lastTruongKey ?? request?.LastTruongKey,
+                LastKhuVuc: lastKhuVuc ?? request?.LastKhuVuc);
         }
 
         private const string Gemini35FlashLiteEndpoint =
@@ -178,12 +227,14 @@ namespace Do_an_co_so.Services
         // Tran cho CA vong thu noi tiep 3 endpoint cua mot lan goi, khong phai tran tung lan.
         private static readonly TimeSpan GeminiTotalTimeout = TimeSpan.FromSeconds(20);
 
-        private async Task<(AiCriteria Criteria, bool UsedFallback)> ExtractCriteriaWithFallbackAsync(string moTa)
+        private async Task<(AiCriteria Criteria, bool UsedFallback)> ExtractCriteriaWithFallbackAsync(
+            string moTa,
+            List<AiChatTurnDto>? lichSu = null)
         {
             var apiKey = ResolveGeminiApiKey(_configuration);
             if (!string.IsNullOrWhiteSpace(apiKey))
             {
-                var geminiCriteria = await TryExtractWithGeminiAsync(moTa, apiKey);
+                var geminiCriteria = await TryExtractWithGeminiAsync(moTa, apiKey, lichSu);
                 if (geminiCriteria != null)
                 {
                     NormalizeCriteria(geminiCriteria);
@@ -209,16 +260,21 @@ namespace Do_an_co_so.Services
             }
         }
 
-        private async Task<AiCriteria?> TryExtractWithGeminiAsync(string moTa, string apiKey)
+        private async Task<AiCriteria?> TryExtractWithGeminiAsync(
+            string moTa,
+            string apiKey,
+            List<AiChatTurnDto>? lichSu = null)
         {
             try
             {
+                var historyText = BuildAnonymizedHistoryBlock(lichSu);
                 var prompt =
                     "Bạn là bộ phân tích truy vấn tìm phòng trọ sinh viên tại TP.HCM cho hệ thống RoomFinder.\n" +
                     "Bảng PhongTro có các cột: MoTa (mô tả tự do: máy lạnh, gác lửng, chỗ để xe, không chung chủ, giờ giấc tự do, full nội thất...), " +
                     "DiaChi (địa chỉ gồm đường, phường, quận/TP Thủ Đức), Gia (VNĐ/tháng), ChieuDai & ChieuRong (mét -> diện tích = ChieuDai * ChieuRong), " +
                     "LoaiHinh ('PhongRieng' hoặc 'KyTucXa'), CoNhaVeSinh (bool: vệ sinh riêng), CoBanCong (bool: ban công).\n\n" +
-                    $"Hãy phân tích câu mô tả của người dùng: \"{moTa}\"\n\n" +
+                    historyText +
+                    $"Hãy phân tích câu mô tả hiện tại của người dùng: \"{moTa}\"\n\n" +
                     "Trả về DUY NHẤT 1 JSON object hợp lệ (không markdown) theo schema sau:\n" +
                     "{\n" +
                     "  \"laYeuCauHopLe\": boolean,\n" +
@@ -321,7 +377,8 @@ namespace Do_an_co_so.Services
             string moTa,
             List<RoomMatch> candidates,
             bool daNoiLong,
-            string apiKey)
+            string apiKey,
+            string? anonymizedProfileSummary = null)
         {
             if (candidates.Count == 0) return null;
 
@@ -351,9 +408,14 @@ namespace Do_an_co_so.Services
                     };
                 }).ToList();
 
+                var profileLine = string.IsNullOrWhiteSpace(anonymizedProfileSummary)
+                    ? ""
+                    : $"Sở thích ẩn danh của người dùng: {anonymizedProfileSummary}\n";
+
                 var prompt =
                     "Bạn là trợ lý tư vấn thuê phòng trọ RoomFinder.\n" +
                     $"Nhu cầu người dùng: \"{moTa}\"\n" +
+                    profileLine +
                     $"Trạng thái lọc DB: {(daNoiLong ? "Không có phòng khớp 100%, đây là các phòng gần nhất sau khi nới lỏng tiêu chí." : "Đã lọc được các phòng khớp tiêu chí.")}\n" +
                     $"Danh sách phòng ứng viên từ DB:\n{JsonSerializer.Serialize(topCandidates)}\n\n" +
                     "Hãy xếp hạng lại danh sách ID phòng từ phù hợp nhất đến ít phù hợp hơn theo ngữ cảnh câu hỏi, và viết lời tư vấn tiếng Việt tự nhiên, thân thiện, ngắn gọn (1-2 câu, nêu số phòng phù hợp và điểm nổi bật/lưu ý).\n" +
@@ -1098,36 +1160,42 @@ namespace Do_an_co_so.Services
             return chips;
         }
 
-        private async Task<(List<RoomMatch> Matches, List<string> CacTieuChi, string ThongBao, bool DaNoiLong)> QueryRoomsAsync(
+        private async Task<(
+            List<RoomMatch> Matches,
+            List<string> CacTieuChi,
+            string ThongBao,
+            bool DaNoiLong,
+            string Intent,
+            string? LastTruongKey,
+            List<string>? LastKhuVuc)> QueryRoomsAsync(
             AiCriteria c,
-            string rawQuery)
+            string rawQuery,
+            AiRoomSearchRequest? request = null,
+            UserPreferenceProfile? profile = null)
         {
-            var now = DateTime.Now;
-            var allAvailable = await _db.PhongTro
-                .Include(p => p.ChuTro)
-                .AsNoTracking()
-                .Where(p => p.DaChoThue == false)
-                .ToListAsync();
-
-            allAvailable = allAvailable
-                .Where(p => !p.NgayHetHan.HasValue || p.NgayHetHan.Value >= now)
-                .ToList();
-
             var matchedSchools = FindMatchedSchools(c.KhuVuc, c.TuKhoa, rawQuery);
+            var resolvedTruongKey = matchedSchools.MatchedKeywords.FirstOrDefault() ?? request?.LastTruongKey;
+            var resolvedKhuVuc = c.KhuVuc.Count > 0 ? c.KhuVuc : request?.LastKhuVuc;
 
-            // Tầng 1: Mô tả vô nghĩa hoặc ngoài lề thuê trọ -> gợi ý mặc định chống trắng màn hình
+            // Tầng 1: Mô tả vô nghĩa / không nhận diện được tiêu chí -> hỏi lại rõ ràng, KHÔNG đổ 6 phòng VIP
             if (!c.LaYeuCauHopLe)
             {
-                var suggested = SortRooms(allAvailable, "mac_dinh").Take(6).ToList();
-                var tier1Matches = await BuildRoomMatchesAsync(suggested, matchedSchools);
-                return (tier1Matches, new List<string> { "Gợi ý phòng nổi bật" }, ThongBaoKhongHopLe, false);
+                return (
+                    new List<RoomMatch>(),
+                    new List<string>(),
+                    "Bạn có thể cho tôi biết rõ hơn khu vực (hoặc trường học), mức giá và loại phòng bạn đang tìm không?",
+                    false,
+                    "clarify",
+                    resolvedTruongKey,
+                    resolvedKhuVuc);
             }
+
+            var allAvailable = await LoadAvailableRoomsAsync();
 
             // Tầng 2: Lọc chính xác theo toàn bộ tiêu chí và sắp xếp đúng SapXep
             var exactRooms = FilterRoomsExact(allAvailable, c, matchedSchools);
             if (exactRooms.Count == 0 && !string.IsNullOrWhiteSpace(c.TuKhoa))
             {
-                // Nếu từ khóa phụ diễn đạt khác mô tả DB (VD: "nấu ăn" vs "bếp riêng"), thử bỏ ràng buộc TuKhoa nhưng giữ nguyên khu vực/giá/tiện ích chính.
                 var withoutKw = new AiCriteria
                 {
                     LaYeuCauHopLe = c.LaYeuCauHopLe,
@@ -1150,23 +1218,48 @@ namespace Do_an_co_so.Services
 
             if (exactRooms.Count > 0)
             {
-                var sortedExact = SortRooms(exactRooms, c.SapXep);
+                var sortedExact = SortRooms(exactRooms, c.SapXep, profile);
                 var tier2Matches = await BuildRoomMatchesAsync(sortedExact, matchedSchools);
                 var chips = BuildCriteriaChips(c);
                 var thongBao = $"Tìm thấy {tier2Matches.Count} phòng phù hợp với mô tả của bạn.";
-                return (tier2Matches, chips, thongBao, false);
+                return (tier2Matches, chips, thongBao, false, "search", resolvedTruongKey, resolvedKhuVuc);
             }
 
-            // Tầng 3: Nới lỏng thông minh khi Tầng 2 ra 0 kết quả
+            // Tầng 3: Nới lỏng có điều kiện (chỉ nấc 3a-3c còn khớp KhuVuc hoặc LoaiHinh; KHÔNG đổ bừa 3d)
             var relaxedRooms = FilterRoomsRelaxed(allAvailable, c, matchedSchools);
-            var sortedRelaxed = SortRelaxedRooms(relaxedRooms, c).Take(6).ToList();
-            var tier3Matches = await BuildRoomMatchesAsync(sortedRelaxed, matchedSchools);
-            var tier3Chips = BuildCriteriaChips(c, daNoiLong: true);
-            var tier3ThongBao = tier3Matches.Count > 0
-                ? ThongBaoNoiLong
-                : "Hiện hệ thống chưa có phòng trọ nào đang mở cho thuê.";
+            if (relaxedRooms.Count > 0)
+            {
+                var sortedRelaxed = SortRelaxedRooms(relaxedRooms, c, profile).Take(6).ToList();
+                var tier3Matches = await BuildRoomMatchesAsync(sortedRelaxed, matchedSchools);
+                var tier3Chips = BuildCriteriaChips(c, daNoiLong: true);
+                return (tier3Matches, tier3Chips, ThongBaoNoiLong, true, "search", resolvedTruongKey, resolvedKhuVuc);
+            }
 
-            return (tier3Matches, tier3Chips, tier3ThongBao, tier3Matches.Count > 0);
+            var emptyMsg = allAvailable.Count == 0
+                ? "Hiện hệ thống chưa có phòng trọ nào đang mở cho thuê."
+                : "Chưa tìm thấy phòng phù hợp với tiêu chí của bạn. Bạn thử nới mức giá hoặc chọn khu vực lân cận xem sao nhé!";
+            return (
+                new List<RoomMatch>(),
+                BuildCriteriaChips(c),
+                emptyMsg,
+                false,
+                "empty",
+                resolvedTruongKey,
+                resolvedKhuVuc);
+        }
+
+        private async Task<List<PhongTro>> LoadAvailableRoomsAsync()
+        {
+            var now = DateTime.Now;
+            var rooms = await _db.PhongTro
+                .Include(p => p.ChuTro)
+                .AsNoTracking()
+                .Where(p => p.DaChoThue == false)
+                .ToListAsync();
+
+            return rooms
+                .Where(p => !p.NgayHetHan.HasValue || p.NgayHetHan.Value >= now)
+                .ToList();
         }
 
         private static List<PhongTro> FilterRoomsExact(
@@ -1265,25 +1358,36 @@ namespace Do_an_co_so.Services
                 if (byType.Count > 0) return byType;
             }
 
-            // Bước 3d: Trả toàn bộ phòng khả dụng để chọn top 6 gần nhất
-            return rooms;
+            // Không rơi xuống 3d đổ bừa phòng không liên quan
+            return new List<PhongTro>();
         }
 
-        private static List<PhongTro> SortRooms(List<PhongTro> rooms, string sapXep)
+        private static List<PhongTro> SortRooms(
+            List<PhongTro> rooms,
+            string sapXep,
+            UserPreferenceProfile? profile = null)
         {
             return sapXep switch
             {
                 "gia_giam" => rooms.OrderByDescending(p => p.Gia).ThenByDescending(p => p.IsVip).ThenByDescending(p => p.Id).ToList(),
                 "gia_tang" => rooms.OrderBy(p => p.Gia).ThenByDescending(p => p.IsVip).ThenByDescending(p => p.Id).ToList(),
                 "moi_nhat" => rooms.OrderByDescending(p => p.Id).ToList(),
-                _ => rooms.OrderByDescending(p => p.IsVip).ThenByDescending(p => p.Id).ToList()
+                _ => profile is { HasSignals: true }
+                    ? rooms.OrderByDescending(p => p.IsVip)
+                           .ThenByDescending(p => ScoreRoomAgainstProfile(p, profile))
+                           .ThenByDescending(p => p.Id)
+                           .ToList()
+                    : rooms.OrderByDescending(p => p.IsVip).ThenByDescending(p => p.Id).ToList()
             };
         }
 
-        private static List<PhongTro> SortRelaxedRooms(List<PhongTro> rooms, AiCriteria c)
+        private static List<PhongTro> SortRelaxedRooms(
+            List<PhongTro> rooms,
+            AiCriteria c,
+            UserPreferenceProfile? profile = null)
         {
             if (c.SapXep != "mac_dinh")
-                return SortRooms(rooms, c.SapXep);
+                return SortRooms(rooms, c.SapXep, profile);
 
             if (c.GiaMax.HasValue)
             {
@@ -1294,7 +1398,993 @@ namespace Do_an_co_so.Services
                     .ToList();
             }
 
-            return SortRooms(rooms, "mac_dinh");
+            return SortRooms(rooms, "mac_dinh", profile);
+        }
+
+        // ================================ INTENT, CÁ NHÂN HÓA & HỎI NỐI ================================
+
+        private static readonly HashSet<string> GreetingPhrases = new(StringComparer.Ordinal)
+        {
+            "hi", "hello", "hey", "alo", "chao", "xin chao", "chao ban", "chao tro ly"
+        };
+
+        private static readonly HashSet<string> VagueIntentPhrases = new(StringComparer.Ordinal)
+        {
+            "tim phong", "toi muon tim phong", "muon tim phong", "can thue tro",
+            "can tim tro", "tim tro", "cho o", "i want to find a room", "find a room", "find room"
+        };
+
+        private static readonly string[] FaqPhrases =
+        {
+            "tim sao", "tim the nao", "tim nhu the nao", "cach tim", "cach dung",
+            "cach su dung", "huong dan", "dung sao", "sai sao", "xai sao",
+            "help", "how to use", "how to search", "cach tim phong hieu qua",
+            "cach xem chi tiet phong", "doi ngon ngu o dau", "where to change language",
+            "how to view room details", "how to search effectively"
+        };
+
+        private static AiRoomSearchResult? TryHandleFaqOrClarify(string norm)
+        {
+            if (string.IsNullOrWhiteSpace(norm) || VagueIntentPhrases.Contains(norm))
+            {
+                return new AiRoomSearchResult(
+                    new List<RoomMatch>(),
+                    new List<string>(),
+                    "Bạn có thể cho tôi biết khu vực (hoặc trường học), mức giá và loại phòng mà bạn muốn tìm không?",
+                    false,
+                    Intent: "clarify",
+                    GoiY: new List<string>
+                    {
+                        "Phòng gần HUTECH dưới 3 triệu",
+                        "Phòng dưới 4 triệu Bình Thạnh",
+                        "Ký túc xá giá rẻ gần trường",
+                        "Phòng phù hợp với tôi"
+                    });
+            }
+
+            if (GreetingPhrases.Contains(norm))
+            {
+                return new AiRoomSearchResult(
+                    new List<RoomMatch>(),
+                    new List<string>(),
+                    "Chào bạn 👋! Bạn hãy nhập khu vực/trường học, mức giá và loại phòng mong muốn, hoặc hỏi \"Phòng phù hợp với tôi\" để mình gợi ý nhanh nhé.",
+                    false,
+                    Intent: "faq",
+                    GoiY: new List<string>
+                    {
+                        "Phòng phù hợp với tôi",
+                        "Phòng gần HUTECH dưới 3 triệu",
+                        "Phòng dưới 4 triệu Bình Thạnh",
+                        "Ký túc xá giá rẻ gần trường"
+                    });
+            }
+
+            if (norm.Contains("chi tiet phong") || norm.Contains("room details"))
+            {
+                return new AiRoomSearchResult(
+                    new List<RoomMatch>(),
+                    new List<string>(),
+                    "Khi trợ lý gợi ý phòng, bạn bấm nút \"Xem chi tiết\" trên thẻ phòng để xem đầy đủ ảnh, giá điện nước, bản đồ, đánh giá và liên hệ chủ trọ.",
+                    false,
+                    Intent: "faq",
+                    GoiY: new List<string>
+                    {
+                        "Phòng phù hợp với tôi",
+                        "Phòng gần HUTECH dưới 3 triệu",
+                        "Phòng dưới 4 triệu Bình Thạnh",
+                        "Phòng trống mới đăng"
+                    });
+            }
+
+            if (norm.Contains("ngon ngu") || norm.Contains("language"))
+            {
+                return new AiRoomSearchResult(
+                    new List<RoomMatch>(),
+                    new List<string>(),
+                    "Bạn có thể đổi ngôn ngữ VI / EN ở nút chuyển ngôn ngữ trên thanh điều hướng (Web) hoặc mục Cá nhân (App). Hệ thống vẫn hiểu và tìm chính xác.",
+                    false,
+                    Intent: "faq",
+                    GoiY: new List<string>
+                    {
+                        "Phòng phù hợp với tôi",
+                        "Phòng gần HUTECH dưới 3 triệu",
+                        "Phòng riêng có vệ sinh riêng",
+                        "Phòng trống mới đăng"
+                    });
+            }
+
+            var wordCount = norm.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+            var hasCriteriaToken = Regex.IsMatch(
+                norm,
+                @"(\d|\b(hutech|quan|q\s*\d|thu duc|binh thanh|go vap|tan binh|tan phu|phu nhuan|trieu|tr|cu|gia|duoi|tren|ky tuc xa|ktx|phong rieng|phong trong|moi dang|ve sinh|ban cong|may lanh|gac|studio|noi that|gan truong|phu hop)\b)");
+
+            if (wordCount <= 7 && !hasCriteriaToken && FaqPhrases.Any(p => norm == p || norm.Contains(p)))
+            {
+                return new AiRoomSearchResult(
+                    new List<RoomMatch>(),
+                    new List<string>(),
+                    "Bạn chỉ cần nhập tự nhiên khu vực/trường học, tầm giá và tiện ích (VD: \"Phòng gần HUTECH dưới 3 triệu, vệ sinh riêng\"), hoặc hỏi tiếp về các phòng vừa xem như \"cái nào rẻ nhất?\", \"điện nước bao nhiêu?\".",
+                    false,
+                    Intent: "faq",
+                    GoiY: new List<string>
+                    {
+                        "Phòng phù hợp với tôi",
+                        "Phòng gần HUTECH dưới 3 triệu",
+                        "Phòng dưới 4 triệu Bình Thạnh",
+                        "Ký túc xá giá rẻ gần trường"
+                    });
+            }
+
+            return null;
+        }
+
+        private static bool IsRecommendIntent(string norm)
+        {
+            if (string.IsNullOrWhiteSpace(norm)) return false;
+            return ContainsAny(
+                norm,
+                "phu hop voi toi",
+                "phu hop voi minh",
+                "goi y cho toi",
+                "goi y cho minh",
+                "hop voi toi",
+                "hop voi minh",
+                "danh cho toi",
+                "danh cho minh",
+                "phong nao hop",
+                "nen chon phong nao",
+                "tu van cho toi",
+                "sinh vien nam 1 nen o dau",
+                "rooms suited for me",
+                "recommended for me");
+        }
+
+        private static bool IsFollowupIntent(string norm, AiRoomSearchRequest? request)
+        {
+            if (string.IsNullOrWhiteSpace(norm) || request == null) return false;
+            var hasLastRooms = request.LastRoomIds != null && request.LastRoomIds.Count > 0;
+            var hasCheaperContext = hasLastRooms || request.LastGiaMax.HasValue;
+
+            if (hasCheaperContext && ContainsAny(
+                    norm,
+                    "re hon", "thap hon", "mem hon", "gia re hon", "re hon chut", "phong nao re hon", "cheaper"))
+            {
+                return true;
+            }
+
+            if (!hasLastRooms) return false;
+
+            if (Regex.IsMatch(norm, @"\b(phong\s*(?:dau|thu\s*[1-9]|so\s*[1-9]|cuoi)|cai\s*(?:dau|thu\s*[1-9]|so\s*[1-9]|cuoi)|id\s*\d+)\b"))
+            {
+                return true;
+            }
+
+            return ContainsAny(
+                norm,
+                "cai nao re nhat", "phong nao re nhat", "re nhat",
+                "cai nao dat nhat", "dat nhat", "mac nhat",
+                "rong nhat", "lon nhat", "gan nhat", "so sanh",
+                "dien nuoc", "gia dien", "gia nuoc", "tien dien", "tien nuoc",
+                "tien coc", "dat coc", "giu phong", "bao nhieu m2", "dien tich",
+                "tien ich xung quanh", "xung quanh co gi", "gan do co gi",
+                "cach bao nhieu", "bao xa", "may km", "bao nhieu km", "khoang cach",
+                "co ban cong khong", "co may lanh khong", "co ve sinh rieng khong");
+        }
+
+        private async Task<AiRoomSearchResult?> HandleFollowupAsync(
+            string rawQuery,
+            string norm,
+            AiRoomSearchRequest request)
+        {
+            var lastIds = (request.LastRoomIds ?? new List<int>())
+                .Where(id => id > 0)
+                .Distinct()
+                .Take(15)
+                .ToList();
+
+            // Nhánh "rẻ hơn chút đi / có phòng nào rẻ hơn không"
+            if (ContainsAny(norm, "re hon", "thap hon", "mem hon", "gia re hon", "cheaper"))
+            {
+                var allAvailable = await LoadAvailableRoomsAsync();
+                decimal? targetMax = null;
+                if (lastIds.Count > 0)
+                {
+                    var prevPrices = await _db.PhongTro
+                        .AsNoTracking()
+                        .Where(p => lastIds.Contains(p.Id))
+                        .Select(p => p.Gia)
+                        .ToListAsync();
+                    if (prevPrices.Count > 0)
+                    {
+                        targetMax = Math.Max(500_000m, prevPrices.Min() - 100_000m);
+                    }
+                }
+                else if (request.LastGiaMax.HasValue)
+                {
+                    targetMax = Math.Max(500_000m, request.LastGiaMax.Value - 500_000m);
+                }
+
+                var khuVuc = request.LastKhuVuc != null ? NormalizeAreas(request.LastKhuVuc) : new List<string>();
+                var matchedSchools = FindMatchedSchools(khuVuc, request.LastTruongKey, rawQuery);
+                if (khuVuc.Count == 0 && !string.IsNullOrWhiteSpace(request.LastTruongKey))
+                {
+                    foreach (var (kw, _, defaultAreas, _) in TruongMappings)
+                    {
+                        if (kw.Equals(request.LastTruongKey, StringComparison.OrdinalIgnoreCase))
+                        {
+                            khuVuc.AddRange(defaultAreas);
+                            break;
+                        }
+                    }
+                    khuVuc = NormalizeAreas(khuVuc);
+                }
+
+                var cheaperCriteria = new AiCriteria
+                {
+                    LaYeuCauHopLe = true,
+                    KhuVuc = khuVuc,
+                    GiaMax = targetMax,
+                    SapXep = "gia_tang"
+                };
+
+                var found = FilterRoomsExact(allAvailable, cheaperCriteria, matchedSchools);
+                var sorted = SortRooms(found, "gia_tang").Take(6).ToList();
+                var matches = await BuildRoomMatchesAsync(sorted, matchedSchools);
+                var truongKey = matchedSchools.MatchedKeywords.FirstOrDefault() ?? request.LastTruongKey;
+
+                if (matches.Count > 0)
+                {
+                    var msg = targetMax.HasValue
+                        ? $"Tìm thấy {matches.Count} phòng giá rẻ hơn (≤ {FormatVnd(targetMax.Value)}):"
+                        : $"Tìm thấy {matches.Count} phòng theo mức giá thấp đến cao:";
+                    return new AiRoomSearchResult(
+                        matches,
+                        BuildCriteriaChips(cheaperCriteria),
+                        msg,
+                        false,
+                        Intent: "followup",
+                        GoiY: BuildDynamicSuggestions("followup", cheaperCriteria, matches, truongKey),
+                        LastTruongKey: truongKey,
+                        LastKhuVuc: khuVuc.Count > 0 ? khuVuc : request.LastKhuVuc);
+                }
+
+                return new AiRoomSearchResult(
+                    new List<RoomMatch>(),
+                    BuildCriteriaChips(cheaperCriteria),
+                    targetMax.HasValue
+                        ? $"Chưa có phòng nào còn trống rẻ hơn mức {FormatVnd(targetMax.Value)} ở khu vực vừa rồi."
+                        : "Chưa có phòng nào rẻ hơn ở khu vực vừa rồi.",
+                    false,
+                    Intent: "empty",
+                    GoiY: new List<string>
+                    {
+                        "Ký túc xá giá rẻ gần trường",
+                        "Phòng trống gần Thủ Đức",
+                        "Phòng phù hợp với tôi",
+                        "Phòng trống mới đăng"
+                    },
+                    LastTruongKey: truongKey,
+                    LastKhuVuc: khuVuc.Count > 0 ? khuVuc : request.LastKhuVuc);
+            }
+
+            if (lastIds.Count == 0) return null;
+
+            var roomsMap = await _db.PhongTro
+                .Include(p => p.ChuTro)
+                .AsNoTracking()
+                .Where(p => lastIds.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id);
+
+            var orderedRooms = lastIds
+                .Where(roomsMap.ContainsKey)
+                .Select(id => roomsMap[id])
+                .ToList();
+
+            if (orderedRooms.Count == 0) return null;
+
+            var matchedSchoolsFollow = FindMatchedSchools(
+                request.LastKhuVuc ?? new List<string>(),
+                request.LastTruongKey,
+                rawQuery);
+            var truongKeyFollow = matchedSchoolsFollow.MatchedKeywords.FirstOrDefault() ?? request.LastTruongKey;
+            var matchesAll = await BuildRoomMatchesAsync(orderedRooms, matchedSchoolsFollow);
+
+            // Hỏi so sánh nhanh: rẻ nhất / đắt nhất / rộng nhất / gần nhất
+            if (ContainsAny(norm, "re nhat", "gia thap nhat"))
+            {
+                var best = matchesAll.OrderBy(m => m.PhongTro.Gia).First();
+                var text = $"Trong {matchesAll.Count} phòng vừa xem, phòng rẻ nhất là \"{ShortDesc(best.PhongTro.MoTa)}\" với giá {FormatVnd(best.PhongTro.Gia)}/tháng tại {best.PhongTro.DiaChi}.";
+                return new AiRoomSearchResult(
+                    new List<RoomMatch> { best },
+                    new List<string>(),
+                    text,
+                    false,
+                    Intent: "followup",
+                    GoiY: BuildDynamicSuggestions("followup", new AiCriteria(), new List<RoomMatch> { best }, truongKeyFollow),
+                    LastTruongKey: truongKeyFollow,
+                    LastKhuVuc: request.LastKhuVuc);
+            }
+
+            if (ContainsAny(norm, "dat nhat", "mac nhat", "gia cao nhat"))
+            {
+                var best = matchesAll.OrderByDescending(m => m.PhongTro.Gia).First();
+                var text = $"Trong {matchesAll.Count} phòng vừa xem, phòng giá cao nhất là \"{ShortDesc(best.PhongTro.MoTa)}\" với giá {FormatVnd(best.PhongTro.Gia)}/tháng.";
+                return new AiRoomSearchResult(
+                    new List<RoomMatch> { best },
+                    new List<string>(),
+                    text,
+                    false,
+                    Intent: "followup",
+                    GoiY: BuildDynamicSuggestions("followup", new AiCriteria(), new List<RoomMatch> { best }, truongKeyFollow),
+                    LastTruongKey: truongKeyFollow,
+                    LastKhuVuc: request.LastKhuVuc);
+            }
+
+            if (ContainsAny(norm, "rong nhat", "lon nhat"))
+            {
+                var withArea = matchesAll
+                    .Where(m => m.PhongTro.ChieuDai is > 0 && m.PhongTro.ChieuRong is > 0)
+                    .OrderByDescending(m => m.PhongTro.ChieuDai!.Value * m.PhongTro.ChieuRong!.Value)
+                    .FirstOrDefault();
+
+                if (withArea == null)
+                {
+                    return new AiRoomSearchResult(
+                        matchesAll,
+                        new List<string>(),
+                        "Các phòng vừa xem hiện chưa cập nhật kích thước dài × rộng nên chưa so sánh được diện tích.",
+                        false,
+                        Intent: "followup",
+                        GoiY: BuildDynamicSuggestions("followup", new AiCriteria(), matchesAll, truongKeyFollow),
+                        LastTruongKey: truongKeyFollow,
+                        LastKhuVuc: request.LastKhuVuc);
+                }
+
+                var area = withArea.PhongTro.ChieuDai!.Value * withArea.PhongTro.ChieuRong!.Value;
+                return new AiRoomSearchResult(
+                    new List<RoomMatch> { withArea },
+                    new List<string>(),
+                    $"Phòng rộng nhất trong danh sách vừa xem là \"{ShortDesc(withArea.PhongTro.MoTa)}\" ({area:0.#} m², giá {FormatVnd(withArea.PhongTro.Gia)}/tháng).",
+                    false,
+                    Intent: "followup",
+                    GoiY: BuildDynamicSuggestions("followup", new AiCriteria(), new List<RoomMatch> { withArea }, truongKeyFollow),
+                    LastTruongKey: truongKeyFollow,
+                    LastKhuVuc: request.LastKhuVuc);
+            }
+
+            if (ContainsAny(norm, "gan nhat"))
+            {
+                var withDist = matchesAll.Where(m => m.KhoangCach > 0).OrderBy(m => m.KhoangCach).FirstOrDefault();
+                if (withDist == null)
+                {
+                    return new AiRoomSearchResult(
+                        matchesAll,
+                        new List<string>(),
+                        "Chưa có mốc trường học hoặc tọa độ phòng để đo khoảng cách gần nhất. Bạn thử hỏi kèm tên trường (VD: \"cách HUTECH bao nhiêu km\") nhé.",
+                        false,
+                        Intent: "followup",
+                        GoiY: BuildDynamicSuggestions("followup", new AiCriteria(), matchesAll, truongKeyFollow),
+                        LastTruongKey: truongKeyFollow,
+                        LastKhuVuc: request.LastKhuVuc);
+                }
+
+                return new AiRoomSearchResult(
+                    new List<RoomMatch> { withDist },
+                    new List<string>(),
+                    $"Phòng gần trường nhất là \"{ShortDesc(withDist.PhongTro.MoTa)}\" (~{withDist.KhoangCach:0.0} km, giá {FormatVnd(withDist.PhongTro.Gia)}/tháng).",
+                    false,
+                    Intent: "followup",
+                    GoiY: BuildDynamicSuggestions("followup", new AiCriteria(), new List<RoomMatch> { withDist }, truongKeyFollow),
+                    LastTruongKey: truongKeyFollow,
+                    LastKhuVuc: request.LastKhuVuc);
+            }
+
+            // Hỏi chi tiết 1 phòng cụ thể ("phòng đầu", "phòng số 2", "id 5") hoặc top 3 phòng vừa xem
+            var targetMatches = SelectReferencedRooms(norm, matchesAll);
+            var targetIds = targetMatches.Select(m => m.PhongTro.Id).ToList();
+            var amenitiesByRoom = await _db.TienIchXungQuanh
+                .AsNoTracking()
+                .Where(t => targetIds.Contains(t.PhongTroId))
+                .OrderBy(t => t.KhoangCachMet)
+                .ToListAsync();
+
+            var lines = new List<string>();
+            foreach (var m in targetMatches.Take(3))
+            {
+                lines.Add(FormatRoomFactsLine(m, norm, amenitiesByRoom.Where(a => a.PhongTroId == m.PhongTro.Id).ToList()));
+            }
+
+            return new AiRoomSearchResult(
+                targetMatches.Count == 1 ? targetMatches : new List<RoomMatch>(),
+                new List<string>(),
+                string.Join("\n", lines),
+                false,
+                Intent: "followup",
+                GoiY: BuildDynamicSuggestions("followup", new AiCriteria(), targetMatches, truongKeyFollow),
+                LastTruongKey: truongKeyFollow,
+                LastKhuVuc: request.LastKhuVuc);
+        }
+
+        private static List<RoomMatch> SelectReferencedRooms(string norm, List<RoomMatch> matches)
+        {
+            var idMatch = Regex.Match(norm, @"\bid\s*(\d+)\b");
+            if (idMatch.Success && int.TryParse(idMatch.Groups[1].Value, out var explicitId))
+            {
+                var found = matches.FirstOrDefault(m => m.PhongTro.Id == explicitId);
+                if (found != null) return new List<RoomMatch> { found };
+            }
+
+            if (ContainsAny(norm, "phong dau", "cai dau", "phong thu 1", "phong so 1", "cai thu 1", "cai so 1"))
+            {
+                return new List<RoomMatch> { matches[0] };
+            }
+
+            if (ContainsAny(norm, "phong cuoi", "cai cuoi"))
+            {
+                return new List<RoomMatch> { matches[^1] };
+            }
+
+            var ordMatch = Regex.Match(norm, @"\b(?:phong|cai)\s*(?:thu|so)\s*(\d+)\b");
+            if (ordMatch.Success && int.TryParse(ordMatch.Groups[1].Value, out var idx) && idx >= 1 && idx <= matches.Count)
+            {
+                return new List<RoomMatch> { matches[idx - 1] };
+            }
+
+            // Nếu câu hỏi về 1 phòng mà không nói số thứ tự, lấy tối đa 3 phòng đầu để trả lời gọn
+            return matches.Take(3).ToList();
+        }
+
+        private static string FormatRoomFactsLine(RoomMatch m, string norm, List<TienIchXungQuanh> amenities)
+        {
+            var p = m.PhongTro;
+            var parts = new List<string>();
+
+            var askUtility = ContainsAny(norm, "dien nuoc", "gia dien", "gia nuoc", "tien dien", "tien nuoc");
+            var askDeposit = ContainsAny(norm, "tien coc", "dat coc", "giu phong");
+            var askArea = ContainsAny(norm, "dien tich", "bao nhieu m2", "rong");
+            var askDist = ContainsAny(norm, "cach bao nhieu", "bao xa", "may km", "bao nhieu km", "khoang cach");
+            var askAmenities = ContainsAny(norm, "tien ich xung quanh", "xung quanh", "gan do co gi");
+            var askFeatures = ContainsAny(norm, "ban cong", "may lanh", "dieu hoa", "ve sinh");
+
+            if (askUtility || (!askDeposit && !askArea && !askDist && !askAmenities && !askFeatures))
+            {
+                var dien = p.GiaDien is > 0 ? $"{FormatVnd(p.GiaDien.Value)}/kWh" : "chưa cập nhật";
+                var nuoc = p.GiaNuoc is > 0 ? $"{FormatVnd(p.GiaNuoc.Value)}/m³" : "chưa cập nhật";
+                parts.Add($"Điện: {dien}, Nước: {nuoc}");
+            }
+
+            if (askDeposit)
+            {
+                var coc = p.TienCoc is > 0 ? FormatVnd(p.TienCoc.Value) : "chưa cập nhật";
+                var giu = p.SoNgayGiuPhong is > 0 ? $"{p.SoNgayGiuPhong.Value} ngày" : "chưa cập nhật";
+                parts.Add($"Tiền cọc hiện tại: {coc} (giữ phòng: {giu})");
+            }
+
+            if (askArea)
+            {
+                var dt = (p.ChieuDai is > 0 && p.ChieuRong is > 0)
+                    ? $"{(p.ChieuDai.Value * p.ChieuRong.Value):0.#} m² ({p.ChieuDai:0.#}×{p.ChieuRong:0.#}m)"
+                    : "chưa cập nhật";
+                parts.Add($"Diện tích: {dt}");
+            }
+
+            if (askDist)
+            {
+                var kc = m.KhoangCach > 0
+                    ? $"~{m.KhoangCach:0.0} km"
+                    : "chưa cập nhật (thiếu tọa độ hoặc mốc trường)";
+                parts.Add($"Cách trường: {kc}");
+            }
+
+            if (askFeatures)
+            {
+                var moTaNorm = NormalizeText(p.MoTa);
+                var mayLanh = ContainsAny(moTaNorm, "may lanh", "dieu hoa", "inverter") ? "có nhắc trong mô tả" : "chưa cập nhật trong mô tả";
+                parts.Add($"Vệ sinh riêng: {(p.CoNhaVeSinh ? "Có" : "Không")}, Ban công: {(p.CoBanCong ? "Có" : "Không")}, Máy lạnh: {mayLanh}");
+            }
+
+            if (askAmenities)
+            {
+                if (amenities.Count == 0)
+                {
+                    parts.Add("Tiện ích xung quanh: chưa cập nhật");
+                }
+                else
+                {
+                    var top = amenities
+                        .Take(4)
+                        .Select(a => $"{(string.IsNullOrWhiteSpace(a.Ten) ? a.Loai : a.Ten)} ({a.KhoangCachMet}m)");
+                    parts.Add("Xung quanh: " + string.Join(", ", top));
+                }
+            }
+
+            if (parts.Count == 0)
+            {
+                parts.Add($"Giá: {FormatVnd(p.Gia)}/tháng");
+            }
+
+            return $"• {ShortDesc(p.MoTa)} ({FormatVnd(p.Gia)}/tháng): {string.Join(" | ", parts)}.";
+        }
+
+        private async Task<AiRoomSearchResult> HandleRecommendAsync(
+            string rawQuery,
+            string norm,
+            AiRoomSearchRequest? request,
+            string? userId)
+        {
+            AiCriteria explicitCriteria;
+            bool usedFallback;
+            try
+            {
+                (explicitCriteria, usedFallback) = await ExtractCriteriaWithFallbackAsync(rawQuery, request?.LichSu);
+            }
+            catch
+            {
+                explicitCriteria = SafeParseFallback(rawQuery);
+                usedFallback = true;
+            }
+
+            var hasExplicit = HasExplicitFilterCriteria(explicitCriteria);
+            var profile = !string.IsNullOrWhiteSpace(userId)
+                ? await LoadUserPreferenceProfileAsync(userId)
+                : UserPreferenceProfile.Empty;
+
+            if (!profile.HasSignals && !hasExplicit)
+            {
+                var coldMsg = string.IsNullOrWhiteSpace(userId)
+                    ? "Mình chưa có dữ liệu sở thích vì bạn chưa đăng nhập. Hãy đăng nhập (hoặc cho mình biết khu vực/trường học, tầm giá và loại phòng) để mình gợi ý chuẩn hơn nhé!"
+                    : "Tài khoản của bạn chưa có dữ liệu sở thích (hồ sơ ở ghép, phòng theo dõi hoặc lịch xem phòng). Hãy cho mình biết khu vực/trường học, tầm giá và loại phòng bạn muốn nhé!";
+                return new AiRoomSearchResult(
+                    new List<RoomMatch>(),
+                    new List<string>(),
+                    coldMsg,
+                    usedFallback,
+                    Intent: "clarify",
+                    GoiY: new List<string>
+                    {
+                        "Phòng gần HUTECH dưới 3 triệu",
+                        "Phòng dưới 4 triệu Bình Thạnh",
+                        "Ký túc xá giá rẻ gần trường",
+                        "Phòng riêng có vệ sinh riêng"
+                    });
+            }
+
+            var allAvailable = await LoadAvailableRoomsAsync();
+            var matchedSchools = FindMatchedSchools(explicitCriteria.KhuVuc, explicitCriteria.TuKhoa, rawQuery);
+
+            var candidates = hasExplicit
+                ? FilterRoomsExact(allAvailable, explicitCriteria, matchedSchools)
+                : allAvailable;
+
+            if (candidates.Count == 0 && hasExplicit)
+            {
+                candidates = FilterRoomsRelaxed(allAvailable, explicitCriteria, matchedSchools);
+            }
+
+            if (candidates.Count == 0)
+            {
+                return new AiRoomSearchResult(
+                    new List<RoomMatch>(),
+                    BuildCriteriaChips(explicitCriteria),
+                    "Chưa tìm thấy phòng phù hợp với tiêu chí bạn vừa kết hợp. Bạn thử nới mức giá hoặc đổi khu vực nhé!",
+                    usedFallback,
+                    Intent: "empty",
+                    GoiY: BuildDynamicSuggestions("empty", explicitCriteria, new List<RoomMatch>(), null));
+            }
+
+            var rankedRooms = profile.HasSignals
+                ? candidates
+                    .OrderByDescending(p => ScoreRoomAgainstProfile(p, profile))
+                    .ThenByDescending(p => p.IsVip)
+                    .ThenByDescending(p => p.Id)
+                    .Take(6)
+                    .ToList()
+                : SortRooms(candidates, explicitCriteria.SapXep).Take(6).ToList();
+
+            var matches = await BuildRoomMatchesAsync(rankedRooms, matchedSchools);
+            var lyDo = profile.HasSignals ? profile.BuildReasonText() : null;
+            var thongBao = profile.HasSignals
+                ? $"Dựa trên hồ sơ của bạn, mình gợi ý {matches.Count} phòng phù hợp nhất:"
+                : $"Tìm thấy {matches.Count} phòng phù hợp với mô tả của bạn:";
+
+            if (!usedFallback && matches.Count > 0)
+            {
+                var apiKey = ResolveGeminiApiKey(_configuration);
+                if (!string.IsNullOrWhiteSpace(apiKey))
+                {
+                    var advised = await TryRankAndAdviseWithGeminiAsync(
+                        rawQuery,
+                        matches,
+                        false,
+                        apiKey,
+                        profile.HasSignals ? profile.BuildAnonymizedSummary() : null);
+                    if (advised != null)
+                    {
+                        matches = advised.Value.RankedMatches;
+                        if (!string.IsNullOrWhiteSpace(advised.Value.ThongBao))
+                        {
+                            thongBao = advised.Value.ThongBao;
+                        }
+                    }
+                }
+            }
+
+            var truongKey = matchedSchools.MatchedKeywords.FirstOrDefault() ?? request?.LastTruongKey;
+            var khuVuc = explicitCriteria.KhuVuc.Count > 0
+                ? explicitCriteria.KhuVuc
+                : (profile.KhuVucs.Count > 0 ? profile.KhuVucs.Take(2).ToList() : request?.LastKhuVuc);
+
+            return new AiRoomSearchResult(
+                matches,
+                BuildCriteriaChips(explicitCriteria),
+                thongBao,
+                usedFallback,
+                Intent: "recommend",
+                GoiY: BuildDynamicSuggestions("recommend", explicitCriteria, matches, truongKey),
+                LyDoCaNhanHoa: lyDo,
+                LastTruongKey: truongKey,
+                LastKhuVuc: khuVuc);
+        }
+
+        private static bool HasExplicitFilterCriteria(AiCriteria c)
+        {
+            return c.KhuVuc.Count > 0 ||
+                   c.GiaMin.HasValue ||
+                   c.GiaMax.HasValue ||
+                   c.DienTichMin.HasValue ||
+                   !string.IsNullOrWhiteSpace(c.LoaiHinh) ||
+                   c.CoNhaVeSinh == true ||
+                   c.CoBanCong == true ||
+                   c.CoMayLanh == true ||
+                   c.CoGacLung == true ||
+                   c.CoChoDeXe == true ||
+                   c.SapXep != "mac_dinh" ||
+                   !string.IsNullOrWhiteSpace(c.TuKhoa);
+        }
+
+        private async Task<UserPreferenceProfile> LoadUserPreferenceProfileAsync(string userId)
+        {
+            var profile = new UserPreferenceProfile();
+            var areaCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var prices = new List<decimal>();
+            var loaiHinhCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+
+            void AddAreasFromText(string? text, int weight)
+            {
+                if (string.IsNullOrWhiteSpace(text)) return;
+                var n = NormalizeText(text);
+                foreach (var (pattern, tenChuan) in KhuVucPatterns)
+                {
+                    if (Regex.IsMatch(n, pattern))
+                    {
+                        areaCounts[tenChuan] = areaCounts.GetValueOrDefault(tenChuan) + weight;
+                    }
+                }
+            }
+
+            // 1. HoSoOGheps (tín hiệu trực tiếp nhất về ngân sách & khu vực mong muốn)
+            var hoSo = await _db.HoSoOGheps
+                .AsNoTracking()
+                .FirstOrDefaultAsync(h => h.UserId == userId);
+
+            if (hoSo != null)
+            {
+                profile.Sources.Add("hồ sơ ở ghép");
+                AddAreasFromText(hoSo.KhuVucMongMuon, 3);
+                if (hoSo.NganSachToiDa > 0)
+                {
+                    prices.Add(hoSo.NganSachToiDa);
+                    profile.BudgetCap = hoSo.NganSachToiDa;
+                }
+                else if (hoSo.GiaChiaMoiNguoi is > 0)
+                {
+                    prices.Add(hoSo.GiaChiaMoiNguoi.Value);
+                    profile.BudgetCap = hoSo.GiaChiaMoiNguoi.Value;
+                }
+
+                profile.PreferNauAn = hoSo.CoNauAn;
+                profile.PreferPet = hoSo.CoNuoiPet;
+                if (!hoSo.DaCoPhong)
+                {
+                    loaiHinhCounts[nameof(LoaiHinhPhong.PhongRieng)] =
+                        loaiHinhCounts.GetValueOrDefault(nameof(LoaiHinhPhong.PhongRieng)) + 1;
+                }
+            }
+
+            // 2. TheoDoiPhongTros (hành vi quan tâm rõ nhất)
+            var theoDois = await _db.TheoDoiPhongTros
+                .Include(t => t.PhongTro)
+                .AsNoTracking()
+                .Where(t => t.NguoiDungId == userId && t.PhongTro != null)
+                .OrderByDescending(t => t.NgayTao)
+                .Take(20)
+                .ToListAsync();
+
+            if (theoDois.Count > 0)
+            {
+                profile.Sources.Add($"{theoDois.Count} phòng đang theo dõi");
+                var wcCount = 0;
+                var balconyCount = 0;
+                var acCount = 0;
+
+                foreach (var td in theoDois)
+                {
+                    var p = td.PhongTro;
+                    profile.FollowedRoomIds.Add(p.Id);
+                    prices.Add(p.Gia);
+                    AddAreasFromText(p.DiaChi, 2);
+                    var lh = p.LoaiHinh.ToString();
+                    loaiHinhCounts[lh] = loaiHinhCounts.GetValueOrDefault(lh) + 2;
+                    if (p.CoNhaVeSinh) wcCount++;
+                    if (p.CoBanCong) balconyCount++;
+                    if (ContainsAny(NormalizeText(p.MoTa), "may lanh", "dieu hoa", "inverter")) acCount++;
+                }
+
+                if (wcCount * 2 >= theoDois.Count) profile.PreferVeSinh = true;
+                if (balconyCount * 2 >= theoDois.Count) profile.PreferBanCong = true;
+                if (acCount * 2 >= theoDois.Count) profile.PreferMayLanh = true;
+            }
+
+            // 3. LichXemPhongs (tín hiệu quan tâm bổ sung)
+            var lichXems = await _db.LichXemPhongs
+                .Include(l => l.PhongTro)
+                .AsNoTracking()
+                .Where(l => l.NguoiDatId == userId && l.PhongTro != null)
+                .OrderByDescending(l => l.NgayTao)
+                .Take(10)
+                .ToListAsync();
+
+            if (lichXems.Count > 0)
+            {
+                profile.Sources.Add($"{lichXems.Count} lịch xem phòng");
+                foreach (var lx in lichXems)
+                {
+                    var p = lx.PhongTro;
+                    prices.Add(p.Gia);
+                    AddAreasFromText(p.DiaChi, 1);
+                    var lh = p.LoaiHinh.ToString();
+                    loaiHinhCounts[lh] = loaiHinhCounts.GetValueOrDefault(lh) + 1;
+                }
+            }
+
+            // 4. DanhGias >= 4 sao (nếu chưa có 2 nguồn chính hoặc làm tín hiệu phụ)
+            var danhGiaCao = await _db.DanhGias
+                .Include(d => d.PhongTro)
+                .AsNoTracking()
+                .Where(d => d.UserId == userId && d.Sao >= 4 && d.PhongTro != null)
+                .OrderByDescending(d => d.NgayTao)
+                .Take(10)
+                .ToListAsync();
+
+            if (danhGiaCao.Count > 0)
+            {
+                if (profile.Sources.Count == 0) profile.Sources.Add("các phòng bạn đánh giá cao");
+                foreach (var dg in danhGiaCao)
+                {
+                    var p = dg.PhongTro!;
+                    prices.Add(p.Gia);
+                    AddAreasFromText(p.DiaChi, 1);
+                }
+            }
+
+            // 5. Fallback yếu nhất: chỉ tách tên quận/huyện từ AppUser.DiaChi (không giữ địa chỉ chi tiết)
+            if (areaCounts.Count == 0)
+            {
+                var userDiaChi = await _db.Users
+                    .AsNoTracking()
+                    .Where(u => u.Id == userId)
+                    .Select(u => u.DiaChi)
+                    .FirstOrDefaultAsync();
+
+                var beforeCount = areaCounts.Count;
+                AddAreasFromText(userDiaChi, 1);
+                if (areaCounts.Count > beforeCount)
+                {
+                    profile.Sources.Add("khu vực trong hồ sơ cá nhân");
+                }
+            }
+
+            profile.KhuVucs = areaCounts
+                .OrderByDescending(kv => kv.Value)
+                .Select(kv => kv.Key)
+                .Take(3)
+                .ToList();
+
+            if (prices.Count > 0)
+            {
+                profile.MinGia = prices.Min();
+                profile.MaxGia = prices.Max();
+                profile.AvgGia = prices.Average();
+            }
+
+            if (loaiHinhCounts.Count > 0)
+            {
+                profile.LoaiHinh = loaiHinhCounts.OrderByDescending(x => x.Value).First().Key;
+            }
+
+            return profile;
+        }
+
+        private static double ScoreRoomAgainstProfile(PhongTro p, UserPreferenceProfile profile)
+        {
+            double score = 0;
+
+            if (profile.KhuVucs.Count > 0)
+            {
+                var diaChiNorm = NormalizeText(p.DiaChi);
+                var moTaNorm = NormalizeText(p.MoTa);
+                var matchedIdx = -1;
+                for (var i = 0; i < profile.KhuVucs.Count; i++)
+                {
+                    if (MatchesSingleArea(profile.KhuVucs[i], diaChiNorm, moTaNorm, p, new MatchedSchoolGroup(new(), new(), new())))
+                    {
+                        matchedIdx = i;
+                        break;
+                    }
+                }
+                if (matchedIdx == 0) score += 35;
+                else if (matchedIdx > 0) score += 25;
+            }
+
+            var targetPrice = profile.BudgetCap ?? profile.AvgGia;
+            if (targetPrice is > 0)
+            {
+                var low = (profile.MinGia ?? targetPrice.Value) * 0.75m;
+                var high = (profile.MaxGia ?? targetPrice.Value) * 1.25m;
+                if (p.Gia >= low && p.Gia <= high)
+                {
+                    score += 25;
+                    var diffRatio = (double)(Math.Abs(p.Gia - targetPrice.Value) / targetPrice.Value);
+                    score += Math.Max(0, 10 * (1.0 - Math.Min(1.0, diffRatio)));
+                }
+                else if (p.Gia <= targetPrice.Value * 1.4m)
+                {
+                    score += 8;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(profile.LoaiHinh) &&
+                p.LoaiHinh.ToString().Equals(profile.LoaiHinh, StringComparison.Ordinal))
+            {
+                score += 15;
+            }
+
+            if (profile.PreferVeSinh && p.CoNhaVeSinh) score += 5;
+            if (profile.PreferBanCong && p.CoBanCong) score += 5;
+
+            var descNorm = NormalizeText(p.MoTa);
+            if (profile.PreferMayLanh && ContainsAny(descNorm, "may lanh", "dieu hoa", "inverter")) score += 4;
+            if (profile.PreferNauAn && ContainsAny(descNorm, "nau an", "ke bep", "bep")) score += 4;
+            if (profile.PreferPet && ContainsAny(descNorm, "thu cung", "nuoi meo", "nuoi cho", "pet")) score += 4;
+
+            if (!profile.FollowedRoomIds.Contains(p.Id)) score += 8;
+
+            return score;
+        }
+
+        private static List<string> BuildDynamicSuggestions(
+            string intent,
+            AiCriteria criteria,
+            List<RoomMatch> matches,
+            string? truongKey)
+        {
+            var list = new List<string>();
+            void Add(string s)
+            {
+                if (!string.IsNullOrWhiteSpace(s) && !list.Contains(s)) list.Add(s);
+            }
+
+            if (intent is "search" or "recommend" && matches.Count > 0)
+            {
+                if (matches.Count >= 2) Add("Cái nào rẻ nhất?");
+                Add("Phòng đầu điện nước bao nhiêu?");
+                Add("Có phòng nào rẻ hơn không?");
+                if (!string.IsNullOrWhiteSpace(truongKey))
+                    Add("Phòng đầu cách trường bao nhiêu km?");
+                else
+                    Add("Phòng phù hợp với tôi");
+            }
+            else if (intent == "followup")
+            {
+                Add("Phòng đầu tiền cọc bao nhiêu?");
+                Add("Phòng đầu tiện ích xung quanh có gì?");
+                Add("Có phòng nào rẻ hơn không?");
+                Add("Phòng phù hợp với tôi");
+            }
+            else if (intent == "empty")
+            {
+                if (criteria.GiaMax.HasValue)
+                {
+                    var bumpedM = Math.Ceiling((double)criteria.GiaMax.Value / 1_000_000d + 1d);
+                    Add($"Phòng dưới {bumpedM:0} triệu");
+                }
+                Add("Phòng dưới 4 triệu Bình Thạnh");
+                Add("Phòng trống gần Thủ Đức");
+                Add("Phòng phù hợp với tôi");
+            }
+            else
+            {
+                Add("Phòng phù hợp với tôi");
+                Add("Phòng gần HUTECH dưới 3 triệu");
+                Add("Phòng dưới 4 triệu Bình Thạnh");
+                Add("Ký túc xá giá rẻ gần trường");
+            }
+
+            return list.Take(4).ToList();
+        }
+
+        private static string BuildAnonymizedHistoryBlock(List<AiChatTurnDto>? lichSu)
+        {
+            if (lichSu == null || lichSu.Count == 0) return "";
+            var recent = lichSu
+                .Where(t => !string.IsNullOrWhiteSpace(t.Text))
+                .TakeLast(4)
+                .Select(t =>
+                {
+                    var role = t.Role.Equals("user", StringComparison.OrdinalIgnoreCase) ? "User" : "Assistant";
+                    var text = t.Text.Replace("\r", " ").Replace("\n", " ").Trim();
+                    if (text.Length > 180) text = text[..180] + "...";
+                    return $"- {role}: {text}";
+                })
+                .ToList();
+
+            return recent.Count == 0
+                ? ""
+                : "Ngữ cảnh hội thoại gần nhất (tối đa 4 lượt):\n" + string.Join("\n", recent) + "\n\n";
+        }
+
+        private static string ShortDesc(string? moTa)
+        {
+            var s = (moTa ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+            return s.Length <= 55 ? s : s[..52] + "...";
+        }
+
+        private sealed class UserPreferenceProfile
+        {
+            public static readonly UserPreferenceProfile Empty = new();
+
+            public List<string> Sources { get; } = new();
+            public List<string> KhuVucs { get; set; } = new();
+            public decimal? MinGia { get; set; }
+            public decimal? MaxGia { get; set; }
+            public decimal? AvgGia { get; set; }
+            public decimal? BudgetCap { get; set; }
+            public string? LoaiHinh { get; set; }
+            public bool PreferVeSinh { get; set; }
+            public bool PreferBanCong { get; set; }
+            public bool PreferMayLanh { get; set; }
+            public bool PreferNauAn { get; set; }
+            public bool PreferPet { get; set; }
+            public HashSet<int> FollowedRoomIds { get; } = new();
+
+            public bool HasSignals => Sources.Count > 0;
+
+            public string BuildReasonText()
+            {
+                var hints = new List<string>();
+                if (KhuVucs.Count > 0) hints.Add("khu " + string.Join(", ", KhuVucs.Take(2)));
+                if (MinGia.HasValue && MaxGia.HasValue)
+                {
+                    var lowM = (double)MinGia.Value / 1_000_000d;
+                    var highM = (double)MaxGia.Value / 1_000_000d;
+                    hints.Add(Math.Abs(lowM - highM) < 0.1
+                        ? $"tầm {highM:0.#} triệu"
+                        : $"tầm {lowM:0.#}–{highM:0.#} triệu");
+                }
+                var detail = hints.Count > 0 ? $" ({string.Join(", ", hints)})" : "";
+                return $"Dựa trên {string.Join(", ", Sources.Take(2))}{detail}";
+            }
+
+            public string BuildAnonymizedSummary()
+            {
+                var parts = new List<string>();
+                if (KhuVucs.Count > 0) parts.Add($"Khu vực: {string.Join(", ", KhuVucs)}");
+                if (AvgGia.HasValue) parts.Add($"Ngân sách tham khảo: ~{FormatVnd(AvgGia.Value)}");
+                if (!string.IsNullOrEmpty(LoaiHinh)) parts.Add($"Loại phòng ưu tiên: {LoaiHinh}");
+                if (PreferVeSinh) parts.Add("Ưu tiên vệ sinh riêng");
+                if (PreferBanCong) parts.Add("Ưu tiên ban công");
+                return string.Join("; ", parts);
+            }
         }
 
         private async Task<List<RoomMatch>> BuildRoomMatchesAsync(

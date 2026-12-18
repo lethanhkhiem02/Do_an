@@ -83,9 +83,20 @@ namespace Do_an_co_so.Api.Dtos
         public string SapXep { get; init; } = "distance_asc";
     }
 
+    public class AiChatTurnDto
+    {
+        public string Role { get; init; } = "";
+        public string Text { get; init; } = "";
+    }
+
     public class AiRoomSearchRequest
     {
         public string MoTa { get; init; } = "";
+        public List<AiChatTurnDto>? LichSu { get; init; }
+        public List<int>? LastRoomIds { get; init; }
+        public string? LastTruongKey { get; init; }
+        public List<string>? LastKhuVuc { get; init; }
+        public int? LastGiaMax { get; init; }
     }
 
     public class AiRoomSearchResponse
@@ -93,6 +104,11 @@ namespace Do_an_co_so.Api.Dtos
         public List<string> CacTieuChi { get; init; } = new();
         public string ThongBao { get; init; } = "";
         public List<RoomListItemDto> DanhSachPhong { get; init; } = new();
+        public string Intent { get; init; } = "search";
+        public List<string> GoiY { get; init; } = new();
+        public string? LyDoCaNhanHoa { get; init; }
+        public string? LastTruongKey { get; init; }
+        public List<string>? LastKhuVuc { get; init; }
     }
 
     public class CreateRoomRequest

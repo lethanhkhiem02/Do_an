@@ -1,7 +1,10 @@
+using System.Security.Claims;
 using Do_an_co_so.Api.Dtos;
 using Do_an_co_so.Data;
 using Do_an_co_so.Models;
 using Do_an_co_so.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -96,15 +99,28 @@ namespace Do_an_co_so.Api
 
             try
             {
-                var ketQuaAi = await _aiSearch.SearchAsync(moTa);
-                var dich = await _dich.TaoHamDichAsync(LayNoiDungPhong(ketQuaAi.Matches));
-                var dangTheoDoi = await DangTheoDoiCua(ketQuaAi.Matches);
+                var userId = await ResolveOptionalUserIdAsync();
+                var ketQuaAi = await _aiSearch.SearchAsync(request!, userId);
+                var noiDungCanDich = LayNoiDungPhong(ketQuaAi.Matches)
+                    .Append(ketQuaAi.LyDoCaNhanHoa ?? "");
+                var dich = await _dich.TaoHamDichAsync(noiDungCanDich);
+                var dangTheoDoi = string.IsNullOrEmpty(userId)
+                    ? new HashSet<int>()
+                    : await _theoDoi.CacPhongDangTheoDoiAsync(
+                        userId, ketQuaAi.Matches.Select(k => k.PhongTro.Id));
 
                 return Ok(new AiRoomSearchResponse
                 {
                     CacTieuChi = ketQuaAi.CacTieuChi,
                     ThongBao = ketQuaAi.ThongBao,
-                    DanhSachPhong = ketQuaAi.Matches.Select(k => ToListItem(k, dich, dangTheoDoi)).ToList()
+                    DanhSachPhong = ketQuaAi.Matches.Select(k => ToListItem(k, dich, dangTheoDoi)).ToList(),
+                    Intent = ketQuaAi.Intent,
+                    GoiY = ketQuaAi.GoiY ?? new List<string>(),
+                    LyDoCaNhanHoa = string.IsNullOrWhiteSpace(ketQuaAi.LyDoCaNhanHoa)
+                        ? null
+                        : dich(ketQuaAi.LyDoCaNhanHoa),
+                    LastTruongKey = ketQuaAi.LastTruongKey,
+                    LastKhuVuc = ketQuaAi.LastKhuVuc
                 });
             }
             catch (Exception)
@@ -113,7 +129,15 @@ namespace Do_an_co_so.Api
                 {
                     CacTieuChi = new List<string>(),
                     ThongBao = "Không thể hoàn tất tìm kiếm AI lúc này, vui lòng thử lại sau.",
-                    DanhSachPhong = new List<RoomListItemDto>()
+                    DanhSachPhong = new List<RoomListItemDto>(),
+                    Intent = "empty",
+                    GoiY = new List<string>
+                    {
+                        "Phòng gần HUTECH dưới 3 triệu",
+                        "Phòng dưới 4 triệu Bình Thạnh",
+                        "Ký túc xá giá rẻ gần trường",
+                        "Phòng trống mới đăng"
+                    }
                 });
             }
         }
@@ -684,10 +708,44 @@ namespace Do_an_co_so.Api
         };
 
         private async Task<AppUser?> CurrentUserAsync()
-            => await _userManager.FindByIdAsync(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "");
+            => await _userManager.FindByIdAsync(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "");
 
         private async Task<AppUser?> TryCurrentUserAsync()
             => User.Identity?.IsAuthenticated == true ? await CurrentUserAsync() : null;
+
+        // Hỗ trợ đồng thời Cookie (Web MVC) và Bearer JWT (App Flutter) trên các endpoint [AllowAnonymous].
+        private async Task<string?> ResolveOptionalUserIdAsync()
+        {
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                var cookieId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                               ?? User.FindFirst("sub")?.Value;
+                if (!string.IsNullOrWhiteSpace(cookieId))
+                {
+                    return cookieId;
+                }
+            }
+
+            try
+            {
+                var bearerResult = await HttpContext.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme);
+                if (bearerResult.Succeeded && bearerResult.Principal != null)
+                {
+                    var bearerId = bearerResult.Principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                                   ?? bearerResult.Principal.FindFirst("sub")?.Value;
+                    if (!string.IsNullOrWhiteSpace(bearerId))
+                    {
+                        return bearerId;
+                    }
+                }
+            }
+            catch
+            {
+                // Bỏ qua lỗi token để khách ẩn danh vẫn dùng bình thường.
+            }
+
+            return null;
+        }
 
         // Phòng đang bị giữ chỗ nhưng quá hạn thì nhả ra cho người khác (giống trang Details của web)
         private async Task XoaCocHetHanAsync(PhongTro room)

@@ -668,4 +668,73 @@ const Map<String, String> tuDienBoSung = {
   'Không tải được danh sách bài đăng đang theo dõi.': 'Could not load your followed listings.',
   'Bạn chưa theo dõi bài đăng nào. Hãy mở một phòng rồi bấm Theo dõi để nhận thông báo khi phòng còn slot trống.':
       'You are not following any listing yet. Open a room and press Follow to be notified when a slot opens up.',
+
+  // --- Mini Chat AI (Trợ lý RoomFinder bottom sheet) ---
+  'Trợ lý tìm phòng': 'Room Finder Assistant',
+  'Tra cứu phòng và gợi ý nhanh theo nhu cầu.': 'Search rooms and get quick suggestions.',
+  'Gợi ý': 'Suggest',
+  'Ví dụ: Phòng dưới 3 triệu': 'E.g.: Room under 3M',
+  'Tìm phòng': 'Find rooms',
+  'Giá & Khu vực': 'Price & Area',
+  'Hỏi đáp nhanh': 'Quick FAQ',
+  '👋 Xin chào! Mình là Trợ lý tìm phòng AI của RoomFinder. Hãy mô tả khu vực, mức giá hoặc tiện ích bạn cần (VD: Phòng gần HUTECH dưới 3 triệu), hoặc bấm "Gợi ý" để chọn nhanh.':
+      '👋 Hi! I am the RoomFinder AI Room Assistant. Describe your preferred area, budget, or amenities (e.g., Room near HUTECH under 3M), or tap "Suggest" for quick options.',
+  'Đang tìm phòng phù hợp...': 'Searching for matching rooms...',
+  'Cuộc trò chuyện mới': 'New chat',
+  'Chào bạn 👋! Bạn hãy mô tả phòng trọ muốn tìm (khu vực, gần trường, tầm giá, tiện ích) hoặc chọn một gợi ý nhanh bên dưới để mình lọc giúp nhé.':
+      'Hi there 👋! Describe the room you are looking for (area, near school, budget, amenities) or tap a quick suggestion below so I can find matches for you.',
+  'Bạn có thể cho tôi biết khu vực, loại phòng hoặc mức giá mà bạn muốn tìm không?':
+      'Could you tell me the area, room type, or price range you are looking for?',
+  'Bạn chỉ cần nhập tự nhiên nhu cầu gồm: khu vực/trường học, mức giá, loại phòng hoặc tiện ích (VD: Phòng gần HUTECH dưới 3 triệu, vệ sinh riêng).\nHoặc bấm nút "Gợi ý" bên trái ô nhập để chọn nhanh nhé.':
+      'Just type your needs naturally: area/school, budget, room type, or amenities (e.g., Room near HUTECH under 3M, private bathroom).\nOr tap the "Suggest" button on the left of the input box for quick prompts.',
+  'Khi trợ lý gợi ý phòng, bạn bấm nút trắng "Xem chi tiết" trên thẻ phòng để mở trang thông tin đầy đủ (ảnh, giá điện nước, bản đồ, đánh giá và liên hệ chủ trọ).':
+      'When the assistant suggests a room, tap the white "View Details" button on its card to open the full room page (photos, utility rates, map, reviews, and landlord contact).',
+  'Bạn có thể đổi ngôn ngữ VI / EN trong mục Cá nhân trên ứng dụng. Khi bật tiếng Anh, các gợi ý bạn chọn vẫn được AI tìm chính xác.':
+      'You can switch between VI / EN in the Profile tab of the app. Even in English mode, your selected prompts are still searched accurately.',
+  'Phòng gần HUTECH dưới 3 triệu': 'Room near HUTECH under 3M',
+  'Phòng phù hợp với tôi': 'Rooms suited for me',
+  'Cái nào rẻ nhất?': 'Which one is the cheapest?',
+  'Phòng đầu điện nước bao nhiêu?': 'What are utility rates of the 1st room?',
+  'Có phòng nào rẻ hơn không?': 'Are there any cheaper rooms?',
+  'Phòng đầu cách trường bao nhiêu km?': 'How far is the 1st room from school?',
+  'Phòng đầu tiền cọc bao nhiêu?': 'What is the deposit of the 1st room?',
+  'Phòng đầu tiện ích xung quanh có gì?': 'What amenities are near the 1st room?',
+  'Chưa tìm thấy phòng phù hợp với tiêu chí của bạn. Bạn thử nới mức giá hoặc chọn khu vực lân cận xem sao nhé!':
+      'No room matched your criteria yet. Try raising your budget or checking a nearby area!',
+  'Bạn có thể cho tôi biết khu vực (hoặc trường học), mức giá và loại phòng mà bạn muốn tìm không?':
+      'Could you tell me the area (or university), price range, and room type you are looking for?',
+  'Bạn có thể cho tôi biết rõ hơn khu vực (hoặc trường học), mức giá và loại phòng bạn đang tìm không?':
+      'Could you share more details about the area (or university), price range, and room type you are looking for?',
+  'Phòng gần HUTECH dưới 3.5 triệu': 'Room near HUTECH under 3.5M',
+  'Phòng gần HUTECH dưới 4 triệu': 'Room near HUTECH under 4M',
+  'Ký túc xá giá rẻ gần trường': 'Affordable dorm near school',
+  'Phòng riêng có vệ sinh riêng': 'Private room with private bathroom',
+  'Phòng trống mới đăng': 'Newly posted available rooms',
+  'Phòng dưới 4 triệu Bình Thạnh': 'Room under 4M in Binh Thanh',
+  'Phòng trống gần Thủ Đức': 'Available room near Thu Duc',
+  'Phòng có ban công giá mềm': 'Affordable room with balcony',
+  'Phòng có ban công gần trường': 'Room with balcony near school',
+  'Phòng studio full nội thất': 'Fully furnished studio room',
+  'Cách tìm phòng hiệu quả': 'How to search effectively',
+  'Tôi muốn tìm phòng': 'I want to find a room',
+  'Cách xem chi tiết phòng': 'How to view room details',
+  'Đổi ngôn ngữ ở đâu': 'Where to change language',
+  'Cách trường': 'From school',
+  'Không có phòng khớp 100% mọi tiêu chí, dưới đây là các phòng gợi ý gần nhất:':
+      'No room matched 100% of your criteria; here are the closest suggested rooms:',
+  'Không có phòng khớp 100% mọi tiêu chí, hệ thống gợi ý các phòng gần nhất với nhu cầu của bạn:':
+      'No room matched 100% of your criteria; here are the closest suggestions for your needs:',
+  'Không có phòng khớp 100% nhu cầu của bạn và hiện chưa có phòng gợi ý phù hợp.':
+      'No room matched 100% of your needs, and no suggested rooms are available right now.',
+  'Hiện hệ thống chưa có phòng trọ nào đang mở cho thuê.':
+      'There are currently no rooms open for rent in the system.',
+  'Chưa nhận diện được tiêu chí tìm phòng cụ thể từ mô tả của bạn. Dưới đây là các phòng nổi bật gợi ý:':
+      'Could not identify specific room criteria from your description. Here are featured room suggestions:',
+  'Không thể hoàn tất tìm kiếm AI lúc này, vui lòng thử lại sau.':
+      'Could not complete AI search right now, please try again later.',
+  'Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng hoặc server rồi thử lại.':
+      'Could not connect to the server. Please check your network or server and try again.',
+  'Đã nới lỏng tiêu chí': 'Relaxed criteria',
+  'Gợi ý phòng nổi bật': 'Featured room suggestions',
+  'phù hợp với mô tả của bạn.': 'matching your description.',
 };

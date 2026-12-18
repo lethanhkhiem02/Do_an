@@ -1,0 +1,91 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Identity
+@using Do_an_co_so.Models
+@inject UserManager<AppUser> UserManager
+@{
+    var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "en" : "vi";
+    var isEn = lang == "en";
+    var userKey = User.Identity?.IsAuthenticated == true
+        ? (UserManager.GetUserId(User) ?? User.Identity?.Name ?? "auth")
+        : "guest";
+}
+
+<button id="rfChatLauncher"
+        type="button"
+        class="rf-chat-launcher"
+        aria-controls="chat-drawer"
+        aria-expanded="false"
+        aria-label="@(isEn ? "Room Finder Assistant" : "Trợ lý tìm phòng")">
+    <span class="rf-chat-launcher__icon" aria-hidden="true">
+        <i class="bi bi-chat-dots-fill"></i>
+    </span>
+    <span class="rf-chat-launcher__label">@(isEn ? "Room Assistant" : "Trợ lý tìm phòng")</span>
+</button>
+
+<section id="chat-drawer"
+         class="rf-chat-drawer"
+         data-lang="@lang"
+         data-user-key="@userKey"
+         data-login-url="/Identity/Account/Login"
+         data-detail-base="/PhongTro/Details"
+         role="dialog"
+         aria-modal="false"
+         aria-hidden="true"
+         aria-labelledby="rfChatTitle">
+    <header class="rf-chat-header">
+        <div class="rf-chat-header__brand">
+            <span class="rf-chat-header__avatar" aria-hidden="true">
+                <i class="bi bi-stars"></i>
+            </span>
+            <div class="rf-chat-header__text">
+                <h2 id="rfChatTitle" class="rf-chat-header__title">@(isEn ? "Room Finder Assistant" : "Trợ lý tìm phòng")</h2>
+                <p id="rfChatSubtitle" class="rf-chat-header__subtitle">@(isEn ? "Search rooms and get quick suggestions." : "Tra cứu phòng và gợi ý nhanh theo nhu cầu.")</p>
+            </div>
+        </div>
+        <div class="rf-chat-header__actions">
+            <button id="rfChatResetBtn"
+                    type="button"
+                    class="rf-chat-icon-btn d-none"
+                    title="@(isEn ? "New chat" : "Cuộc trò chuyện mới")"
+                    aria-label="@(isEn ? "New chat" : "Cuộc trò chuyện mới")">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+            <button id="rfChatCloseBtn"
+                    type="button"
+                    class="rf-chat-icon-btn"
+                    title="@(isEn ? "Close" : "Đóng")"
+                    aria-label="@(isEn ? "Close" : "Đóng")">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </header>
+
+    <div id="rfChatMessages" class="rf-chat-body" role="log" aria-live="polite"></div>
+
+    <div class="rf-chat-footer">
+        <div id="rfChatSuggestPanel" class="rf-chat-suggest-panel d-none" aria-hidden="true">
+            <div id="rfChatSuggestTabs" class="rf-chat-suggest-tabs" role="tablist"></div>
+            <div id="rfChatSuggestList" class="rf-chat-suggest-list" role="tabpanel"></div>
+        </div>
+
+        <form id="rfChatForm" class="rf-chat-composer" autocomplete="off">
+            <button id="rfChatSuggestToggle"
+                    type="button"
+                    class="rf-chat-suggest-toggle"
+                    aria-expanded="false"
+                    aria-controls="rfChatSuggestPanel">
+                <i class="bi bi-lightbulb"></i>
+                <span id="rfChatSuggestToggleLabel">@(isEn ? "Suggest" : "Gợi ý")</span>
+            </button>
+            <input id="rfChatInput"
+                   type="text"
+                   class="rf-chat-input"
+                   maxlength="300"
+                   placeholder="@(isEn ? "E.g.: Room under 3M" : "Ví dụ: Phòng dưới 3 triệu")"
+                   aria-label="@(isEn ? "Describe the room you want to find" : "Nhập nhu cầu tìm phòng")" />
+            <button id="rfChatSendBtn" type="submit" class="rf-chat-send-btn">
+                <span id="rfChatSendLabel">@(isEn ? "Send" : "Gửi")</span>
+            </button>
+        </form>
+    </div>
+</section>
