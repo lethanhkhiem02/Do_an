@@ -30,7 +30,7 @@ namespace Do_an_co_so.Api
         }
 
         [HttpGet("nguoi-dung")]
-        public async Task<ActionResult<List<AdminUserDto>>> NguoiDung(string? timKiem, string? locXacThuc)
+        public async Task<ActionResult<List<AdminUserDto>>> NguoiDung(string? timKiem)
         {
             var currentUserId = CurrentUserId();
 
@@ -41,14 +41,8 @@ namespace Do_an_co_so.Api
                 query = query.Where(u => u.HoTen.ToLower().Contains(keyword)
                     || (u.Email != null && u.Email.ToLower().Contains(keyword)));
             }
-            if (!string.IsNullOrWhiteSpace(locXacThuc))
-            {
-                query = query.Where(u => u.TrangThaiXacThuc == locXacThuc);
-            }
 
-            var users = await query
-                .OrderByDescending(u => u.TrangThaiXacThuc == "Chờ duyệt")
-                .ToListAsync();
+            var users = await query.ToListAsync();
 
             var ids = users.Select(u => u.Id).ToList();
             var soTinDang = await _db.PhongTro
@@ -67,10 +61,6 @@ namespace Do_an_co_so.Api
                     HoTen = u.HoTen,
                     Roles = (await _userManager.GetRolesAsync(u)).ToList(),
                     TrangThaiKhoa = u.TrangThaiKhoa,
-                    TrangThaiXacThuc = u.TrangThaiXacThuc,
-                    CCCDTruoc = u.CCCDTruoc,
-                    CCCDSau = u.CCCDSau,
-                    SoCCCDQuetDuoc = u.SoCCCDQuetDuoc,
                     SoDu = u.SoDu,
                     SoTinDang = soTinDang.TryGetValue(u.Id, out var c) ? c : 0
                 });
@@ -120,40 +110,6 @@ namespace Do_an_co_so.Api
             await _userManager.DeleteAsync(user);
 
             return Ok(new MessageResponse(Localizer["Api_AccountDeleted"]));
-        }
-
-        [HttpPost("nguoi-dung/{id}/duyet-cccd")]
-        public async Task<ActionResult<MessageResponse>> DuyetCCCD(string id, [FromBody] DuyenCCCDRequest request)
-        {
-            var user = await _userManager.FindByIdAsync(id);
-            if (user == null) return NotFound(new ApiError(Localizer["Api_UserNotFound"]));
-
-            switch (request.HanhDong)
-            {
-                case "Duyet":
-                    user.TrangThaiXacThuc = "Đã duyệt";
-
-                    // Thưởng xác minh: các tin của chủ trọ này lên VIP miễn phí (như web)
-                    var phongTros = await _db.PhongTro.Where(p => p.ChuTroId == user.Id).ToListAsync();
-                    foreach (var phong in phongTros) phong.IsVip = true;
-                    await _db.SaveChangesAsync();
-                    break;
-
-                case "TuChoi":
-                    user.TrangThaiXacThuc = "Chưa xác thực";
-                    user.CCCDTruoc = null;
-                    user.CCCDSau = null;
-                    user.SoCCCDQuetDuoc = null;
-                    break;
-
-                default:
-                    return BadRequest(new ApiError(Localizer["Api_BadAction"]));
-            }
-
-            await _userManager.UpdateAsync(user);
-            return Ok(new MessageResponse(request.HanhDong == "Duyet"
-                ? Localizer["Api_CccdApproved"]
-                : Localizer["Api_CccdRejected"]));
         }
 
         [HttpGet("bao-cao")]

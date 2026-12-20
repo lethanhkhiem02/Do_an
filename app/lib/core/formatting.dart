@@ -10,23 +10,6 @@ bool get _laTiengAnh => Intl.defaultLocale == 'en_US';
 
 String get _localeCuaDinhDang => _laTiengAnh ? 'en_US' : 'vi_VN';
 
-/// Ba giá trị trạng thái xác thực CCCD đúng như CSDL của web lưu trữ.
-class XacThuc {
-  static const String chua = 'Chưa xác thực';
-  static const String choDuyet = 'Chờ duyệt';
-  static const String daDuyet = 'Đã duyệt';
-
-  static const List<String> tatCa = [chua, choDuyet, daDuyet];
-
-  static bool xong(String? trangThai) => trangThai == daDuyet;
-
-  static String nhan(String? trangThai) {
-    if (trangThai == daDuyet) return x('Đã xác thực');
-    if (trangThai == choDuyet) return choDuyet;
-    return chua;
-  }
-}
-
 class Fmt {
   static final NumberFormat _vnd = NumberFormat.currency(
     locale: 'vi_VN',

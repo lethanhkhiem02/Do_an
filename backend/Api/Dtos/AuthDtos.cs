@@ -54,10 +54,6 @@ namespace Do_an_co_so.Api.Dtos
         public string? DiaChi { get; init; }
         public decimal SoDu { get; init; }
         public bool TrangThaiKhoa { get; init; }
-        public string TrangThaiXacThuc { get; init; } = "";
-        public string? CCCDTruoc { get; init; }
-        public string? CCCDSau { get; init; }
-        public string? SoCCCDQuetDuoc { get; init; }
     }
 
     public class UpdateProfileRequest

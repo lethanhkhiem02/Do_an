@@ -23,7 +23,7 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// File nhị phân gửi lên API (ảnh phòng, avatar, CCCD, ảnh chat).
+/// File nhị phân gửi lên API (ảnh phòng, avatar, ảnh chat).
 class UploadFile {
   UploadFile({
     required this.field,

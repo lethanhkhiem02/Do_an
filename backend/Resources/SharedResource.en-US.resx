@@ -321,12 +321,6 @@
   <data name="Updating" xml:space="preserve">
     <value>Updating</value>
   </data>
-  <data name="VerifiedTooltip" xml:space="preserve">
-    <value>This landlord's ID has been verified by Admin.</value>
-  </data>
-  <data name="VerifiedID" xml:space="preserve">
-    <value>Verified ID</value>
-  </data>
   <data name="Contact" xml:space="preserve">
     <value>Contact</value>
   </data>
@@ -511,7 +505,7 @@
     <value>Rent price (VND/Month)</value>
   </data>
   <data name="PricePlaceholder" xml:space="preserve">
-    <value>Example: 2500000</value>
+    <value>Example: 2,500,000</value>
   </data>
   <data name="DetailedAddress" xml:space="preserve">
     <value>Detailed address</value>
@@ -630,12 +624,6 @@
   <data name="LockStatus" xml:space="preserve">
     <value>Lock Status</value>
   </data>
-  <data name="eKYCStatus" xml:space="preserve">
-    <value>eKYC Status (ID)</value>
-  </data>
-  <data name="VerificationProfile" xml:space="preserve">
-    <value>Verification Profile</value>
-  </data>
   <data name="AdminActions" xml:space="preserve">
     <value>Admin Actions</value>
   </data>
@@ -680,9 +668,6 @@
   </data>
   <data name="Reject" xml:space="preserve">
     <value>Reject</value>
-  </data>
-  <data name="ConfirmValidCCCD" xml:space="preserve">
-    <value>Confirm valid ID card?</value>
   </data>
   <data name="ConfirmRejectProfile" xml:space="preserve">
     <value>Reject this profile? User will have to upload photos again.</value>
@@ -830,9 +815,6 @@
   </data>
   <data name="Api_NoImageChosen" xml:space="preserve">
     <value>No image was selected.</value>
-  </data>
-  <data name="Api_CccdImagesRequired" xml:space="preserve">
-    <value>Please choose the front and back photos of your ID card.</value>
   </data>
   <data name="Api_UserNotFound" xml:space="preserve">
     <value>User not found</value>
@@ -1053,12 +1035,6 @@
   <data name="Api_UnlockedAccountMsg" xml:space="preserve">
     <value>Account {0} has been unlocked.</value>
   </data>
-  <data name="Api_CccdApproved" xml:space="preserve">
-    <value>The ID card file was approved.</value>
-  </data>
-  <data name="Api_CccdRejected" xml:space="preserve">
-    <value>Rejected; the landlord is asked to upload the ID card again.</value>
-  </data>
   <data name="Api_ContractNotFound" xml:space="preserve">
     <value>Contract not found.</value>
   </data>
@@ -1087,10 +1063,10 @@
     <value>VND/kWh</value>
   </data>
   <data name="ElectricityPlaceholder" xml:space="preserve">
-    <value>Ex: 3500</value>
+    <value>Ex: 3,500</value>
   </data>
   <data name="WaterPlaceholder" xml:space="preserve">
-    <value>Ex: 20000</value>
+    <value>Ex: 20,000</value>
   </data>
   <data name="VNDPerM3" xml:space="preserve">
     <value>VND/m3</value>

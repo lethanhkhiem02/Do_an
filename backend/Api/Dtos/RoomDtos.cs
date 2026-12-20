@@ -62,7 +62,6 @@ namespace Do_an_co_so.Api.Dtos
         public string? AvatarChuTro { get; init; }
         public string? ChuTroDienThoai { get; init; }
         public string? ChuTroDiaChi { get; init; }
-        public string? ChuTroXacThuc { get; init; }
         public string? NguoiDatCocId { get; init; }
         public decimal? TienCoc { get; init; }
         public DateTime? HanDatCoc { get; init; }
@@ -198,7 +197,6 @@ namespace Do_an_co_so.Api.Dtos
     public class WalletDto
     {
         public decimal SoDu { get; init; }
-        public string TrangThaiXacThuc { get; init; } = "";
         public List<InvoiceDto> GiaoDich { get; init; } = new();
     }
 }

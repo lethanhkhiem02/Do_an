@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Do_an_co_so.Api.Dtos;
 using Do_an_co_so.Models;
 using Do_an_co_so.Services;
@@ -6,7 +5,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
-using Tesseract;
 
 namespace Do_an_co_so.Api
 {
@@ -121,44 +119,6 @@ namespace Do_an_co_so.Api
             return ToProfile(user, await _userManager.GetPhoneNumberAsync(user));
         }
 
-        // eKYC: chụp 2 mặt CCCD gửi lên, server quét số CCCD bằng Tesseract rồi chuyển sang "Chờ duyệt"
-        // giống hệt trang Hồ sơ của web. Admin sẽ duyệt ở màn hình quản trị.
-        [HttpPost("cccd")]
-        [Consumes("multipart/form-data")]
-        public async Task<ActionResult<ProfileDto>> UploadCCCD(IFormFile? truoc, IFormFile? sau)
-        {
-            var user = await CurrentUserAsync();
-            if (user == null) return Unauthorized();
-
-            if ((truoc == null || truoc.Length == 0) && (sau == null || sau.Length == 0))
-            {
-                return BadRequest(new ApiError(Localizer["Api_CccdImagesRequired"]));
-            }
-
-            var cccdFolder = Path.Combine(_env.WebRootPath, "images", "cccd");
-            string? duongDanMatTruoc = null;
-
-            if (truoc != null && truoc.Length > 0)
-            {
-                duongDanMatTruoc = await LuuAnhAsync(truoc, cccdFolder, "Truoc_");
-                user.CCCDTruoc = duongDanMatTruoc;
-            }
-            if (sau != null && sau.Length > 0)
-            {
-                user.CCCDSau = await LuuAnhAsync(sau, cccdFolder, "Sau_");
-            }
-
-            user.TrangThaiXacThuc = "Chờ duyệt";
-
-            if (duongDanMatTruoc != null)
-            {
-                user.SoCCCDQuetDuoc = QuetSoCCCD(Path.Combine(cccdFolder, duongDanMatTruoc));
-            }
-
-            await _userManager.UpdateAsync(user);
-            return ToProfile(user, await _userManager.GetPhoneNumberAsync(user));
-        }
-
         [HttpPost("change-password")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
         {
@@ -201,11 +161,7 @@ namespace Do_an_co_so.Api
             NgaySinh = user.NgaySinh,
             DiaChi = user.DiaChi,
             SoDu = user.SoDu,
-            TrangThaiKhoa = user.TrangThaiKhoa,
-            TrangThaiXacThuc = user.TrangThaiXacThuc,
-            CCCDTruoc = user.CCCDTruoc,
-            CCCDSau = user.CCCDSau,
-            SoCCCDQuetDuoc = user.SoCCCDQuetDuoc
+            TrangThaiKhoa = user.TrangThaiKhoa
         };
 
         private static string GopLoai(IdentityResult result)
@@ -218,24 +174,6 @@ namespace Do_an_co_so.Api
             await using var stream = new FileStream(Path.Combine(thuMuc, tenFile), FileMode.Create);
             await file.CopyToAsync(stream);
             return tenFile;
-        }
-
-        private string? QuetSoCCCD(string duongDanAnh)
-        {
-            try
-            {
-                var tessData = Path.Combine(_env.WebRootPath, "tessdata");
-                using var engine = new TesseractEngine(tessData, "eng", EngineMode.Default);
-                using var img = Pix.LoadFromFile(duongDanAnh);
-                using var page = engine.Process(img);
-                var match = Regex.Match(page.GetText(), @"\b\d{12}\b");
-                return match.Success ? match.Value : null;
-            }
-            catch
-            {
-                // Ảnh mờ hoặc không đọc được thì vẫn lưu CCCD, Admin sẽ tự nhìn ảnh.
-                return null;
-            }
         }
     }
 }

@@ -171,14 +171,6 @@
                         <a asp-controller="User" asp-action="TrangCaNhan" asp-route-id="@Model.ChuTroId" class="text-decoration-none fw-bold text-dark fs-5">
                             @(Model.ChuTro?.HoTen ?? Localizer["Updating"].Value)
                         </a>
-
-                        @if (Model.ChuTro?.TrangThaiXacThuc == "Đã duyệt")
-                        {
-                            <span class="badge bg-warning text-dark px-2 py-1 shadow-sm d-flex align-items-center gap-1" title="@Localizer["VerifiedTooltip"]">
-                                <i class="bi bi-shield-fill-check fs-6 text-success"></i>
-                                <span class="fw-bold" style="font-size: 0.75rem;">@Localizer["VerifiedID"]</span>
-                            </span>
-                        }
                     </div>
                     <p class="mb-0 mt-1"><strong>📧 @Localizer["Contact"]:</strong> @Model.ChuTro?.Email</p>
                 </div>

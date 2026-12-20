@@ -934,11 +934,6 @@ class _ChuTro extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (XacThuc.xong(phong.chuTroXacThuc))
-                            const Padding(
-                              padding: EdgeInsets.only(left: 6),
-                              child: Icon(Icons.verified, color: Colors.green, size: 18),
-                            ),
                         ],
                       ),
                       if (phong.chuTroDienThoai != null && phong.chuTroDienThoai!.isNotEmpty)
@@ -1061,7 +1056,6 @@ class _DanhSachPhongChuTroScreenState extends State<_DanhSachPhongChuTroScreen> 
           final diaChi = (chuTro['diaChi'] as String?)?.trim();
           final ngaySinhRaw = chuTro['ngaySinh'] as String?;
           final ngaySinh = ngaySinhRaw != null ? DateTime.tryParse(ngaySinhRaw) : null;
-          final trangThaiXacThuc = chuTro['trangThaiXacThuc'] as String?;
           final soLuongPhong = (chuTro['soLuongPhong'] as num?)?.toInt() ?? danhSachPhong.length;
           final soPhongDangChoThue =
               (chuTro['soPhongDangChoThue'] as num?)?.toInt() ?? danhSachPhong.where((p) => !p.daChoThue).length;
@@ -1098,18 +1092,8 @@ class _DanhSachPhongChuTroScreenState extends State<_DanhSachPhongChuTroScreen> 
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    if (XacThuc.xong(trangThaiXacThuc))
-                                      const Padding(
-                                        padding: EdgeInsets.only(left: 6),
-                                        child: Icon(Icons.verified, color: Colors.green, size: 18),
-                                      ),
                                   ],
                                 ),
-                                if (trangThaiXacThuc != null && trangThaiXacThuc.isNotEmpty)
-                                  Text(
-                                    '${context.t('Xác thực')}: ${context.t(XacThuc.nhan(trangThaiXacThuc))}',
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                  ),
                               ],
                             ),
                           ),

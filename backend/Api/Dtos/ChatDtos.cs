@@ -62,10 +62,6 @@ namespace Do_an_co_so.Api.Dtos
         public string HoTen { get; init; } = "";
         public List<string> Roles { get; init; } = new();
         public bool TrangThaiKhoa { get; init; }
-        public string TrangThaiXacThuc { get; init; } = "";
-        public string? CCCDTruoc { get; init; }
-        public string? CCCDSau { get; init; }
-        public string? SoCCCDQuetDuoc { get; init; }
         public decimal SoDu { get; init; }
         public int SoTinDang { get; init; }
     }
@@ -88,13 +84,6 @@ namespace Do_an_co_so.Api.Dtos
         public decimal? TienPhatCoc { get; init; }
         public string? TrangThaiPhatCoc { get; init; }
         public bool CoTheHoanCoc { get; init; }
-    }
-
-    public class DuyenCCCDRequest
-    {
-        // "Duyet" hoặc "TuChoi" - giống hệt trang Admin của web
-        [Required]
-        public string HanhDong { get; init; } = "";
     }
 
     // ============================ THANH TOÁN ============================

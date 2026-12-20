@@ -39,8 +39,6 @@ class CaNhanScreen extends StatelessWidget {
     final user = session.user;
     if (user == null) return TrongView(icon: Icons.person_off_outlined, chuThich: context.t('Chưa đăng nhập.'));
 
-    final trangThaiXacThuc = XacThuc.nhan(user.trangThaiXacThuc);
-
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Cá nhân'))),
       body: ListView(
@@ -85,7 +83,6 @@ class CaNhanScreen extends StatelessWidget {
                           runSpacing: 6,
                           children: [
                             for (final role in session.roles) _NhanVaiTro(role),
-                            _NhanXacThuc(trangThaiXacThuc),
                           ],
                         ),
                       ],
@@ -279,34 +276,6 @@ class _NhanVaiTro extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: mau.withValues(alpha: .15), borderRadius: BorderRadius.circular(20)),
       child: Text(chu, style: TextStyle(color: mau, fontWeight: FontWeight.w600, fontSize: 12)),
-    );
-  }
-}
-
-class _NhanXacThuc extends StatelessWidget {
-  const _NhanXacThuc(this.trangThai);
-
-  final String trangThai;
-
-  @override
-  Widget build(BuildContext context) {
-    final daDuyet = XacThuc.xong(trangThai);
-    final mau = daDuyet ? Colors.green : (trangThai == XacThuc.choDuyet ? Colors.orange : Colors.blueGrey);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: mau.withValues(alpha: .15),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: mau.withValues(alpha: .4)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(daDuyet ? Icons.verified : Icons.shield_outlined, size: 14, color: mau),
-          const SizedBox(width: 4),
-          Text(context.t(trangThai), style: TextStyle(color: mau, fontSize: 12, fontWeight: FontWeight.w600)),
-        ],
-      ),
     );
   }
 }

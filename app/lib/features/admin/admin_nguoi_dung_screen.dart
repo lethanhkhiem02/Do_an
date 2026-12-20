@@ -8,8 +8,7 @@ import '../../core/session.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
 
-/// Quản trị tài khoản: tìm kiếm, lọc theo trạng thái xác thực, khóa/mở khóa và
-/// xóa người dùng. Duyệt ảnh CCCD chỉ còn làm được ở trang Admin của web.
+/// Quản trị tài khoản: tìm kiếm, khóa/mở khóa và xóa người dùng.
 class AdminNguoiDungScreen extends StatefulWidget {
   const AdminNguoiDungScreen({super.key});
 
@@ -19,7 +18,6 @@ class AdminNguoiDungScreen extends StatefulWidget {
 
 class _AdminNguoiDungScreenState extends State<AdminNguoiDungScreen> {
   final _tim = TextEditingController();
-  String? _loc;
   late Future<List<AdminUserRow>> _danhSach = _tai();
 
   @override
@@ -35,7 +33,6 @@ class _AdminNguoiDungScreenState extends State<AdminNguoiDungScreen> {
           'api/admin/nguoi-dung',
           query: {
             if (_tim.text.trim().isNotEmpty) 'timKiem': _tim.text.trim(),
-            if (_loc != null) 'locXacThuc': _loc,
           },
         )
         .then((json) => (json as List).map(AdminUserRow.fromJson).toList());
@@ -89,21 +86,6 @@ class _AdminNguoiDungScreenState extends State<AdminNguoiDungScreen> {
                             ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                DropdownButton<String?>(
-                  value: _loc,
-                  hint: Text(context.t('Trạng thái')),
-                  underline: const SizedBox.shrink(),
-                  items: [
-                    DropdownMenuItem<String?>(value: null, child: Text(context.t('Tất cả'))),
-                    for (final trangThai in XacThuc.tatCa)
-                      DropdownMenuItem<String?>(value: trangThai, child: Text(context.t(trangThai))),
-                  ],
-                  onChanged: (value) => setState(() {
-                    _loc = value;
-                    _danhSach = _tai();
-                  }),
                 ),
               ],
             ),
@@ -169,8 +151,6 @@ class _HangNguoiDung extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final choDuyet = user.trangThaiXacThuc == XacThuc.choDuyet;
-
     return ExpansionTile(
       leading: Stack(
         children: [
@@ -191,10 +171,6 @@ class _HangNguoiDung extends StatelessWidget {
               _Nhan(text: user.roles.join(', '), mau: NhaCai.mauChuDao),
               _Nhan(text: dem(user.soTinDang, 'tin đăng'), mau: Colors.blueGrey),
               _Nhan(text: Fmt.tien(user.soDu), mau: Colors.teal),
-              _Nhan(
-                text: context.t(XacThuc.nhan(user.trangThaiXacThuc)),
-                mau: choDuyet ? Colors.orange : (XacThuc.xong(user.trangThaiXacThuc) ? Colors.green : Colors.blueGrey),
-              ),
             ],
           ),
         ],

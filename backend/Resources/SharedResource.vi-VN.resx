@@ -321,12 +321,6 @@
   <data name="Updating" xml:space="preserve">
     <value>Đang cập nhật</value>
   </data>
-  <data name="VerifiedTooltip" xml:space="preserve">
-    <value>Chủ trọ này đã được Admin xác minh CCCD.</value>
-  </data>
-  <data name="VerifiedID" xml:space="preserve">
-    <value>Đã Xác Thực CCCD</value>
-  </data>
   <data name="Contact" xml:space="preserve">
     <value>Liên hệ</value>
   </data>
@@ -511,7 +505,7 @@
     <value>Giá thuê (VNĐ/Tháng)</value>
   </data>
   <data name="PricePlaceholder" xml:space="preserve">
-    <value>Ví dụ: 2500000</value>
+    <value>Ví dụ: 2.500.000</value>
   </data>
   <data name="DetailedAddress" xml:space="preserve">
     <value>Địa chỉ chi tiết</value>
@@ -630,12 +624,6 @@
   <data name="LockStatus" xml:space="preserve">
     <value>Trạng thái Khóa</value>
   </data>
-  <data name="eKYCStatus" xml:space="preserve">
-    <value>Trạng thái eKYC (CCCD)</value>
-  </data>
-  <data name="VerificationProfile" xml:space="preserve">
-    <value>Hồ Sơ Xác Thực</value>
-  </data>
   <data name="AdminActions" xml:space="preserve">
     <value>Hành động của Admin</value>
   </data>
@@ -680,9 +668,6 @@
   </data>
   <data name="Reject" xml:space="preserve">
     <value>Từ chối</value>
-  </data>
-  <data name="ConfirmValidCCCD" xml:space="preserve">
-    <value>Xác nhận CCCD hợp lệ?</value>
   </data>
   <data name="ConfirmRejectProfile" xml:space="preserve">
     <value>Từ chối hồ sơ này? Người dùng sẽ phải tải lại ảnh.</value>
@@ -830,9 +815,6 @@
   </data>
   <data name="Api_NoImageChosen" xml:space="preserve">
     <value>Chưa chọn ảnh nào.</value>
-  </data>
-  <data name="Api_CccdImagesRequired" xml:space="preserve">
-    <value>Vui lòng chọn ảnh CCCD mặt trước hoặc mặt sau.</value>
   </data>
   <data name="Api_UserNotFound" xml:space="preserve">
     <value>Không tìm thấy người dùng</value>
@@ -1053,12 +1035,6 @@
   <data name="Api_UnlockedAccountMsg" xml:space="preserve">
     <value>Đã mở khóa tài khoản {0}.</value>
   </data>
-  <data name="Api_CccdApproved" xml:space="preserve">
-    <value>Đã duyệt hồ sơ CCCD.</value>
-  </data>
-  <data name="Api_CccdRejected" xml:space="preserve">
-    <value>Đã từ chối, yêu cầu chủ trọ tải CCCD lên lại.</value>
-  </data>
   <data name="Api_ContractNotFound" xml:space="preserve">
     <value>Không tìm thấy hợp đồng.</value>
   </data>
@@ -1087,10 +1063,10 @@
     <value>VNĐ/kWh</value>
   </data>
   <data name="ElectricityPlaceholder" xml:space="preserve">
-    <value>Ví dụ: 3500</value>
+    <value>Ví dụ: 3.500</value>
   </data>
   <data name="WaterPlaceholder" xml:space="preserve">
-    <value>Ví dụ: 20000</value>
+    <value>Ví dụ: 20.000</value>
   </data>
   <data name="VNDPerM3" xml:space="preserve">
     <value>VNĐ/m³</value>

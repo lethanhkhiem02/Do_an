@@ -24,10 +24,6 @@ class UserProfile {
     this.diaChi,
     this.soDu = 0,
     this.trangThaiKhoa = false,
-    this.trangThaiXacThuc = '',
-    this.cccdTruoc,
-    this.cccdSau,
-    this.soCCCDQuetDuoc,
   });
 
   factory UserProfile.fromJson(dynamic json) {
@@ -42,10 +38,6 @@ class UserProfile {
       diaChi: m['diaChi'],
       soDu: _d0(m['soDu']),
       trangThaiKhoa: _b(m['trangThaiKhoa']),
-      trangThaiXacThuc: m['trangThaiXacThuc'] ?? '',
-      cccdTruoc: m['cccdTruoc'],
-      cccdSau: m['cccdSau'],
-      soCCCDQuetDuoc: m['soCCCDQuetDuoc'],
     );
   }
 
@@ -58,10 +50,6 @@ class UserProfile {
   final String? diaChi;
   final double soDu;
   final bool trangThaiKhoa;
-  final String trangThaiXacThuc;
-  final String? cccdTruoc;
-  final String? cccdSau;
-  final String? soCCCDQuetDuoc;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -73,10 +61,6 @@ class UserProfile {
     'diaChi': diaChi,
     'soDu': soDu,
     'trangThaiKhoa': trangThaiKhoa,
-    'trangThaiXacThuc': trangThaiXacThuc,
-    'cccdTruoc': cccdTruoc,
-    'cccdSau': cccdSau,
-    'soCCCDQuetDuoc': soCCCDQuetDuoc,
   };
 }
 
@@ -269,7 +253,6 @@ class RoomDetail extends Room {
     this.avatarChuTro,
     this.chuTroDienThoai,
     this.chuTroDiaChi,
-    this.chuTroXacThuc,
     this.nguoiDatCocId,
     this.tienCoc,
     this.hanDatCoc,
@@ -311,7 +294,6 @@ class RoomDetail extends Room {
       avatarChuTro: m['avatarChuTro'],
       chuTroDienThoai: m['chuTroDienThoai'],
       chuTroDiaChi: m['chuTroDiaChi'],
-      chuTroXacThuc: m['chuTroXacThuc'],
       nguoiDatCocId: m['nguoiDatCocId'],
       tienCoc: _d(m['tienCoc']),
       hanDatCoc: _dt(m['hanDatCoc']),
@@ -325,7 +307,6 @@ class RoomDetail extends Room {
   final String? avatarChuTro;
   final String? chuTroDienThoai;
   final String? chuTroDiaChi;
-  final String? chuTroXacThuc;
   final String? nguoiDatCocId;
   final double? tienCoc;
   final DateTime? hanDatCoc;
@@ -471,19 +452,17 @@ class Invoice {
 }
 
 class Wallet {
-  Wallet({required this.soDu, this.trangThaiXacThuc = '', this.giaoDich = const []});
+  Wallet({required this.soDu, this.giaoDich = const []});
 
   factory Wallet.fromJson(dynamic json) {
     final m = _map(json);
     return Wallet(
       soDu: _d0(m['soDu']),
-      trangThaiXacThuc: m['trangThaiXacThuc'] ?? '',
       giaoDich: (m['giaoDich'] as List?)?.map(Invoice.fromJson).toList() ?? const [],
     );
   }
 
   final double soDu;
-  final String trangThaiXacThuc;
   final List<Invoice> giaoDich;
 }
 
@@ -561,10 +540,6 @@ class AdminUserRow {
     required this.hoTen,
     this.roles = const [],
     this.trangThaiKhoa = false,
-    this.trangThaiXacThuc = '',
-    this.cccdTruoc,
-    this.cccdSau,
-    this.soCCCDQuetDuoc,
     this.soDu = 0,
     this.soTinDang = 0,
   });
@@ -577,10 +552,6 @@ class AdminUserRow {
       hoTen: m['hoTen'] ?? '',
       roles: (m['roles'] as List?)?.cast<String>() ?? const [],
       trangThaiKhoa: _b(m['trangThaiKhoa']),
-      trangThaiXacThuc: m['trangThaiXacThuc'] ?? '',
-      cccdTruoc: m['cccdTruoc'],
-      cccdSau: m['cccdSau'],
-      soCCCDQuetDuoc: m['soCCCDQuetDuoc'],
       soDu: _d0(m['soDu']),
       soTinDang: _i0(m['soTinDang']),
     );
@@ -591,10 +562,6 @@ class AdminUserRow {
   final String hoTen;
   final List<String> roles;
   final bool trangThaiKhoa;
-  final String trangThaiXacThuc;
-  final String? cccdTruoc;
-  final String? cccdSau;
-  final String? soCCCDQuetDuoc;
   final double soDu;
   final int soTinDang;
 }

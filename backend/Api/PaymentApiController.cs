@@ -372,7 +372,6 @@ namespace Do_an_co_so.Api
             return Ok(new WalletDto
             {
                 SoDu = user.SoDu,
-                TrangThaiXacThuc = user.TrangThaiXacThuc,
                 GiaoDich = hoaDon.Select(RoomsApiController.ToInvoice).ToList()
             });
         }
