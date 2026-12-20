@@ -71,19 +71,19 @@
 
             <div class="mb-3">
                 <label asp-for="Gia" class="form-label fw-bold">@Localizer["RentPrice"]</label>
-                <input asp-for="Gia" type="number" class="form-control" placeholder="@Localizer["PricePlaceholder"]" />
+                <input asp-for="Gia" type="text" inputmode="numeric" autocomplete="off" class="form-control js-gia-tien" placeholder="@Localizer["PricePlaceholder"]" />
                 <span asp-validation-for="Gia" class="text-danger"></span>
             </div>
 
             <div class="row mb-3">
                 <div class="col-md-6">
                     <label asp-for="GiaDien" class="form-label fw-bold">⚡ @Localizer["ElectricityPrice"]</label>
-                    <input asp-for="GiaDien" type="number" min="1" class="form-control" placeholder="@Localizer["ElectricityPlaceholder"]" />
+                    <input asp-for="GiaDien" type="text" inputmode="numeric" autocomplete="off" class="form-control js-gia-tien" placeholder="@Localizer["ElectricityPlaceholder"]" />
                     <span asp-validation-for="GiaDien" class="text-danger"></span>
                 </div>
                 <div class="col-md-6">
                     <label asp-for="GiaNuoc" class="form-label fw-bold">💧 @Localizer["WaterPrice"]</label>
-                    <input asp-for="GiaNuoc" type="number" min="1" class="form-control" placeholder="@Localizer["WaterPlaceholder"]" />
+                    <input asp-for="GiaNuoc" type="text" inputmode="numeric" autocomplete="off" class="form-control js-gia-tien" placeholder="@Localizer["WaterPlaceholder"]" />
                     <span asp-validation-for="GiaNuoc" class="text-danger"></span>
                 </div>
             </div>
@@ -355,5 +355,49 @@
                 hiddenDiaChi.value = addressParts.join(', ');
             }
         });
+    </script>
+
+    <script>
+        // Giá VNĐ là số nguyên nên chỉ cần chữ số; chèn "." hàng nghìn lúc gõ cho dễ
+        // phát hiện thừa/thiếu số 0, rồi gỡ "." trước khi gửi để model binding luôn parse được
+        // bất kể request culture là vi-VN hay en-US.
+        (function () {
+            const o = document.querySelectorAll("input.js-gia-tien");
+            const nganCach = document.documentElement.lang === "en" ? "," : ".";
+
+            o.forEach(function (input) {
+                function chuSo(x) { return x.replace(/\D/g, ""); }
+                function chenDau(x) {
+                    return x.replace(/\B(?=(\d{3})+(?!\d))/g, nganCach);
+                }
+
+                function format() {
+                    const soTruocConTro = chuSo(input.value.slice(0, input.selectionStart || 0)).length;
+                    input.value = chenDau(chuSo(input.value));
+
+                    let viTri = 0, daDem = 0;
+                    while (viTri < input.value.length && daDem < soTruocConTro) {
+                        if (/\d/.test(input.value[viTri])) daDem++;
+                        viTri++;
+                    }
+                    input.setSelectionRange(viTri, viTri);
+                }
+
+                input.addEventListener("input", format);
+                format();
+
+                // Chrome khôi phục giá trị cũ đè lên format() khi Razor render lại form
+                // sau lỗi validation, nên định dạng lại ngay lúc ô giá được focus.
+                input.addEventListener("focus", function () {
+                    if (input.value && !input.value.includes(nganCach)) format();
+                });
+
+                if (input.form) {
+                    input.form.addEventListener("submit", function () {
+                        input.value = chuSo(input.value);
+                    });
+                }
+            });
+        })();
     </script>
 }

@@ -104,13 +104,7 @@ class _HoSoOGhepScreenState extends State<HoSoOGhepScreen> {
     return '$base/$path';
   }
 
-  String _dinhDangTien(num soTien) {
-    final so = soTien.round();
-    return so.toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (m) => '${m[1]}.',
-        );
-  }
+  String _dinhDangTien(num soTien) => dinhDangTienNguyen(soTien);
 
   void _chonNganSachNhanh(int soTien) {
     setState(() {
@@ -769,7 +763,7 @@ class _HoSoOGhepScreenState extends State<HoSoOGhepScreen> {
               keyboardType: TextInputType.number,
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
-                _TienInputFormatter(),
+                GiaTienFormatter(),
               ],
               decoration: InputDecoration(
                 labelText: context.t('Giá chia mỗi người / tháng (VNĐ) *'),
@@ -935,7 +929,7 @@ class _HoSoOGhepScreenState extends State<HoSoOGhepScreen> {
               keyboardType: TextInputType.number,
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
-                _TienInputFormatter(),
+                GiaTienFormatter(),
               ],
               decoration: InputDecoration(
                 labelText: context.t('Ngân sách tối đa (VNĐ/tháng) *'),
@@ -1328,34 +1322,6 @@ class _HoSoOGhepScreenState extends State<HoSoOGhepScreen> {
                     ],
                   ),
                 ),
-    );
-  }
-}
-
-/// Formatter tự động định dạng số có dấu chấm ngăn cách hàng nghìn (ví dụ: 2.500.000)
-class _TienInputFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    if (newValue.text.isEmpty) {
-      return newValue;
-    }
-
-    final chuoiSo = newValue.text.replaceAll(RegExp(r'\D'), '');
-    if (chuoiSo.isEmpty) {
-      return const TextEditingValue();
-    }
-
-    final so = int.tryParse(chuoiSo);
-    if (so == null) return oldValue;
-
-    final dinhDang = so.toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (m) => '${m[1]}.',
-        );
-
-    return TextEditingValue(
-      text: dinhDang,
-      selection: TextSelection.collapsed(offset: dinhDang.length),
     );
   }
 }

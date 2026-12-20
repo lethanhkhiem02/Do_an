@@ -193,7 +193,7 @@ const Map<String, String> tuDienAnh = {
   'Từ...': 'From...',
   'Upload ảnh thất bại:': 'Image upload failed:',
   'Ví': 'Wallet',
-  'Ví dụ: 2500000': 'Example: 2500000',
+  'Ví dụ: 2.500.000': 'Example: 2,500,000',
   'Ví dụ: 4.0': 'Width (m). Ex: 4.0',
   'Ví dụ: 475A Điện Biên Phủ (Số nhà, Tên đường)': 'Ex: 475A Dien Bien Phu (House number, Street)',
   'Ví dụ: 5.5': 'Length (m). Ex: 5.5',

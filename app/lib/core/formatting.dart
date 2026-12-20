@@ -1,6 +1,7 @@
 /// Tiền tố và định dạng hiển thị dùng chung toàn app.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import 'dich.dart';
@@ -86,4 +87,70 @@ class Fmt {
     final tach = hoTen.trim().split(RegExp(r'\s+'));
     return tach.isEmpty || tach.first.isEmpty ? 'U' : tach.last[0].toUpperCase();
   }
+}
+
+/// Số tiền VNĐ nguyên với dấu phân cách hàng nghìn theo ngôn ngữ đang bật:
+/// "2.500.000" khi tiếng Việt, "2,500,000" khi tiếng Anh.
+String dinhDangTienNguyen(num soTien) {
+  final nganCach = dangTiengAnh ? ',' : '.';
+  return soTien.round().toString().replaceAllMapped(
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+        (m) => '${m[1]}$nganCach',
+      );
+}
+
+/// Kích thước phòng tính bằng mét nên "." và "," đều là dấu thập phân: "5.5" và
+/// "5,5" phải cùng ra 5.5. Không dùng cách gỡ hết dấu phân cách như tiền vì
+/// "5.5" sẽ hoá thành 55.
+double? soMet(String text) {
+  final tach = text.trim().replaceAll(',', '.');
+  return '.'.allMatches(tach).length > 1 ? null : double.tryParse(tach);
+}
+
+/// Ô nhập tiền VNĐ: chặn mọi ký tự ngoài chữ số rồi tự chèn dấu phân cách hàng
+/// nghìn ("2.500.000", hay "2,500,000" khi bật tiếng Anh) để người nhập thấy ngay
+/// nếu gõ thừa thiếu số 0. Giữ nguyên số chữ số bên trái con trỏ nên sửa giữa
+/// chuỗi không làm con trỏ nhảy.
+class GiaTienFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue truoc, TextEditingValue sau) {
+    final chuSo = sau.text.replaceAll(RegExp(r'\D'), '');
+    if (chuSo.isEmpty) {
+      return const TextEditingValue(
+        text: '',
+        selection: TextSelection.collapsed(offset: 0),
+        composing: TextRange.empty,
+      );
+    }
+
+    final dinhDang = dinhDangTienNguyen(int.parse(chuSo));
+    final cuoiConTro = sau.selection.baseOffset.clamp(0, sau.text.length);
+    return TextEditingValue(
+      text: dinhDang,
+      selection: TextSelection.collapsed(
+        offset: _viTriConTro(dinhDang, _demChuSo(sau.text, cuoiConTro)),
+      ),
+      composing: TextRange.empty,
+    );
+  }
+
+  static int _demChuSo(String chuoi, int den) {
+    var dem = 0;
+    for (var i = 0; i < den && i < chuoi.length; i++) {
+      if (_laChuSo(chuoi.codeUnitAt(i))) dem++;
+    }
+    return dem;
+  }
+
+  static int _viTriConTro(String dinhDang, int soChuSoBenTrai) {
+    var viTri = 0;
+    var dem = 0;
+    while (viTri < dinhDang.length && dem < soChuSoBenTrai) {
+      if (_laChuSo(dinhDang.codeUnitAt(viTri))) dem++;
+      viTri++;
+    }
+    return viTri;
+  }
+
+  static bool _laChuSo(int ma) => ma >= 0x30 && ma <= 0x39;
 }

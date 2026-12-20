@@ -181,6 +181,8 @@ Future<void> _gui() async {
     }
 
     setState(() => _dangGui = true);
+    final chieuDai = soMet(_chieuDai.text);
+    final chieuRong = soMet(_chieuRong.text);
     try {
       final tao = await session.api.upload(
         'api/phong-tro',
@@ -196,8 +198,8 @@ Future<void> _gui() async {
           'coBanCong': _banCong.toString(),
           'soNgayDangBai': '$_ngayDang',
           'soNgayGiuPhong': '$_ngayGiu',
-          if (_soHoa(_chieuDai.text) != null) 'chieuDai': '${_soHoa(_chieuDai.text)}',
-          if (_soHoa(_chieuRong.text) != null) 'chieuRong': '${_soHoa(_chieuRong.text)}',
+          if (chieuDai != null) 'chieuDai': '$chieuDai',
+          if (chieuRong != null) 'chieuRong': '$chieuRong',
           if (_viTri != null) 'latitude': '${_viTri!.latitude}',
           if (_viTri != null) 'longitude': '${_viTri!.longitude}',
         },
@@ -410,10 +412,11 @@ Future<void> _gui() async {
             TextFormField(
               controller: _gia,
               keyboardType: TextInputType.number,
+              inputFormatters: [GiaTienFormatter()],
               decoration: InputDecoration(
                 labelText: context.t('Giá thuê / tháng (VNĐ)'),
                 border: const OutlineInputBorder(),
-                helperText: context.t('Ví dụ: 2500000'),
+                helperText: context.t('Ví dụ: 2.500.000'),
               ),
               validator: (value) => _soHoa(value ?? '') == null || _soHoa(value!) == 0
                   ? context.t('Nhập giá phòng hợp lệ')
@@ -427,10 +430,11 @@ Future<void> _gui() async {
                   child: TextFormField(
                     controller: _giaDien,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [GiaTienFormatter()],
                     decoration: InputDecoration(
                       labelText: context.t('Giá điện (VNĐ/kWh)'),
                       border: const OutlineInputBorder(),
-                      helperText: context.t('Ví dụ: 3500'),
+                      helperText: context.t('Ví dụ: 3.500'),
                     ),
                     validator: (value) => _validateDonGia(
                       value,
@@ -445,10 +449,11 @@ Future<void> _gui() async {
                   child: TextFormField(
                     controller: _giaNuoc,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [GiaTienFormatter()],
                     decoration: InputDecoration(
                       labelText: context.t('Giá nước (VNĐ/m³)'),
                       border: const OutlineInputBorder(),
-                      helperText: context.t('Ví dụ: 20000'),
+                      helperText: context.t('Ví dụ: 20.000'),
                     ),
                     validator: (value) => _validateDonGia(
                       value,
