@@ -90,23 +90,6 @@
 
             <div class="mb-3">
                 <label class="form-label fw-bold">@Localizer["DetailedAddress"]</label>
-                <div class="row g-2 mb-2">
-                    <div class="col-md-4">
-                        <select class="form-select" id="cboCity">
-                            <option value="" selected>-- @Localizer["SelectProvince"] --</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <select class="form-select" id="cboDistrict" disabled>
-                            <option value="" selected>-- @Localizer["SelectDistrict"] --</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <select class="form-select" id="cboWard" disabled>
-                            <option value="" selected>-- @Localizer["SelectWard"] --</option>
-                        </select>
-                    </div>
-                </div>
                 <div class="row g-2">
                     <div class="col-md-8">
                         <input type="text" class="form-control" id="txtStreet" placeholder="@Localizer["AddressPlaceholder"]">
@@ -117,6 +100,7 @@
                         </button>
                     </div>
                 </div>
+                <div class="form-text">@Localizer["AddressHint"]</div>
                 <input type="hidden" asp-for="DiaChi" id="HiddenDiaChi" />
                 <span asp-validation-for="DiaChi" class="text-danger"></span>
             </div>
@@ -166,8 +150,7 @@
     </div>
 </div>
 
-<input type="hidden" id="langSelectDistrict" value="@Localizer["SelectDistrict"]" />
-<input type="hidden" id="langSelectWard" value="@Localizer["SelectWard"]" />
+<input type="hidden" id="langMapSearching" value="@Localizer["LocatingSpinner"]" />
 
 @section Scripts {
     @{
@@ -202,54 +185,45 @@
             updateLatLng(e.latlng.lat, e.latlng.lng);
         });
 
-        // 🔥 BẢN VÁ TÌM KIẾM THÔNG MINH: Có cơ chế tự động tìm lùi (chỉ tìm phường) nếu số nhà không tồn tại
+        // Nút tìm vị trí: nhờ server phân tích tọa độ (action Geocode + TimViTriService).
+        // Trước đây trang gọi thẳng Nominatim từ trình duyệt, mà máy chủ đó chặn request
+        // của browser (đo chiều 20/12: HTTP 629 kèm HTML) nên response.json() ném lỗi,
+        // .catch chỉ ghi console và người dùng bấm rồi không thấy gì xảy ra.
         document.getElementById('btnTimViTri').addEventListener('click', function () {
-            var address = document.getElementById('HiddenDiaChi').value;
+            const btn = this;
+            const address = document.getElementById('HiddenDiaChi').value;
             if (!address || address.length < 5) {
                 alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["FullAddressRequired"].Value)));
                 return;
             }
 
-            var cleanAddress = address.replace(/ \(.*?\)/g, '');
-            var apiUrl = 'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(cleanAddress);
+            const lucDau = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["LocatingSpinner"].Value));
+            const ketThuc = () => { btn.disabled = false; btn.innerHTML = lucDau; };
 
-            fetch(apiUrl)
-                .then(response => response.json())
-                .then(data => {
-                    if (data && data.length > 0) {
-                        // TÌM THẤY CHÍNH XÁC SỐ NHÀ
-                        var lat = data[0].lat;
-                        var lon = data[0].lon;
-                        map.flyTo([lat, lon], 17);
-                        marker.setLatLng([lat, lon]);
-                        updateLatLng(lat, lon);
-                    } else {
-                        // NẾU KHÔNG TÌM THẤY SỐ NHÀ -> CẮT BỎ SỐ NHÀ, CHỈ TÌM PHƯỜNG + QUẬN
-                        var parts = cleanAddress.split(',');
-                        if (parts.length > 1) {
-                            var fallbackAddress = parts.slice(1).join(',').trim();
-                            var fallbackUrl = 'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(fallbackAddress);
+            // body có thể là HTML lúc server lỗi 500 nên parse mềm rồi mới xét trạng thái
+            fetch('@Url.Action("Geocode", "PhongTro")?diaChi=' + encodeURIComponent(address))
+                .then(res => res.json().catch(() => ({})).then(data => ({ ok: res.ok, data: data })))
+                .then(ketQua => {
+                    ketThuc();
+                    if (!ketQua.ok || !ketQua.data.latitude) {
+                        alert(ketQua.data.error || @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapSearchFailed"].Value)));
+                        return;
+                    }
 
-                            fetch(fallbackUrl)
-                                .then(res => res.json())
-                                .then(fbData => {
-                                    if(fbData && fbData.length > 0) {
-                                        var lat = fbData[0].lat;
-                                        var lon = fbData[0].lon;
-                                        map.flyTo([lat, lon], 15);
-                                        marker.setLatLng([lat, lon]);
-                                        updateLatLng(lat, lon);
-                                        alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapMovedToArea"].Value)) + fallbackAddress + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapDragPinHint"].Value)));
-                                    } else {
-                                        alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapAreaNotFound"].Value)));
-                                    }
-                                });
-                        } else {
-                            alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapNoCoords"].Value)));
-                        }
+                    // chinhXac = false nghĩa là chỉ khớp tới phường/quận, kim nằm giữa
+                    // khu vực chứ chưa chắc đúng nhà, phải nhắc chủ trọ kéo lại.
+                    map.flyTo([ketQua.data.latitude, ketQua.data.longitude], ketQua.data.chinhXac ? 17 : 15);
+                    marker.setLatLng([ketQua.data.latitude, ketQua.data.longitude]);
+                    updateLatLng(ketQua.data.latitude, ketQua.data.longitude);
+                    if (!ketQua.data.chinhXac) {
+                        alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapMovedToArea"].Value))
+                            + (ketQua.data.tenKhuVuc || '')
+                            + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapDragPinHint"].Value)));
                     }
                 })
-                .catch(error => { console.error('Lỗi API Map:', error); });
+                .catch(() => { ketThuc(); alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["MapSearchFailed"].Value))); });
         });
 
         // NÚT LẤY VỊ TRÍ HIỆN TẠI (GPS)
@@ -277,84 +251,24 @@
             }
         });
 
-        // --- 2. XỬ LÝ API HÀNH CHÍNH QUỐC GIA ---
-        document.addEventListener("DOMContentLoaded", function () {
-            const cboCity = document.getElementById('cboCity');
-            const cboDistrict = document.getElementById('cboDistrict');
-            const cboWard = document.getElementById('cboWard');
+        // --- 2. ĐỊA CHỈ ---
+        // Ba ô Tỉnh/Quận/Phường đã bỏ cho khớp màn đăng phòng của app (bên đó cũng chỉ có
+        // một ô gõ tay). Đây là chỗ duy nhất nhét địa chỉ vào ô ẩn DiaChi: cột bắt buộc
+        // trong DB và là thứ tìm phòng AI + ở ghép đọc để lọc theo khu vực, nên người dùng
+        // phải gõ đủ đường/phường/quận trong ô này.
+        (function () {
             const txtStreet = document.getElementById('txtStreet');
             const hiddenDiaChi = document.getElementById('HiddenDiaChi');
 
-            // Lấy chuỗi đa ngôn ngữ cho JS
-            const txtSelectDistrict = document.getElementById("langSelectDistrict").value;
-            const txtSelectWard = document.getElementById("langSelectWard").value;
-            let locationData = [];
+            // Form render lại sau khi lỗi validation: ô ẩn còn địa chỉ vừa gửi nhưng ô gõ
+            // thì trống, nạp ngược lại để chủ trọ khỏi phải gõ từ đầu.
+            if (!txtStreet.value && hiddenDiaChi.value) txtStreet.value = hiddenDiaChi.value;
 
-            // Gọi toàn bộ dữ liệu 63 Tỉnh Thành VN
-            fetch('https://provinces.open-api.vn/api/?depth=3')
-                .then(res => res.json())
-                .then(apiData => {
-                    locationData = apiData;
-                    // Đưa HCM lên đầu danh sách
-                    let hcmIdx = locationData.findIndex(p => p.code === 79);
-                    if (hcmIdx !== -1) {
-                        let hcm = locationData.splice(hcmIdx, 1)[0];
-                        locationData.unshift(hcm);
-                    }
-                    locationData.forEach(city => {
-                        cboCity.add(new Option(city.name, city.code));
-                    });
-                });
-
-            cboCity.addEventListener('change', function () {
-                cboDistrict.innerHTML = `<option value="">-- ${txtSelectDistrict} --</option>`;
-                cboWard.innerHTML = `<option value="">-- ${txtSelectWard} --</option>`;
-                cboWard.disabled = true;
-
-                if (this.value) {
-                    const selectedCity = locationData.find(c => c.code == this.value);
-                    selectedCity.districts.forEach(district => {
-                        let distName = district.name;
-                        // Ghi chú cho TP Thủ Đức
-                        if(distName === "Thành phố Thủ Đức") distName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ThuDucNote"].Value));
-
-                        cboDistrict.add(new Option(distName, district.code));
-                    });
-                    cboDistrict.disabled = false;
-                } else {
-                    cboDistrict.disabled = true;
-                }
-                updateHiddenAddress();
+            txtStreet.addEventListener('input', function () {
+                hiddenDiaChi.value = txtStreet.value.trim();
             });
-
-            cboDistrict.addEventListener('change', function () {
-                cboWard.innerHTML = `<option value="">-- ${txtSelectWard} --</option>`;
-                if (this.value) {
-                    const selectedCity = locationData.find(c => c.code == cboCity.value);
-                    const selectedDistrict = selectedCity.districts.find(d => d.code == this.value);
-                    selectedDistrict.wards.forEach(ward => {
-                        cboWard.add(new Option(ward.name, ward.code));
-                    });
-                    cboWard.disabled = false;
-                } else {
-                    cboWard.disabled = true;
-                }
-                updateHiddenAddress();
-            });
-
-            cboWard.addEventListener('change', updateHiddenAddress);
-            txtStreet.addEventListener('keyup', updateHiddenAddress);
-
-            function updateHiddenAddress() {
-                let addressParts = [];
-                if (txtStreet.value.trim()) addressParts.push(txtStreet.value.trim());
-                if (cboWard.value) addressParts.push(cboWard.options[cboWard.selectedIndex].text);
-                if (cboDistrict.value) addressParts.push(cboDistrict.options[cboDistrict.selectedIndex].text);
-                if (cboCity.value) addressParts.push(cboCity.options[cboCity.selectedIndex].text);
-
-                hiddenDiaChi.value = addressParts.join(', ');
-            }
-        });
+            hiddenDiaChi.value = txtStreet.value.trim();
+        })();
     </script>
 
     <script>

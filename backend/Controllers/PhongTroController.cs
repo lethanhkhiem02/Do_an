@@ -24,12 +24,13 @@ namespace Do_an_co_so.Controllers
         private readonly IStringLocalizer<SharedResource> _localizer;
         private readonly NoiDungDichService _dich;
         private readonly TheoDoiPhongTroService _theoDoi;
+        private readonly TimViTriService _timViTri;
 
         private const string VNP_TMNCODE = Services.VnPayOptions.TmnCode;
         private const string VNP_HASHSECRET = Services.VnPayOptions.HashSecret;
         private const string VNP_URL = Services.VnPayOptions.Url;
 
-        public PhongTroController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, UserManager<AppUser> userManager, ImageModerationService imageModeration, IStringLocalizer<SharedResource> localizer, NoiDungDichService dich, TheoDoiPhongTroService theoDoi)
+        public PhongTroController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, UserManager<AppUser> userManager, ImageModerationService imageModeration, IStringLocalizer<SharedResource> localizer, NoiDungDichService dich, TheoDoiPhongTroService theoDoi, TimViTriService timViTri)
         {
             _context = context;
             _webHostEnvironment = webHostEnvironment;
@@ -38,6 +39,7 @@ namespace Do_an_co_so.Controllers
             _localizer = localizer;
             _dich = dich;
             _theoDoi = theoDoi;
+            _timViTri = timViTri;
         }
 
         [Authorize(Roles = "ChuTro")]
@@ -104,6 +106,34 @@ namespace Do_an_co_so.Controllers
                 return RedirectToAction("Index", "Home");
             }
             return View(phongTro);
+        }
+
+        // Nút "Tìm trên bản đồ" của form đăng phòng. Web không được tự gọi Nominatim từ
+        // trình duyệt nữa: máy chủ công cộng đó chặn request của browser (đo chiều 20/12
+        // trả HTTP 629 kèm HTML), fetch cũ nuốt lỗi nên người dùng chỉ thấy "không ra gì".
+        // TimViTriService đã có sẵn cho app: đúng User-Agent, cache DiaChiToaDos, xếp hàng
+        // 1 request/giây. Controller MVC chỉ việc gọi service.
+        [Authorize(Roles = "ChuTro")]
+        [HttpGet]
+        public async Task<IActionResult> Geocode([FromQuery] string? diaChi)
+        {
+            if (string.IsNullOrWhiteSpace(diaChi) || diaChi.Trim().Length < 5)
+                return BadRequest(new { error = _localizer["Api_AddressTooShort"].Value });
+
+            var diem = await _timViTri.TimAsync(diaChi);
+            if (diem == null)
+                return NotFound(new { error = _localizer["Api_AddressNotFound"].Value });
+
+            // Tên khu vực Nominatim trả về là tiếng Việt nên phải dịch như mọi chuỗi
+            // khác sinh ra từ server, bật English vẫn ra chữ Anh.
+            var dich = await _dich.TaoHamDichAsync(new[] { diem.TenKhuVuc });
+            return Ok(new
+            {
+                latitude = diem.Latitude,
+                longitude = diem.Longitude,
+                chinhXac = diem.ChinhXac,
+                tenKhuVuc = dich(diem.TenKhuVuc)
+            });
         }
 
         [AllowAnonymous]

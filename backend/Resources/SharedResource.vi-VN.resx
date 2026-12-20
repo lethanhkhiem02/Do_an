@@ -520,7 +520,7 @@
     <value>Chọn Phường/Xã</value>
   </data>
   <data name="AddressPlaceholder" xml:space="preserve">
-    <value>Ví dụ: 475A Điện Biên Phủ (Số nhà, Tên đường)</value>
+    <value>Ví dụ: 475A Điện Biên Phủ, Phường Vĩnh Tuy, Quận 1, TP. Hồ Chí Minh</value>
   </data>
   <data name="FindOnMap" xml:space="preserve">
     <value>Tìm trên bản đồ</value>
@@ -1840,7 +1840,7 @@
     <value>Mặc định: 7 ngày</value>
   </data>
   <data name="FullAddressRequired" xml:space="preserve">
-    <value>Vui lòng chọn đầy đủ Tỉnh/Quận/Phường và Số nhà!</value>
+    <value>Vui lòng gõ đầy đủ số nhà, đường, phường, quận vào ô địa chỉ!</value>
   </data>
   <data name="MapMovedToArea" xml:space="preserve">
     <value>Hệ thống không tìm thấy số nhà cụ thể này. Bản đồ đã được di chuyển đến khu vực: </value>
@@ -2289,4 +2289,12 @@
   <data name="FollowRoomHint" xml:space="preserve">
     <value>Nhận thông báo ngay khi bài đăng này còn lại slot trống.</value>
   </data>
+  <data name="AddressHint" xml:space="preserve">
+    <value>Gõ đầy đủ số nhà, đường, phường/xã, quận/huyện, tỉnh/thành — địa chỉ này còn dùng để lọc phòng theo khu vực.</value>
+  </data>
+
+  <data name="MapSearchFailed" xml:space="preserve">
+    <value>Không tra được bản đồ lúc này (mạng lỗi hoặc dịch vụ quá tải). Bạn hãy kéo thả ghim thủ công.</value>
+  </data>
+
 </root>

@@ -520,7 +520,7 @@
     <value>Select Ward/Commune</value>
   </data>
   <data name="AddressPlaceholder" xml:space="preserve">
-    <value>Ex: 475A Dien Bien Phu (House number, Street)</value>
+    <value>Ex: 475A Dien Bien Phu, Vinh Tuy Ward, District 1, Ho Chi Minh City</value>
   </data>
   <data name="FindOnMap" xml:space="preserve">
     <value>Find on map</value>
@@ -1840,7 +1840,7 @@
     <value>Default: 7 days</value>
   </data>
   <data name="FullAddressRequired" xml:space="preserve">
-    <value>Please choose Province, District, Ward and the house number!</value>
+    <value>Please type the full house number, street, ward and district into the address box!</value>
   </data>
   <data name="MapMovedToArea" xml:space="preserve">
     <value>This exact house number was not found. The map moved to the area: </value>
@@ -2289,4 +2289,12 @@
   <data name="FollowRoomHint" xml:space="preserve">
     <value>Get notified as soon as this listing has an open slot again.</value>
   </data>
+  <data name="AddressHint" xml:space="preserve">
+    <value>Type the full house number, street, ward, district and province — this address is also used to filter rooms by area.</value>
+  </data>
+
+  <data name="MapSearchFailed" xml:space="preserve">
+    <value>The map could not be queried right now (network error or the service is overloaded). Please drag and drop the pin by hand.</value>
+  </data>
+
 </root>
