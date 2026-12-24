@@ -44,7 +44,17 @@ namespace Do_an_co_so.Api
             var phong = await _db.PhongTro.FirstOrDefaultAsync(p => p.Id == id);
             if (phong == null) return NotFound(new ApiError(Localizer["Api_RoomNotFound"]));
 
-            if (phong.DaChoThue || (!string.IsNullOrEmpty(phong.NguoiDatCocId) && phong.NguoiDatCocId != user.Id))
+            var daThue = await _db.HoaDons.AnyAsync(h =>
+                h.PhongTroId == id && h.NguoiThueId == user.Id &&
+                h.LoaiHoaDon == "ThuePhong" && h.TrangThai == "HoanThanh");
+            if (daThue)
+            {
+                return BadRequest(new ApiError(Localizer["Api_AlreadyRentedRoom"]));
+            }
+
+            int sucChua = phong.SucChua > 0 ? phong.SucChua : 1;
+            bool dangGiuBoiKhac = PhongSlot.LaDangGiuCoc(phong) && phong.NguoiDatCocId != user.Id;
+            if (phong.DaChoThue || phong.SoNguoiDangO + (dangGiuBoiKhac ? 1 : 0) >= sucChua)
             {
                 return BadRequest(new ApiError(Localizer["Api_RentTakenOrHeld"]));
             }
@@ -62,11 +72,36 @@ namespace Do_an_co_so.Api
             var (hopLe, maPhong, phanTu) = TraKetQua("Verb_ThanhToan");
             if (!hopLe) return KetQuaHtml(false, phanTu);
 
+            var txnRef = Request.Query["vnp_TxnRef"].ToString();
+            if (PhongSlot.DaXuLyTxnRef(txnRef))
+            {
+                return KetQuaHtml(true, Localizer["Api_RentSuccess"]);
+            }
+
             var phong = await _db.PhongTro.Include(p => p.ChuTro).FirstOrDefaultAsync(p => p.Id == maPhong!.Value);
             var nguoiThue = await TimNguoiTuTxnRefAsync();
             var admin = await _userManager.FindByEmailAsync("admin@gmail.com");
 
-            if (phong == null || phong.DaChoThue)
+            if (nguoiThue != null && phong != null)
+            {
+                bool daCoHoaDon = await _db.HoaDons.AnyAsync(h =>
+                    h.PhongTroId == phong.Id && h.NguoiThueId == nguoiThue.Id &&
+                    h.LoaiHoaDon == "ThuePhong" && h.TrangThai == "HoanThanh");
+                if (daCoHoaDon)
+                {
+                    PhongSlot.DanhDauDaXuLyTxnRef(txnRef);
+                    return KetQuaHtml(true, Localizer["Api_RentSuccess"]);
+                }
+            }
+
+            if (phong == null)
+            {
+                return KetQuaHtml(false, Localizer["Api_RoomGone"]);
+            }
+
+            int sucChua = phong.SucChua > 0 ? phong.SucChua : 1;
+            bool dangGiuBoiKhac = PhongSlot.LaDangGiuCoc(phong) && phong.NguoiDatCocId != nguoiThue?.Id;
+            if (phong.DaChoThue || phong.SoNguoiDangO + (dangGiuBoiKhac ? 1 : 0) >= sucChua)
             {
                 return KetQuaHtml(false, Localizer["Api_RoomGone"]);
             }
@@ -78,10 +113,17 @@ namespace Do_an_co_so.Api
             if (admin != null) admin.SoDu += tienHoaHong;
             if (phong.ChuTro != null) phong.ChuTro.SoDu += tienChuTro;
 
-            phong.DaChoThue = true;
-            phong.NguoiDatCocId = null;
-            phong.TienCoc = null;
-            phong.HanDatCoc = null;
+            phong.SoNguoiDangO += 1;
+            if (phong.SoNguoiDangO >= sucChua)
+            {
+                phong.DaChoThue = true;
+            }
+            if (phong.NguoiDatCocId == nguoiThue?.Id || phong.DaChoThue)
+            {
+                phong.NguoiDatCocId = null;
+                phong.TienCoc = null;
+                phong.HanDatCoc = null;
+            }
 
             _db.HoaDons.Add(new HoaDon
             {
@@ -95,6 +137,7 @@ namespace Do_an_co_so.Api
                 TrangThai = "HoanThanh"
             });
             await _db.SaveChangesAsync();
+            PhongSlot.DanhDauDaXuLyTxnRef(txnRef);
 
             return KetQuaHtml(true, Localizer["Api_RentSuccess"]);
         }
@@ -112,7 +155,16 @@ namespace Do_an_co_so.Api
             var phong = await _db.PhongTro.FirstOrDefaultAsync(p => p.Id == id);
             if (phong == null) return NotFound(new ApiError(Localizer["Api_RoomNotFound"]));
 
-            if (phong.DaChoThue || !string.IsNullOrEmpty(phong.NguoiDatCocId))
+            var daThue = await _db.HoaDons.AnyAsync(h =>
+                h.PhongTroId == id && h.NguoiThueId == user.Id &&
+                h.LoaiHoaDon == "ThuePhong" && h.TrangThai == "HoanThanh");
+            if (daThue)
+            {
+                return BadRequest(new ApiError(Localizer["Api_AlreadyRentedRoom"]));
+            }
+
+            int sucChua = phong.SucChua > 0 ? phong.SucChua : 1;
+            if (phong.DaChoThue || phong.SoNguoiDangO >= sucChua || PhongSlot.LaDangGiuCoc(phong))
             {
                 return BadRequest(new ApiError(Localizer["Api_RentTakenOrDeposited"]));
             }
@@ -136,11 +188,21 @@ namespace Do_an_co_so.Api
             var (hopLe, maPhong, phanTu) = TraKetQua("Verb_DatCoc");
             if (!hopLe) return KetQuaHtml(false, phanTu);
 
+            var txnRef = Request.Query["vnp_TxnRef"].ToString();
             var phong = await _db.PhongTro.Include(p => p.ChuTro).FirstOrDefaultAsync(p => p.Id == maPhong!.Value);
             var nguoiThue = await TimNguoiTuTxnRefAsync();
             var admin = await _userManager.FindByEmailAsync("admin@gmail.com");
 
-            if (phong == null || phong.DaChoThue)
+            if (PhongSlot.DaXuLyTxnRef(txnRef))
+            {
+                int ngay = phong?.SoNgayGiuPhong ?? 7;
+                return KetQuaHtml(true,
+                    Localizer["Api_DepositDone", VnPayOptions.TienDatCocGiuCho.ToString("N0"), ngay]);
+            }
+
+            int sucChua = (phong?.SucChua ?? 1) > 0 ? phong!.SucChua : 1;
+            if (phong == null || phong.DaChoThue || phong.SoNguoiDangO >= sucChua ||
+                (PhongSlot.LaDangGiuCoc(phong) && phong.NguoiDatCocId != nguoiThue?.Id))
             {
                 return KetQuaHtml(false, Localizer["Api_RoomGone"]);
             }
@@ -164,6 +226,7 @@ namespace Do_an_co_so.Api
                 TrangThai = "TamGiu"
             });
             await _db.SaveChangesAsync();
+            PhongSlot.DanhDauDaXuLyTxnRef(txnRef);
 
             return KetQuaHtml(true,
                 Localizer["Api_DepositDone", VnPayOptions.TienDatCocGiuCho.ToString("N0"), soNgayGiu]);
@@ -200,11 +263,30 @@ namespace Do_an_co_so.Api
             var (hopLe, maPhong, phanTu) = TraKetQua("Verb_ThanhToanConLai");
             if (!hopLe) return KetQuaHtml(false, phanTu);
 
+            var txnRef = Request.Query["vnp_TxnRef"].ToString();
+            if (PhongSlot.DaXuLyTxnRef(txnRef))
+            {
+                return KetQuaHtml(true, Localizer["Api_RentPaidSuccess"]);
+            }
+
             var phong = await _db.PhongTro.Include(p => p.ChuTro).FirstOrDefaultAsync(p => p.Id == maPhong!.Value);
             var nguoiThue = await TimNguoiTuTxnRefAsync();
             var admin = await _userManager.FindByEmailAsync("admin@gmail.com");
 
-            if (phong == null || phong.DaChoThue)
+            if (nguoiThue != null && phong != null)
+            {
+                bool daCoHoaDon = await _db.HoaDons.AnyAsync(h =>
+                    h.PhongTroId == phong.Id && h.NguoiThueId == nguoiThue.Id &&
+                    h.LoaiHoaDon == "ThuePhong" && h.TrangThai == "HoanThanh");
+                if (daCoHoaDon)
+                {
+                    PhongSlot.DanhDauDaXuLyTxnRef(txnRef);
+                    return KetQuaHtml(true, Localizer["Api_RentPaidSuccess"]);
+                }
+            }
+
+            int sucChua = (phong?.SucChua ?? 1) > 0 ? phong!.SucChua : 1;
+            if (phong == null || phong.DaChoThue || phong.SoNguoiDangO >= sucChua)
             {
                 return KetQuaHtml(false, Localizer["Api_RoomGone"]);
             }
@@ -220,10 +302,17 @@ namespace Do_an_co_so.Api
             }
             if (phong.ChuTro != null) phong.ChuTro.SoDu += tienChuTro;
 
-            phong.DaChoThue = true;
-            phong.NguoiDatCocId = null;
-            phong.TienCoc = null;
-            phong.HanDatCoc = null;
+            phong.SoNguoiDangO += 1;
+            if (phong.SoNguoiDangO >= sucChua)
+            {
+                phong.DaChoThue = true;
+            }
+            if (phong.NguoiDatCocId == nguoiThue?.Id || phong.DaChoThue)
+            {
+                phong.NguoiDatCocId = null;
+                phong.TienCoc = null;
+                phong.HanDatCoc = null;
+            }
 
             var hoaDonCoc = await _db.HoaDons.FirstOrDefaultAsync(h =>
                 h.PhongTroId == phong.Id && h.NguoiThueId == nguoiThue!.Id && h.TrangThai == "TamGiu");
@@ -241,6 +330,7 @@ namespace Do_an_co_so.Api
                 TrangThai = "HoanThanh"
             });
             await _db.SaveChangesAsync();
+            PhongSlot.DanhDauDaXuLyTxnRef(txnRef);
 
             return KetQuaHtml(true, Localizer["Api_RentPaidSuccess"]);
         }
@@ -296,6 +386,7 @@ namespace Do_an_co_so.Api
             int soNgayCho = VnPayOptions.SoNgayChoXuLyPhatCoc;
             var hanCho = DateTime.Now.AddDays(soNgayCho);
 
+            bool conSlotTruoc = PhongSlot.ConSlot(phong);
             phong.NguoiDatCocId = null;
             phong.TienCoc = null;
             phong.HanDatCoc = null;
@@ -303,7 +394,10 @@ namespace Do_an_co_so.Api
             await _db.SaveChangesAsync();
 
             // Sinh viên nhả slot: báo cho những người đang theo dõi bài đăng này.
-            await _theoDoi.BaoCoiKhiCoSlotAsync(phong, user.Id);
+            if (!conSlotTruoc)
+            {
+                await _theoDoi.BaoCoiKhiCoSlotAsync(phong, user.Id);
+            }
 
             return Ok(new MessageResponse(Localizer["Api_DepositCancelled",
                 tienHoan.ToString("N0"), tienPhat.ToString("N0"),
@@ -386,10 +480,15 @@ namespace Do_an_co_so.Api
             var phong = await _db.PhongTro.FirstOrDefaultAsync(p => p.Id == id);
             if (phong == null) return NotFound(new ApiError(Localizer["Api_RoomNotFound"]));
 
+            int sucChua = phong.SucChua > 0 ? phong.SucChua : 1;
+            bool daThue = await _db.HoaDons.AnyAsync(h =>
+                h.PhongTroId == phong.Id && h.NguoiThueId == user.Id &&
+                h.LoaiHoaDon == "ThuePhong" && h.TrangThai == "HoanThanh");
+
             string trangThai;
-            if (phong.DaChoThue) trangThai = "DaChoThue";
+            if (phong.DaChoThue || phong.SoNguoiDangO >= sucChua) trangThai = "DaChoThue";
             else if (phong.NguoiDatCocId == user.Id && phong.HanDatCoc > DateTime.Now) trangThai = "DaDatCoc";
-            else if (!string.IsNullOrEmpty(phong.NguoiDatCocId) && phong.HanDatCoc > DateTime.Now) trangThai = "DangGiuCho";
+            else if (PhongSlot.TrangThai(phong) == PhongSlot.DangGiuCho) trangThai = "DangGiuCho";
             else trangThai = "ConTrong";
 
             return Ok(new PaymentStatusResponse
@@ -398,7 +497,10 @@ namespace Do_an_co_so.Api
                 TrangThai = trangThai,
                 TienCoc = phong.TienCoc,
                 HanDatCoc = phong.HanDatCoc,
-                SoDu = user.SoDu
+                SoDu = user.SoDu,
+                DaThue = daThue,
+                SoNguoiDangO = phong.SoNguoiDangO,
+                SucChua = sucChua
             });
         }
 

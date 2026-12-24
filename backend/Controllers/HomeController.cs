@@ -32,13 +32,16 @@ namespace Do_an_co_so.Controllers
             _dich = dich;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? trangThaiSlot = null)
         {
+            var locSlot = PhongSlot.ChuanHoaTrangThaiSlot(trangThaiSlot);
+            ViewBag.TrangThaiSlot = locSlot;
+
             // Chỉ ẩn bài đã hết hạn hiển thị; bài đang có người cọc/thuê vẫn hiện kèm
             // badge "hết slot" để trang chủ phản ánh đúng thị trường.
             var danhSachPhong = await _context.PhongTro
                 .AsQueryable()
-                .ChiConHienThi()
+                .LocTheoTrangThaiSlot(locSlot)
                 .OrderByDescending(p => p.IsVip)
                 .ThenByDescending(p => p.Id)
                 .ToListAsync();

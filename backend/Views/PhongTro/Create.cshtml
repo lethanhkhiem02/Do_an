@@ -30,6 +30,18 @@
                 <div class="form-text">@Localizer["RoomTypeHint"]</div>
             </div>
 
+            <div class="mb-3">
+                <label asp-for="SucChua" class="form-label fw-bold">@Localizer["RoomCapacityLabel"]</label>
+                <select asp-for="SucChua" class="form-select">
+                    <option value="1">1 @Localizer["PersonUnit"]</option>
+                    <option value="2">2 @Localizer["PeopleUnit"]</option>
+                    <option value="3">3 @Localizer["PeopleUnit"]</option>
+                    <option value="4">4 @Localizer["PeopleUnit"]</option>
+                </select>
+                <div class="form-text">@Localizer["RoomCapacityHint"]</div>
+                <span asp-validation-for="SucChua" class="text-danger"></span>
+            </div>
+
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label asp-for="ChieuDai" class="form-label fw-bold">@Localizer["RoomLengthLabel"]</label>

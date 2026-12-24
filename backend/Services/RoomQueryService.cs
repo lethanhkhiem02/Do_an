@@ -17,16 +17,14 @@ namespace Do_an_co_so.Services
         public async Task<List<RoomMatch>> SearchAsync(
             string? truongId, double? radiusKm, decimal? minPrice, decimal? maxPrice,
             string? sortBy, bool chiConTrong = false, bool boQuaBanKinh = false,
-            string? loaiHinh = null)
+            string? loaiHinh = null, string? trangThaiSlot = null)
         {
             var query = _db.PhongTro.Include(p => p.ChuTro).AsQueryable();
 
             // Bài đăng vẫn nằm lại danh sách sau khi có người cọc/thuê, vì sinh viên cần
             // thấy nó còn slot hay đã đầy để còn bấm theo dõi. Chỉ bài hết hạn hiển thị
-            // mới bị ẩn; ai muốn danh sách gọn thì bật chiConTrong.
-            query = query.ChiConHienThi();
-
-            if (chiConTrong) query = query.ChiConSlot();
+            // mới bị ẩn; người dùng có thể lọc theo trangThaiSlot (all/con-slot/het-slot).
+            query = query.LocTheoTrangThaiSlot(trangThaiSlot, chiConTrong);
 
             if (minPrice.HasValue) query = query.Where(p => p.Gia >= minPrice.Value);
             if (maxPrice.HasValue) query = query.Where(p => p.Gia <= maxPrice.Value);

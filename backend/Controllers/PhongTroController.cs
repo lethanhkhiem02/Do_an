@@ -61,6 +61,9 @@ namespace Do_an_co_so.Controllers
 
                 phongTro.ChuTroId = user.Id;
 
+                phongTro.SucChua = phongTro.SucChua is >= 1 and <= 4 ? phongTro.SucChua : 1;
+                phongTro.SoNguoiDangO = 0;
+
                 phongTro.NgayHetHan = DateTime.Now.AddDays(soNgayDangBai ?? 30);
                 phongTro.SoNgayGiuPhong = soNgayGiuPhong ?? 7;
 
@@ -106,6 +109,120 @@ namespace Do_an_co_so.Controllers
                 return RedirectToAction("Index", "Home");
             }
             return View(phongTro);
+        }
+
+        [Authorize(Roles = "ChuTro")]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+            if (user.TrangThaiKhoa)
+            {
+                return Content(_localizer["Api_LockedPostRoom"].Value);
+            }
+
+            var phongTro = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id && p.ChuTroId == user.Id);
+            if (phongTro == null) return NotFound();
+
+            if (phongTro.SucChua < 1) phongTro.SucChua = 1;
+            return View(phongTro);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "ChuTro")]
+        public async Task<IActionResult> Edit(int id, PhongTro model, int? soNgayGiuPhong)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+            if (user.TrangThaiKhoa)
+            {
+                return Content(_localizer["Api_LockedPostRoom"].Value);
+            }
+
+            var existing = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id && p.ChuTroId == user.Id);
+            if (existing == null) return NotFound();
+
+            bool dangGiuCoc = PhongSlot.LaDangGiuCoc(existing);
+            int maxNguoi = dangGiuCoc ? Math.Max(0, model.SucChua - 1) : model.SucChua;
+            if (model.SoNguoiDangO < 0 || model.SoNguoiDangO > model.SucChua)
+            {
+                ModelState.AddModelError(nameof(model.SoNguoiDangO),
+                    _localizer["Api_OccupantsOutOfRange", model.SucChua].Value);
+            }
+            else if (dangGiuCoc && model.SoNguoiDangO > maxNguoi)
+            {
+                ModelState.AddModelError(nameof(model.SoNguoiDangO),
+                    _localizer["Api_OccupantsExceedWithActiveDeposit", maxNguoi].Value);
+            }
+
+            if (!ModelState.IsValid)
+            {
+                model.Id = existing.Id;
+                model.HinhAnh = existing.HinhAnh;
+                model.NguoiDatCocId = existing.NguoiDatCocId;
+                model.HanDatCoc = existing.HanDatCoc;
+                model.SoNgayGiuPhong = soNgayGiuPhong ?? existing.SoNgayGiuPhong ?? 7;
+                return View(model);
+            }
+
+            bool conSlotTruoc = PhongSlot.ConSlot(existing);
+
+            existing.MoTa = model.MoTa;
+            existing.Gia = model.Gia;
+            existing.GiaDien = model.GiaDien;
+            existing.GiaNuoc = model.GiaNuoc;
+            existing.DiaChi = model.DiaChi;
+            existing.Latitude = model.Latitude;
+            existing.Longitude = model.Longitude;
+            existing.ChieuDai = model.ChieuDai;
+            existing.ChieuRong = model.ChieuRong;
+            existing.CoNhaVeSinh = model.CoNhaVeSinh;
+            existing.CoBanCong = model.CoBanCong;
+            existing.LoaiHinh = model.LoaiHinh;
+            existing.SucChua = model.SucChua;
+            existing.SoNguoiDangO = model.SoNguoiDangO;
+            existing.SoNgayGiuPhong = soNgayGiuPhong ?? existing.SoNgayGiuPhong ?? 7;
+
+            ModerationCheckResult? modResult = null;
+            if (model.ImageUploads != null && model.ImageUploads.Count > 0)
+            {
+                string webRoot = _webHostEnvironment.WebRootPath ?? Path.Combine(_webHostEnvironment.ContentRootPath, "wwwroot");
+                string uploadsFolder = Path.Combine(webRoot, "images");
+                modResult = await _imageModeration.ProcessAndModerateImagesAsync(model.ImageUploads, user.Id, existing.Id, uploadsFolder);
+                if (!modResult.IsSuccess)
+                {
+                    ModelState.AddModelError(string.Empty, modResult.ErrorMessage ?? "Ảnh tải lên không hợp lệ hoặc bị trùng lặp.");
+                    model.Id = existing.Id;
+                    model.HinhAnh = existing.HinhAnh;
+                    model.NguoiDatCocId = existing.NguoiDatCocId;
+                    model.HanDatCoc = existing.HanDatCoc;
+                    model.SoNgayGiuPhong = soNgayGiuPhong ?? existing.SoNgayGiuPhong ?? 7;
+                    return View(model);
+                }
+
+                if (modResult.ProcessedFileNames.Count > 0)
+                {
+                    existing.HinhAnh = string.Join(",", modResult.ProcessedFileNames);
+                    existing.ImageHash = string.Join(",", modResult.ProcessedHashes);
+                }
+            }
+
+            existing.DaChoThue = existing.SoNguoiDangO >= existing.SucChua;
+            await _context.SaveChangesAsync();
+
+            if (modResult != null)
+            {
+                await _imageModeration.AttachRoomToWarningsAsync(modResult, existing.Id);
+            }
+
+            if (!conSlotTruoc && PhongSlot.ConSlot(existing))
+            {
+                await _theoDoi.BaoCoiKhiCoSlotAsync(existing, user.Id);
+            }
+
+            TempData["Success"] = _localizer["RoomUpdatedSuccess"].Value;
+            return RedirectToAction("QuanLyPhong");
         }
 
         // Nút "Tìm trên bản đồ" của form đăng phòng. Web không được tự gọi Nominatim từ
@@ -166,6 +283,7 @@ namespace Do_an_co_so.Controllers
 
             if (!string.IsNullOrEmpty(phongTro.NguoiDatCocId) && phongTro.HanDatCoc.HasValue && phongTro.HanDatCoc.Value < DateTime.Now)
             {
+                bool conSlotTruoc = PhongSlot.ConSlot(phongTro);
                 var nguoiDaCoc = phongTro.NguoiDatCocId;
                 phongTro.NguoiDatCocId = null;
                 phongTro.TienCoc = null;
@@ -173,7 +291,10 @@ namespace Do_an_co_so.Controllers
                 await _context.SaveChangesAsync();
 
                 // Cọc hết hạn nghĩa là slot vừa trống: báo cho người đang theo dõi bài này.
-                await _theoDoi.BaoCoiKhiCoSlotAsync(phongTro, nguoiDaCoc);
+                if (!conSlotTruoc)
+                {
+                    await _theoDoi.BaoCoiKhiCoSlotAsync(phongTro, nguoiDaCoc);
+                }
             }
 
             var currentUserForFollow = await _userManager.GetUserAsync(User);
@@ -191,6 +312,7 @@ namespace Do_an_co_so.Controllers
                 .Append(phongTro.MoTa));
 
             ViewBag.CanReview = canReview; // 🔥 ĐẨY CỜ NÀY RA VIEW ĐỂ ẨN/HIỆN FORM
+            ViewBag.DaThue = canReview;
 
             return View(phongTro);
         }
@@ -267,8 +389,27 @@ namespace Do_an_co_so.Controllers
             if (user != null && user.TrangThaiKhoa) return Content(_localizer["Api_AccountLocked"].Value);
 
             var phong = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id);
+            if (phong == null)
+            {
+                TempData["Error"] = _localizer["Api_RoomNotFound"].Value;
+                return RedirectToAction("Details", new { id = id });
+            }
 
-            if (phong == null || phong.DaChoThue || (!string.IsNullOrEmpty(phong.NguoiDatCocId) && phong.NguoiDatCocId != user.Id))
+            if (user != null)
+            {
+                bool daThue = await _context.HoaDons.AnyAsync(h =>
+                    h.PhongTroId == id && h.NguoiThueId == user.Id &&
+                    h.LoaiHoaDon == "ThuePhong" && h.TrangThai == "HoanThanh");
+                if (daThue)
+                {
+                    TempData["Error"] = _localizer["Api_AlreadyRentedRoom"].Value;
+                    return RedirectToAction("Details", new { id = id });
+                }
+            }
+
+            int sucChua = phong.SucChua > 0 ? phong.SucChua : 1;
+            bool dangGiuBoiKhac = PhongSlot.LaDangGiuCoc(phong) && phong.NguoiDatCocId != user?.Id;
+            if (phong.DaChoThue || phong.SoNguoiDangO + (dangGiuBoiKhac ? 1 : 0) >= sucChua)
             {
                 TempData["Error"] = _localizer["Api_RentTakenOrHeld"].Value;
                 return RedirectToAction("Details", new { id = id });
@@ -314,11 +455,33 @@ namespace Do_an_co_so.Controllers
 
             if (checkSignature && vnp_ResponseCode == "00")
             {
+                var txnRef = vnpayData["vnp_TxnRef"].ToString();
+                if (PhongSlot.DaXuLyTxnRef(txnRef))
+                {
+                    TempData["Success"] = _localizer["Api_RentSuccess"].Value;
+                    return RedirectToAction("Details", new { id = phongId });
+                }
+
                 var phong = await _context.PhongTro.Include(p => p.ChuTro).FirstOrDefaultAsync(p => p.Id == phongId);
                 var nguoiThue = await _userManager.GetUserAsync(User);
                 var admin = await _userManager.FindByEmailAsync("admin@gmail.com");
 
-                if (phong != null && !phong.DaChoThue)
+                if (phong != null && nguoiThue != null)
+                {
+                    bool daCoHoaDon = await _context.HoaDons.AnyAsync(h =>
+                        h.PhongTroId == phong.Id && h.NguoiThueId == nguoiThue.Id &&
+                        h.LoaiHoaDon == "ThuePhong" && h.TrangThai == "HoanThanh");
+                    if (daCoHoaDon)
+                    {
+                        PhongSlot.DanhDauDaXuLyTxnRef(txnRef);
+                        TempData["Success"] = _localizer["Api_RentSuccess"].Value;
+                        return RedirectToAction("Details", new { id = phongId });
+                    }
+                }
+
+                int sucChua = (phong?.SucChua ?? 1) > 0 ? phong!.SucChua : 1;
+                bool dangGiuBoiKhac = phong != null && PhongSlot.LaDangGiuCoc(phong) && phong.NguoiDatCocId != nguoiThue?.Id;
+                if (phong != null && !phong.DaChoThue && phong.SoNguoiDangO + (dangGiuBoiKhac ? 1 : 0) < sucChua)
                 {
                     decimal tongTien = phong.Gia;
                     decimal tienHoaHong = tongTien * 0.10m;
@@ -327,10 +490,17 @@ namespace Do_an_co_so.Controllers
                     if (admin != null) admin.SoDu += tienHoaHong;
                     if (phong.ChuTro != null) phong.ChuTro.SoDu += tienChuTro;
 
-                    phong.DaChoThue = true;
-                    phong.NguoiDatCocId = null;
-                    phong.TienCoc = null;
-                    phong.HanDatCoc = null;
+                    phong.SoNguoiDangO += 1;
+                    if (phong.SoNguoiDangO >= sucChua)
+                    {
+                        phong.DaChoThue = true;
+                    }
+                    if (phong.NguoiDatCocId == nguoiThue?.Id || phong.DaChoThue)
+                    {
+                        phong.NguoiDatCocId = null;
+                        phong.TienCoc = null;
+                        phong.HanDatCoc = null;
+                    }
 
                     _context.HoaDons.Add(new HoaDon
                     {
@@ -345,6 +515,7 @@ namespace Do_an_co_so.Controllers
                     });
 
                     await _context.SaveChangesAsync();
+                    PhongSlot.DanhDauDaXuLyTxnRef(txnRef);
                     TempData["Success"] = _localizer["Api_RentSuccess"].Value;
                 }
             }
@@ -361,8 +532,26 @@ namespace Do_an_co_so.Controllers
             if (user != null && user.TrangThaiKhoa) return Content(_localizer["Api_AccountLocked"].Value);
 
             var phong = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id);
+            if (phong == null)
+            {
+                TempData["Error"] = _localizer["Api_RoomNotFound"].Value;
+                return RedirectToAction("Details", new { id = id });
+            }
 
-            if (phong == null || phong.DaChoThue || !string.IsNullOrEmpty(phong.NguoiDatCocId))
+            if (user != null)
+            {
+                bool daThue = await _context.HoaDons.AnyAsync(h =>
+                    h.PhongTroId == id && h.NguoiThueId == user.Id &&
+                    h.LoaiHoaDon == "ThuePhong" && h.TrangThai == "HoanThanh");
+                if (daThue)
+                {
+                    TempData["Error"] = _localizer["Api_AlreadyRentedRoom"].Value;
+                    return RedirectToAction("Details", new { id = id });
+                }
+            }
+
+            int sucChua = phong.SucChua > 0 ? phong.SucChua : 1;
+            if (phong.DaChoThue || phong.SoNguoiDangO >= sucChua || PhongSlot.LaDangGiuCoc(phong))
             {
                 TempData["Error"] = _localizer["Api_RentTakenOrDeposited"].Value;
                 return RedirectToAction("Details", new { id = id });
@@ -407,11 +596,21 @@ namespace Do_an_co_so.Controllers
 
             if (vnpay.ValidateSignature(vnp_SecureHash, VNP_HASHSECRET) && vnp_ResponseCode == "00")
             {
+                var txnRef = vnpayData["vnp_TxnRef"].ToString();
+                if (PhongSlot.DaXuLyTxnRef(txnRef))
+                {
+                    var pCu = await _context.PhongTro.AsNoTracking().FirstOrDefaultAsync(p => p.Id == phongId);
+                    TempData["Success"] = _localizer["Api_DepositDone", 500000m.ToString("N0"), pCu?.SoNgayGiuPhong ?? 7].Value;
+                    return RedirectToAction("Details", new { id = phongId });
+                }
+
                 var phong = await _context.PhongTro.Include(p => p.ChuTro).FirstOrDefaultAsync(p => p.Id == phongId);
                 var nguoiThue = await _userManager.GetUserAsync(User);
                 var admin = await _userManager.FindByEmailAsync("admin@gmail.com");
 
-                if (phong != null && !phong.DaChoThue)
+                int sucChua = (phong?.SucChua ?? 1) > 0 ? phong!.SucChua : 1;
+                if (phong != null && !phong.DaChoThue && phong.SoNguoiDangO < sucChua &&
+                    (!PhongSlot.LaDangGiuCoc(phong) || phong.NguoiDatCocId == nguoiThue?.Id))
                 {
                     decimal tongTienCoc = 500000m;
 
@@ -436,6 +635,7 @@ namespace Do_an_co_so.Controllers
                     });
 
                     await _context.SaveChangesAsync();
+                    PhongSlot.DanhDauDaXuLyTxnRef(txnRef);
                     TempData["Success"] = _localizer["Api_DepositDone", tongTienCoc.ToString("N0"), soNgayGiu].Value;
                 }
             }
@@ -492,11 +692,32 @@ namespace Do_an_co_so.Controllers
 
             if (vnpay.ValidateSignature(vnp_SecureHash, VNP_HASHSECRET) && vnp_ResponseCode == "00")
             {
+                var txnRef = vnpayData["vnp_TxnRef"].ToString();
+                if (PhongSlot.DaXuLyTxnRef(txnRef))
+                {
+                    TempData["Success"] = _localizer["Api_RentPaidSuccess"].Value;
+                    return RedirectToAction("Details", new { id = phongId });
+                }
+
                 var phong = await _context.PhongTro.Include(p => p.ChuTro).FirstOrDefaultAsync(p => p.Id == phongId);
                 var nguoiThue = await _userManager.GetUserAsync(User);
                 var admin = await _userManager.FindByEmailAsync("admin@gmail.com");
 
-                if (phong != null && !phong.DaChoThue)
+                if (phong != null && nguoiThue != null)
+                {
+                    bool daCoHoaDon = await _context.HoaDons.AnyAsync(h =>
+                        h.PhongTroId == phong.Id && h.NguoiThueId == nguoiThue.Id &&
+                        h.LoaiHoaDon == "ThuePhong" && h.TrangThai == "HoanThanh");
+                    if (daCoHoaDon)
+                    {
+                        PhongSlot.DanhDauDaXuLyTxnRef(txnRef);
+                        TempData["Success"] = _localizer["Api_RentPaidSuccess"].Value;
+                        return RedirectToAction("Details", new { id = phongId });
+                    }
+                }
+
+                int sucChua = (phong?.SucChua ?? 1) > 0 ? phong!.SucChua : 1;
+                if (phong != null && !phong.DaChoThue && phong.SoNguoiDangO < sucChua)
                 {
                     decimal remaining = phong.Gia - (phong.TienCoc ?? 500000);
 
@@ -509,10 +730,17 @@ namespace Do_an_co_so.Controllers
                     if (admin != null) admin.SoDu -= tienChuTro;
                     if (phong.ChuTro != null) phong.ChuTro.SoDu += tienChuTro;
 
-                    phong.DaChoThue = true;
-                    phong.NguoiDatCocId = null;
-                    phong.TienCoc = null;
-                    phong.HanDatCoc = null;
+                    phong.SoNguoiDangO += 1;
+                    if (phong.SoNguoiDangO >= sucChua)
+                    {
+                        phong.DaChoThue = true;
+                    }
+                    if (phong.NguoiDatCocId == nguoiThue?.Id || phong.DaChoThue)
+                    {
+                        phong.NguoiDatCocId = null;
+                        phong.TienCoc = null;
+                        phong.HanDatCoc = null;
+                    }
 
                     var hoaDonCoc = await _context.HoaDons.FirstOrDefaultAsync(h => h.PhongTroId == phong.Id && h.NguoiThueId == nguoiThue.Id && h.TrangThai == "TamGiu");
                     if (hoaDonCoc != null) hoaDonCoc.TrangThai = "GiaiNgan";
@@ -530,6 +758,7 @@ namespace Do_an_co_so.Controllers
                     });
 
                     await _context.SaveChangesAsync();
+                    PhongSlot.DanhDauDaXuLyTxnRef(txnRef);
                     TempData["Success"] = _localizer["Api_RentPaidSuccess"].Value;
                 }
             }
@@ -596,6 +825,7 @@ namespace Do_an_co_so.Controllers
             int soNgayCho = VnPayOptions.SoNgayChoXuLyPhatCoc;
             var hanCho = DateTime.Now.AddDays(soNgayCho);
 
+            bool conSlotTruoc = PhongSlot.ConSlot(phong);
             phong.NguoiDatCocId = null;
             phong.TienCoc = null;
             phong.HanDatCoc = null;
@@ -603,7 +833,10 @@ namespace Do_an_co_so.Controllers
             await _context.SaveChangesAsync();
 
             // Sinh viên nhả slot: báo cho những người đang theo dõi bài đăng này.
-            await _theoDoi.BaoCoiKhiCoSlotAsync(phong, user.Id);
+            if (!conSlotTruoc)
+            {
+                await _theoDoi.BaoCoiKhiCoSlotAsync(phong, user.Id);
+            }
 
             TempData["Success"] = _localizer["Api_DepositCancelled",
                 tienHoan.ToString("N0"), tienPhat.ToString("N0"),
@@ -633,6 +866,7 @@ namespace Do_an_co_so.Controllers
             var phong = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id && p.ChuTroId == user.Id);
             if (phong == null) return NotFound();
 
+            phong.SoNguoiDangO = Math.Max(phong.SoNguoiDangO, phong.SucChua > 0 ? phong.SucChua : 1);
             phong.DaChoThue = true;
             phong.NguoiDatCocId = null;
             phong.TienCoc = null;
@@ -653,12 +887,17 @@ namespace Do_an_co_so.Controllers
             var phong = await _context.PhongTro.FirstOrDefaultAsync(p => p.Id == id && p.ChuTroId == user.Id);
             if (phong == null) return NotFound();
 
+            bool conSlotTruoc = PhongSlot.ConSlot(phong);
             phong.DaChoThue = false;
+            phong.SoNguoiDangO = 0;
 
             await _context.SaveChangesAsync();
 
             // Chủ mở lại bài đăng nghĩa là slot trống: báo cho người đang theo dõi.
-            await _theoDoi.BaoCoiKhiCoSlotAsync(phong, user.Id);
+            if (!conSlotTruoc)
+            {
+                await _theoDoi.BaoCoiKhiCoSlotAsync(phong, user.Id);
+            }
 
             TempData["Success"] = _localizer["Api_ReopenedRoom"].Value;
             return RedirectToAction("QuanLyPhong");
@@ -727,10 +966,12 @@ namespace Do_an_co_so.Controllers
         }
 
         [AllowAnonymous]
-        public async Task<IActionResult> TimKiem(string truongId, double? radius, decimal? minPrice, decimal? maxPrice, string sortBy, string? loaiHinh, bool chiConTrong = false)
+        public async Task<IActionResult> TimKiem(string truongId, double? radius, decimal? minPrice, decimal? maxPrice, string sortBy, string? loaiHinh, bool chiConTrong = false, string? trangThaiSlot = null)
         {
             var dsTruong = GetDanhSachTruong();
             ViewBag.DanhSachTruong = dsTruong;
+
+            var locSlot = PhongSlot.ChuanHoaTrangThaiSlot(trangThaiSlot, chiConTrong);
 
             ViewBag.TruongId = truongId;
             ViewBag.Radius = radius;
@@ -738,16 +979,15 @@ namespace Do_an_co_so.Controllers
             ViewBag.MaxPrice = maxPrice;
             ViewBag.SortBy = string.IsNullOrEmpty(sortBy) ? "distance_asc" : sortBy;
             ViewBag.LoaiHinh = loaiHinh;
-            ViewBag.ChiConTrong = chiConTrong;
+            ViewBag.TrangThaiSlot = locSlot;
+            ViewBag.ChiConTrong = locSlot == PhongSlot.LocConSlot;
 
             // Bài đăng vẫn hiện sau khi có người cọc/thuê để sinh viên thấy còn slot hay đã đầy
             // mà bấm theo dõi; chỉ bài hết hạn hiển thị là ẩn.
             var query = _context.PhongTro
                 .Include(p => p.ChuTro)
                 .AsQueryable()
-                .ChiConHienThi();
-
-            if (chiConTrong) query = query.ChiConSlot();
+                .LocTheoTrangThaiSlot(locSlot);
 
             if (minPrice.HasValue) query = query.Where(p => p.Gia >= minPrice.Value);
             if (maxPrice.HasValue) query = query.Where(p => p.Gia <= maxPrice.Value);

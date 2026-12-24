@@ -1106,7 +1106,7 @@ namespace Do_an_co_so.Services
             var allAvailable = await _db.PhongTro
                 .Include(p => p.ChuTro)
                 .AsNoTracking()
-                .Where(p => p.DaChoThue == false)
+                .Where(p => !p.DaChoThue && p.SoNguoiDangO < (p.SucChua > 0 ? p.SucChua : 1))
                 .ToListAsync();
 
             allAvailable = allAvailable

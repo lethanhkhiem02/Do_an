@@ -2296,5 +2296,80 @@
   <data name="MapSearchFailed" xml:space="preserve">
     <value>The map could not be queried right now (network error or the service is overloaded). Please drag and drop the pin by hand.</value>
   </data>
+  <data name="RoomCapacityLabel" xml:space="preserve">
+    <value>Max capacity</value>
+  </data>
+  <data name="RoomCapacityHint" xml:space="preserve">
+    <value>Select the maximum number of occupants for this room (1 - 4 people).</value>
+  </data>
+  <data name="PersonUnit" xml:space="preserve">
+    <value>person</value>
+  </data>
+  <data name="PeopleUnit" xml:space="preserve">
+    <value>people</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="EditRoomTitle" xml:space="preserve">
+    <value>Edit room listing</value>
+  </data>
+  <data name="SaveChanges" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="CurrentOccupantsHint" xml:space="preserve">
+    <value>Currently {0}/{1} people staying. Capacity cannot be reduced below current occupants.</value>
+  </data>
+  <data name="EditImagesHint" xml:space="preserve">
+    <value>Leave empty to keep existing photos; selecting new photos will replace the current set.</value>
+  </data>
+  <data name="CurrentImagesLabel" xml:space="preserve">
+    <value>Current photos</value>
+  </data>
+  <data name="RoomUpdatedSuccess" xml:space="preserve">
+    <value>Room information updated successfully.</value>
+  </data>
+  <data name="Api_CapacityLessThanOccupants" xml:space="preserve">
+    <value>Cannot reduce capacity below the current number of occupants ({0}).</value>
+  </data>
+  <data name="Api_AlreadyRentedRoom" xml:space="preserve">
+    <value>You have already rented this room.</value>
+  </data>
+  <data name="YouAlreadyRentedRoom" xml:space="preserve">
+    <value>🎉 You have already rented this room.</value>
+  </data>
+  <data name="OtherDepositActiveNote" xml:space="preserve">
+    <value>1 slot is currently held by a deposit; you can still Rent Now for the remaining open slots.</value>
+  </data>
+  <data name="Sức chứa phải từ 1 đến 4 người" xml:space="preserve">
+    <value>Capacity must be between 1 and 4 people</value>
+  </data>
+  <data name="CurrentOccupantsLabel" xml:space="preserve">
+    <value>Current occupants</value>
+  </data>
+  <data name="CurrentOccupantsEditHint" xml:space="preserve">
+    <value>Choose from 0 up to max capacity. When full, the room automatically switches to Slot full.</value>
+  </data>
+  <data name="ActiveDepositOccupantsHint" xml:space="preserve">
+    <value>This room has 1 active online deposit, so you can set at most {0} occupant(s) to preserve the held slot.</value>
+  </data>
+  <data name="Api_OccupantsOutOfRange" xml:space="preserve">
+    <value>Current occupants must be between 0 and {0}.</value>
+  </data>
+  <data name="Api_OccupantsExceedWithActiveDeposit" xml:space="preserve">
+    <value>This room has 1 active online deposit, so current occupants can be at most {0}.</value>
+  </data>
+  <data name="SlotFilterLabel" xml:space="preserve">
+    <value>Room availability</value>
+  </data>
+  <data name="SlotFilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="SlotFilterAvailable" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="SlotFilterFull" xml:space="preserve">
+    <value>Full</value>
+  </data>
 
 </root>

@@ -9,6 +9,8 @@ import '../../features/contracts/tao_hop_dong_screen.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/room_card.dart';
+import 'chi_tiet_phong_screen.dart';
+import 'dang_phong_screen.dart';
 
 /// Danh sách phòng chủ trọ đã đăng, cho phép xác nhận cho thuê / mở lại / xóa.
 class QuanLyPhongScreen extends StatefulWidget {
@@ -21,20 +23,40 @@ class QuanLyPhongScreen extends StatefulWidget {
 }
 
 class _QuanLyPhongScreenState extends State<QuanLyPhongScreen> {
-  late Future<List<Room>> _danhSach = _tai();
+  late final Session _session;
+  late Future<List<Room>> _danhSach;
 
-  Future<List<Room>> _tai() => context
-      .read<Session>()
+  @override
+  void initState() {
+    super.initState();
+    _session = context.read<Session>();
+    _session.phongVersion.addListener(_khiPhongDoi);
+    _danhSach = _tai();
+  }
+
+  void _khiPhongDoi() {
+    if (mounted) {
+      setState(() { _danhSach = _tai(); });
+    }
+  }
+
+  @override
+  void dispose() {
+    _session.phongVersion.removeListener(_khiPhongDoi);
+    super.dispose();
+  }
+
+  Future<List<Room>> _tai() => _session
       .api
       .get('api/phong-tro/quan-ly')
       .then((json) => (json as List).map(Room.fromJson).toList());
 
   Future<void> _hanhDong(String endpoint, String thanhCong) async {
     try {
-      await context.read<Session>().api.post(endpoint);
+      await _session.api.post(endpoint);
       if (!mounted) return;
+      _session.baoPhongDaDoi();
       bao(context: context, message: thanhCong);
-      setState(() { _danhSach = _tai(); });
     } on ApiException catch (e) {
       if (mounted) bao(context: context, message: e.message, loi: true);
     }
@@ -49,10 +71,10 @@ class _QuanLyPhongScreenState extends State<QuanLyPhongScreen> {
     );
     if (!chac) return;
     try {
-      await context.read<Session>().api.delete('api/phong-tro/${phong.id}');
+      await _session.api.delete('api/phong-tro/${phong.id}');
       if (!mounted) return;
+      _session.baoPhongDaDoi();
       bao(context: context, message: context.t('Đã xóa phòng.'));
-      setState(() { _danhSach = _tai(); });
     } on ApiException catch (e) {
       if (mounted) bao(context: context, message: e.message, loi: true);
     }
@@ -106,6 +128,17 @@ class _QuanLyPhongScreenState extends State<QuanLyPhongScreen> {
                     return PhongCard(
                       phong: item,
                       margin: margin,
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChiTietPhongScreen(phongId: item.id, tomTap: item),
+                          ),
+                        );
+                        if (mounted) {
+                          setState(() { _danhSach = _tai(); });
+                        }
+                      },
                       footer: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                         child: Column(
@@ -140,7 +173,7 @@ class _QuanLyPhongScreenState extends State<QuanLyPhongScreen> {
                                       context.t('Đã mở lại phòng, mọi người có thể thuê.'),
                                     ),
                                   ),
-                                if (item.daChoThue)
+                                if (item.daChoThue || item.soNguoiDangO > 0 || item.dangDuocGiU)
                                   ActionChip(
                                     avatar: const Icon(Icons.description_outlined, size: 16),
                                     label: Text(context.t('Tạo hợp đồng')),
@@ -151,6 +184,21 @@ class _QuanLyPhongScreenState extends State<QuanLyPhongScreen> {
                                       ),
                                     ),
                                   ),
+                                ActionChip(
+                                  avatar: const Icon(Icons.edit_outlined, size: 16),
+                                  label: Text(context.t('Chỉnh sửa')),
+                                  onPressed: () async {
+                                    final daSua = await Navigator.push<bool>(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => DangPhongScreen(phongCanSua: item),
+                                      ),
+                                    );
+                                    if (daSua == true && mounted) {
+                                      setState(() { _danhSach = _tai(); });
+                                    }
+                                  },
+                                ),
                                 ActionChip(
                                   avatar: Icon(Icons.delete_outline, size: 16, color: Colors.red.shade700),
                                   label: Text(context.t('Xóa'), style: TextStyle(color: Colors.red.shade700)),

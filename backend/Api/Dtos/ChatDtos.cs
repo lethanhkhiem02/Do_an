@@ -103,6 +103,9 @@ namespace Do_an_co_so.Api.Dtos
         public decimal? TienCoc { get; init; }
         public DateTime? HanDatCoc { get; init; }
         public decimal SoDu { get; init; }
+        public bool DaThue { get; init; }
+        public int SoNguoiDangO { get; init; }
+        public int SucChua { get; init; } = 1;
         public string? ThongBao { get; init; }
     }
 

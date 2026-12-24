@@ -28,6 +28,7 @@ const Map<String, String> soNhieuTiengAnh = {
   'review': 'reviews',
   'room': 'rooms',
   'amenity': 'amenities',
+  'person': 'people',
   'time.': 'times.',
 };
 

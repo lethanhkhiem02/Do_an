@@ -124,8 +124,18 @@
         <div class="col-lg-5">
             <div class="card card-custom p-4 shadow-sm border-0 rounded-4">
                 <h3 class="text-danger fw-bold">@Model.Gia.ToString("N0") @Localizer["VNDPerMonth"]</h3>
-                <div class="mb-2">
+                @{
+                    int sucChuaHienTai = Model.SucChua > 0 ? Model.SucChua : 1;
+                    bool daDay = Model.DaChoThue || Model.SoNguoiDangO >= sucChuaHienTai;
+                    bool coCocKhacDangHoatDong = Do_an_co_so.Services.PhongSlot.LaDangGiuCoc(Model) && Model.NguoiDatCocId != maHienTai;
+                    bool hetChoViCoc = slotCuaPhong == Do_an_co_so.Services.PhongSlot.DangGiuCho && Model.NguoiDatCocId != maHienTai;
+                    bool daThueBoiToi = ViewBag.DaThue is true;
+                }
+                <div class="mb-2 d-flex flex-wrap gap-2 align-items-center">
                     <span class="badge @slotHienThi.Mau rounded-pill px-3 py-2 fw-bold">@slotHienThi.Nhan</span>
+                    <span class="badge bg-light text-dark border rounded-pill px-3 py-2 fw-bold">
+                        👥 @Model.SoNguoiDangO/@sucChuaHienTai @Localizer["PeopleUnit"]
+                    </span>
                 </div>
                 @* Bài đăng cũ trước khi có hai cột này lưu về 0 nên phải chặn cả 0. *@
                 @if (Model.GiaDien > 0 || Model.GiaNuoc > 0)
@@ -178,20 +188,19 @@
                 <div class="mt-2 mb-3 p-3 border rounded bg-light">
                     @{
                         var currentUserId = User.Identity.IsAuthenticated ? UserManager.GetUserId(User) : null;
-                        bool isMyDeposit = !string.IsNullOrEmpty(Model.NguoiDatCocId) && Model.NguoiDatCocId == currentUserId;
-                        bool isDepositedByOther = !string.IsNullOrEmpty(Model.NguoiDatCocId) && Model.NguoiDatCocId != currentUserId;
+                        bool isMyDeposit = !string.IsNullOrEmpty(Model.NguoiDatCocId) && Model.NguoiDatCocId == currentUserId && Do_an_co_so.Services.PhongSlot.LaDangGiuCoc(Model);
                     }
 
-                    @if (Model.DaChoThue)
+                    @if (daThueBoiToi)
+                    {
+                        <div class="alert alert-success fw-bold text-center mb-0 shadow-sm">
+                            @Localizer["YouAlreadyRentedRoom"]
+                        </div>
+                    }
+                    else if (daDay)
                     {
                         <div class="alert alert-danger fw-bold text-center mb-0 shadow-sm">
                             @Localizer["RoomRentedOrDeposited"]
-                        </div>
-                    }
-                    else if (isDepositedByOther)
-                    {
-                        <div class="alert alert-warning fw-bold text-center mb-0 shadow-sm">
-                            @Localizer["RoomDepositedUntil"] @Model.HanDatCoc?.ToString("dd/MM/yyyy HH:mm")
                         </div>
                     }
                     else if (isMyDeposit)
@@ -223,21 +232,38 @@
                             </form>
                         }
                     }
+                    else if (hetChoViCoc)
+                    {
+                        <div class="alert alert-warning fw-bold text-center mb-0 shadow-sm">
+                            @Localizer["RoomDepositedUntil"] @Model.HanDatCoc?.ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                    }
                     else
                     {
                         <div class="alert alert-success fw-bold text-center mb-3 shadow-sm">
                             @Localizer["RoomAvailable"]
+                            <div class="small fw-normal mt-1">👥 @Model.SoNguoiDangO/@sucChuaHienTai @Localizer["PeopleUnit"]</div>
                         </div>
+
+                        @if (coCocKhacDangHoatDong)
+                        {
+                            <div class="alert alert-warning small text-center mb-3 py-2">
+                                @Localizer["OtherDepositActiveNote"]
+                            </div>
+                        }
 
                         @if (User.IsInRole("SinhVien"))
                         {
                             <div class="d-flex flex-column gap-2">
-                                <form asp-action="DatCocPhong" asp-controller="PhongTro" asp-route-id="@Model.Id" method="post">
-                                    <button type="submit" class="btn btn-warning btn-lg fw-bold w-100 shadow"
-                                            onclick="return confirm('@Localizer["ConfirmDeposit"]');">
-                                        @Localizer["DepositToHold"]
-                                    </button>
-                                </form>
+                                @if (!coCocKhacDangHoatDong)
+                                {
+                                    <form asp-action="DatCocPhong" asp-controller="PhongTro" asp-route-id="@Model.Id" method="post">
+                                        <button type="submit" class="btn btn-warning btn-lg fw-bold w-100 shadow"
+                                                onclick="return confirm('@Localizer["ConfirmDeposit"]');">
+                                            @Localizer["DepositToHold"]
+                                        </button>
+                                    </form>
+                                }
 
                                 <form asp-action="ThanhToanThuePhong" asp-controller="PhongTro" asp-route-id="@Model.Id" method="post">
                                     <button type="submit" class="btn btn-primary btn-lg fw-bold w-100 shadow"
@@ -285,6 +311,9 @@
 
                     @if (User.Identity.IsAuthenticated && UserManager.GetUserId(User) == Model.ChuTroId)
                     {
+                        <a asp-controller="PhongTro" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning w-100 fw-bold shadow-sm mb-2">
+                            ✏️ @Localizer["Edit"]
+                        </a>
                         <form asp-controller="PhongTro" asp-action="Delete" asp-route-id="@Model.Id" method="post"
                               onsubmit="return confirm('@Localizer["ConfirmDeletePost"]');">
                             <button type="submit" class="btn btn-danger w-100 fw-bold shadow-sm">

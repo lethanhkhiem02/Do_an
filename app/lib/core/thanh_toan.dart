@@ -22,6 +22,8 @@ class ThanhToan {
     Object? body,
     int? phongId,
     double? soDuTruoc,
+    bool laDatCoc = false,
+    int? soNguoiTruoc,
   }) async {
     PaymentUrl thanhToan;
     try {
@@ -41,6 +43,8 @@ class ThanhToan {
           tenGiaoDich: tenGiaoDich,
           phongId: phongId,
           soDuTruoc: soDuTruoc,
+          laDatCoc: laDatCoc,
+          soNguoiTruoc: soNguoiTruoc,
         ),
       ),
     );
@@ -48,15 +52,27 @@ class ThanhToan {
     return duoc ?? false;
   }
 
-  static Future<bool> _daXong(Session session, int? phongId, double? soDuTruoc) async {
+  static Future<bool> _daXong(
+    Session session,
+    int? phongId,
+    double? soDuTruoc, {
+    bool laDatCoc = false,
+    int? soNguoiTruoc,
+  }) async {
     if (phongId != null) {
       final status = PaymentStatus.fromJson(
         await session.api.get('api/thanhtoan/trang-thai-phong/$phongId'),
       );
-      return switch (status.trangThai) {
-        'DaChoThue' || 'DaDatCoc' => true,
-        _ => false,
-      };
+      if (laDatCoc) {
+        return status.trangThai == 'DaDatCoc';
+      }
+      if (status.daThue || status.trangThai == 'DaChoThue') {
+        return true;
+      }
+      if (soNguoiTruoc != null && status.soNguoiDangO > soNguoiTruoc) {
+        return true;
+      }
+      return false;
     }
     final vi = Wallet.fromJson(await session.api.get('api/thanhtoan/vi'));
     return soDuTruoc == null || vi.soDu > soDuTruoc;
@@ -76,6 +92,8 @@ class _TrangThanhToan extends StatefulWidget {
     required this.tenGiaoDich,
     this.phongId,
     this.soDuTruoc,
+    this.laDatCoc = false,
+    this.soNguoiTruoc,
   });
 
   final Session session;
@@ -83,6 +101,8 @@ class _TrangThanhToan extends StatefulWidget {
   final String tenGiaoDich;
   final int? phongId;
   final double? soDuTruoc;
+  final bool laDatCoc;
+  final int? soNguoiTruoc;
 
   @override
   State<_TrangThanhToan> createState() => _TrangThanhToanState();
@@ -131,7 +151,13 @@ class _TrangThanhToanState extends State<_TrangThanhToan> {
 
     bool xong = false;
     try {
-      xong = await ThanhToan._daXong(widget.session, widget.phongId, widget.soDuTruoc);
+      xong = await ThanhToan._daXong(
+        widget.session,
+        widget.phongId,
+        widget.soDuTruoc,
+        laDatCoc: widget.laDatCoc,
+        soNguoiTruoc: widget.soNguoiTruoc,
+      );
     } catch (_) {
       // Mất mạng hay backend chưa ghi nhận thì lần kiểm tra sau sẽ thử lại.
       // Không bắt riêng ApiException: TimeoutException lọt ra ngoài sẽ làm

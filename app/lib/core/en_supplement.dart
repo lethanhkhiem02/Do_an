@@ -656,4 +656,36 @@ const Map<String, String> tuDienBoSung = {
   'Không tải được danh sách bài đăng đang theo dõi.': 'Could not load your followed listings.',
   'Bạn chưa theo dõi bài đăng nào. Hãy mở một phòng rồi bấm Theo dõi để nhận thông báo khi phòng còn slot trống.':
       'You are not following any listing yet. Open a room and press Follow to be notified when a slot opens up.',
+
+  // --- SỨC CHỨA PHÒNG TRỌ & CHỈNH SỬA PHÒNG ---
+  'Sức chứa tối đa': 'Max capacity',
+  'Chọn số người tối đa có thể ở trong phòng (1 - 4 người).':
+      'Select the maximum number of occupants for this room (1 - 4 people).',
+  'Hiện có': 'Currently',
+  'Không thể giảm sức chứa nhỏ hơn số người đang ở.':
+      'Capacity cannot be reduced below current occupants.',
+  'Không thể giảm sức chứa xuống nhỏ hơn số người đang ở hiện tại':
+      'Cannot reduce capacity below the current number of occupants',
+  'Chỉnh sửa': 'Edit',
+  'Chỉnh sửa phòng trọ': 'Edit room listing',
+  'Đang lưu thay đổi...': 'Saving changes...',
+  'Ảnh hiện tại': 'Current photos',
+  'Để trống nếu muốn giữ nguyên ảnh cũ; chọn ảnh mới sẽ thay thế bộ ảnh hiện tại.':
+      'Leave empty to keep existing photos; selecting new photos will replace the current set.',
+  'Đã cập nhật thông tin phòng thành công.': 'Room information updated successfully.',
+  'Phòng đã đủ người thuê': 'Room is at full capacity',
+  '🎉 Thuê phòng thành công!': '🎉 Room rented successfully!',
+  '🎉 Đặt cọc thành công! Hệ thống đang giữ chỗ cho bạn.':
+      '🎉 Deposit paid successfully! Your slot is being held.',
+  'Đang có 1 chỗ được đặt cọc tạm giữ; bạn vẫn có thể chọn Thuê ngay cho các chỗ còn trống.':
+      '1 slot is currently held by a deposit; you can still Rent Now for the remaining open slots.',
+  'Số người đang ở hiện tại': 'Current occupants',
+  'Chọn từ 0 đến sức chứa tối đa. Khi đạt mức tối đa, phòng sẽ tự chuyển sang Hết slot.':
+      'Choose from 0 up to max capacity. When full, the room automatically switches to Slot full.',
+  'Phòng đang có 1 sinh viên đặt cọc giữ chỗ, chỉ chỉnh tối đa':
+      'This room has 1 active online deposit, so you can set at most',
+  'để không đè slot cọc.': 'to preserve the held slot.',
+  'Số người đang ở phải từ 0 đến': 'Current occupants must be between 0 and',
+  'Hết slot': 'Full',
+  'Trạng thái phòng': 'Room availability',
 };

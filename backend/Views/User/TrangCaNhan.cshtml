@@ -82,6 +82,11 @@
 
                         <div class="card-body">
                             <h5 class="card-title text-danger fw-bold mb-2">@item.Gia.ToString("N0") @Localizer["VNDPerMonth"]</h5>
+                            <div class="mb-2">
+                                <span class="badge bg-light text-dark border rounded-pill">
+                                    👥 @item.SoNguoiDangO/@(item.SucChua > 0 ? item.SucChua : 1) @Localizer["PeopleUnit"]
+                                </span>
+                            </div>
                             <p class="card-text text-truncate" style="max-width: 100%;">@dich(item.MoTa)</p>
                             <p class="card-text"><small class="text-muted">📍 @dich(item.DiaChi)</small></p>
                         </div>

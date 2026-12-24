@@ -109,11 +109,15 @@ class Room {
     this.tenChuTro,
     this.trangThai = 'ConTrong',
     this.loaiHinh = 'PhongRieng',
+    this.sucChua = 1,
+    this.soNguoiDangO = 0,
+    this.dangGiuCoc = false,
     this.daTheoDoi = false,
   });
 
   factory Room.fromJson(dynamic json) {
     final m = _map(json);
+    final sucChuaTho = _i(m['sucChua']) ?? 1;
     return Room(
       id: _i0(m['id']),
       moTa: m['moTa'] ?? '',
@@ -139,6 +143,9 @@ class Room {
       tenChuTro: m['tenChuTro'],
       trangThai: m['trangThai'] ?? 'ConTrong',
       loaiHinh: m['loaiHinh'] ?? 'PhongRieng',
+      sucChua: sucChuaTho > 0 ? sucChuaTho : 1,
+      soNguoiDangO: _i0(m['soNguoiDangO']),
+      dangGiuCoc: _b(m['dangGiuCoc']),
       daTheoDoi: _b(m['daTheoDoi']),
     );
   }
@@ -173,6 +180,10 @@ class Room {
   /// "PhongRieng" hoặc "KyTucXa", đúng như enum LoaiHinhPhong của backend.
   final String loaiHinh;
 
+  final int sucChua;
+  final int soNguoiDangO;
+  final bool dangGiuCoc;
+
   /// Tài khoản đang đăng nhập có bấm theo dõi bài này không — backend trả theo
   /// người gọi, nên danh sách không phải truy vấn riêng từng bài.
   final bool daTheoDoi;
@@ -180,6 +191,10 @@ class Room {
   bool get laKyTucXa => loaiHinh == 'KyTucXa';
 
   String get tenLoaiHinh => x(laKyTucXa ? 'Ký túc xá' : 'Phòng riêng');
+
+  bool get daDay => daChoThue || soNguoiDangO >= sucChua;
+
+  String get nhanSucChua => '$soNguoiDangO/$sucChua ${dangTiengAnh ? 'people' : 'người'}';
 
   double? get dienTich =>
       (chieuDai != null && chieuRong != null && chieuDai! > 0 && chieuRong! > 0)
@@ -249,6 +264,9 @@ class RoomDetail extends Room {
     super.tenChuTro,
     super.trangThai,
     super.loaiHinh,
+    super.sucChua,
+    super.soNguoiDangO,
+    super.dangGiuCoc,
     super.daTheoDoi,
     this.avatarChuTro,
     this.chuTroDienThoai,
@@ -290,6 +308,9 @@ class RoomDetail extends Room {
       tenChuTro: base.tenChuTro,
       trangThai: base.trangThai,
       loaiHinh: base.loaiHinh,
+      sucChua: base.sucChua,
+      soNguoiDangO: base.soNguoiDangO,
+      dangGiuCoc: base.dangGiuCoc,
       daTheoDoi: base.daTheoDoi,
       avatarChuTro: m['avatarChuTro'],
       chuTroDienThoai: m['chuTroDienThoai'],
@@ -633,16 +654,29 @@ class PaymentUrl {
 }
 
 class PaymentStatus {
-  PaymentStatus({required this.phongTroId, required this.trangThai, this.tienCoc, this.hanDatCoc, this.soDu = 0});
+  PaymentStatus({
+    required this.phongTroId,
+    required this.trangThai,
+    this.tienCoc,
+    this.hanDatCoc,
+    this.soDu = 0,
+    this.daThue = false,
+    this.soNguoiDangO = 0,
+    this.sucChua = 1,
+  });
 
   factory PaymentStatus.fromJson(dynamic json) {
     final m = _map(json);
+    final sucChuaTho = _i(m['sucChua']) ?? 1;
     return PaymentStatus(
       phongTroId: _i0(m['phongTroId']),
       trangThai: m['trangThai'] ?? '',
       tienCoc: _d(m['tienCoc']),
       hanDatCoc: _dt(m['hanDatCoc']),
       soDu: _d0(m['soDu']),
+      daThue: _b(m['daThue']),
+      soNguoiDangO: _i0(m['soNguoiDangO']),
+      sucChua: sucChuaTho > 0 ? sucChuaTho : 1,
     );
   }
 
@@ -651,6 +685,9 @@ class PaymentStatus {
   final double? tienCoc;
   final DateTime? hanDatCoc;
   final double soDu;
+  final bool daThue;
+  final int soNguoiDangO;
+  final int sucChua;
 }
 
 /// Một tiện ích backend tìm được quanh phòng qua OpenStreetMap (Overpass).

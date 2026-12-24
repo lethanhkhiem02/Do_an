@@ -21,6 +21,20 @@ class Session extends ChangeNotifier {
   List<String> _roles = const [];
   bool _loading = true;
 
+  /// Tăng giá trị mỗi khi có phòng được tạo/sửa/xóa/đổi trạng thái để các tab
+  /// đang nằm trong IndexedStack (Tìm trọ, Phòng của tôi) tự tải lại dữ liệu mới.
+  final ValueNotifier<int> phongVersion = ValueNotifier<int>(0);
+
+  void baoPhongDaDoi() {
+    phongVersion.value++;
+  }
+
+  @override
+  void dispose() {
+    phongVersion.dispose();
+    super.dispose();
+  }
+
   Session() {
     api = ApiClient(onUnauthorized: _clear);
   }

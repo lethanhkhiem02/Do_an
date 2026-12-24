@@ -6,6 +6,7 @@
 @{
     ViewData["Title"] = Localizer["Home"];
     var dich = (Func<string?, string>)ViewBag.Dich;
+    string trangThaiSlot = ViewBag.TrangThaiSlot as string ?? Do_an_co_so.Services.PhongSlot.LocTatCa;
 }
 
 <style>
@@ -68,7 +69,23 @@
 </style>
 
 <div class="container mt-4 mb-5">
-    <h2 class="text-primary fw-bold mb-4">🏠 @Localizer["LatestRooms"]</h2>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h2 class="text-primary fw-bold mb-0">🏠 @Localizer["LatestRooms"]</h2>
+        <div class="d-flex flex-wrap gap-2" role="group" aria-label="@Localizer["SlotFilterLabel"]">
+            <a asp-controller="Home" asp-action="Index" asp-route-trangThaiSlot="all"
+               class="btn btn-sm rounded-pill fw-semibold px-3 @(trangThaiSlot == Do_an_co_so.Services.PhongSlot.LocTatCa ? "btn-primary" : "btn-outline-secondary")">
+                @Localizer["SlotFilterAll"]
+            </a>
+            <a asp-controller="Home" asp-action="Index" asp-route-trangThaiSlot="con-slot"
+               class="btn btn-sm rounded-pill fw-semibold px-3 @(trangThaiSlot == Do_an_co_so.Services.PhongSlot.LocConSlot ? "btn-success" : "btn-outline-success")">
+                @Localizer["SlotFilterAvailable"]
+            </a>
+            <a asp-controller="Home" asp-action="Index" asp-route-trangThaiSlot="het-slot"
+               class="btn btn-sm rounded-pill fw-semibold px-3 @(trangThaiSlot == Do_an_co_so.Services.PhongSlot.LocHetSlot ? "btn-danger" : "btn-outline-danger")">
+                @Localizer["SlotFilterFull"]
+            </a>
+        </div>
+    </div>
 
     <div class="row g-4">
         @if (Model != null && Model.Any())
@@ -81,7 +98,16 @@
                     continue;
                 }
 
-                string vipClass = item.IsVip ? "vip-card" : "";
+                                string vipClass = item.IsVip ? "vip-card" : "";
+                int sucChua = item.SucChua > 0 ? item.SucChua : 1;
+                string slot = Do_an_co_so.Services.PhongSlot.TrangThai(item);
+                (string Nhan, string Mau) slotXuat = slot switch
+                {
+                    Do_an_co_so.Services.PhongSlot.ConTrong => (Localizer["SlotStatusAvailable"].Value, "bg-success"),
+                    Do_an_co_so.Services.PhongSlot.DangGiuCho => (Localizer["SlotStatusHeld"].Value, "bg-warning text-dark"),
+                    Do_an_co_so.Services.PhongSlot.DaChoThue => (Localizer["SlotStatusRented"].Value, "bg-danger"),
+                    _ => (Localizer["SlotStatusHidden"].Value, "bg-secondary")
+                };
                 var coords = Do_an_co_so.Services.TruongData.ResolveRoomCoords(item.Latitude, item.Longitude, item.DiaChi);
                 string? dataLat = coords?.Lat.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 string? dataLng = coords?.Lng.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -140,16 +166,22 @@
                                 int reviewCount = roomReviews?.Count ?? 0;
                                 double avgRating = reviewCount > 0 ? roomReviews.Average(d => d.Sao) : 0;
                             }
-                            <div class="mb-2">
+                            <div class="mb-2 d-flex flex-wrap align-items-center gap-2">
                                 @if (reviewCount > 0)
                                 {
-                                    <span class="text-warning fw-bold">⭐ @avgRating.ToString("0.0")</span>
-                                    <span class="text-muted" style="font-size: 0.85rem;">(@reviewCount @Localizer["Reviews"])</span>
+                                    <span>
+                                        <span class="text-warning fw-bold">⭐ @avgRating.ToString("0.0")</span>
+                                        <span class="text-muted" style="font-size: 0.85rem;">(@reviewCount @Localizer["Reviews"])</span>
+                                    </span>
                                 }
                                 else
                                 {
                                     <span class="text-muted" style="font-size: 0.85rem;">@Localizer["NoReview"]</span>
                                 }
+                                <span class="badge bg-light text-dark border rounded-pill">
+                                    👥 @item.SoNguoiDangO/@sucChua @Localizer["PeopleUnit"]
+                                </span>
+                                <span class="badge @slotXuat.Mau rounded-pill">@slotXuat.Nhan</span>
                             </div>
                             <p class="card-text room-desc-clamp mb-2">@dich(item.MoTa)</p>
 

@@ -63,11 +63,11 @@
                                         <span class="badge bg-secondary mb-1 w-100">@Localizer["NormalStatus"]</span>
                                     }
                                     <br />
-                                    @if (item.DaChoThue)
+                                    @if (item.DaChoThue || item.SoNguoiDangO >= (item.SucChua > 0 ? item.SucChua : 1))
                                     {
                                         <span class="badge bg-danger w-100 shadow-sm">✅ @Localizer["RentedStatus"]</span>
                                     }
-                                    else if (!string.IsNullOrEmpty(item.NguoiDatCocId))
+                                    else if (Do_an_co_so.Services.PhongSlot.TrangThai(item) == Do_an_co_so.Services.PhongSlot.DangGiuCho)
                                     {
                                         <span class="badge bg-warning text-dark w-100 shadow-sm">⏳ @Localizer["DepositedStatus"]</span>
                                     }
@@ -75,12 +75,18 @@
                                     {
                                         <span class="badge bg-success w-100 shadow-sm">🏡 @Localizer["EmptyStatus"]</span>
                                     }
+                                    <div class="mt-1">
+                                        <span class="badge bg-light text-dark border w-100">
+                                            👥 @item.SoNguoiDangO/@(item.SucChua > 0 ? item.SucChua : 1) @Localizer["PeopleUnit"]
+                                        </span>
+                                    </div>
                                 </td>
-                                <td class="text-center pe-4" style="width: 180px;">
-                                    <div class="d-flex justify-content-center mb-1">
-                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary px-3 rounded-pill shadow-sm me-1">@Localizer["View"]</a>
+                                <td class="text-center pe-4" style="width: 220px;">
+                                    <div class="d-flex justify-content-center gap-1 mb-1 flex-wrap">
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary px-2 rounded-pill shadow-sm">@Localizer["View"]</a>
+                                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning px-2 rounded-pill shadow-sm">@Localizer["Edit"]</a>
                                         <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('@Localizer["ConfirmDeleteRoom"]');">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger px-3 rounded-pill shadow-sm">@Localizer["Delete"]</button>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger px-2 rounded-pill shadow-sm">@Localizer["Delete"]</button>
                                         </form>
                                     </div>
                                     <div>

@@ -28,6 +28,10 @@ namespace Do_an_co_so.Api.Dtos
         // "PhongRieng" hoặc "KyTucXa" - app dùng để hiện badge và cho bộ lọc.
         public string LoaiHinh { get; init; } = "PhongRieng";
 
+        public int SucChua { get; init; } = 1;
+        public int SoNguoiDangO { get; init; }
+        public bool DangGiuCoc { get; init; }
+
         // Khoảng cách tới trường đã chọn (0 khi chưa chọn trường / phòng không có tọa độ)
         public double KhoangCach { get; init; }
         public double TrungBinhSao { get; init; }
@@ -122,6 +126,42 @@ namespace Do_an_co_so.Api.Dtos
         public int? SoNgayDangBai { get; init; }
         public int? SoNgayGiuPhong { get; init; }
         public string? LoaiHinh { get; init; }
+
+        [Range(1, 4, ErrorMessage = "Sức chứa phải từ 1 đến 4 người")]
+        public int SucChua { get; init; } = 1;
+    }
+
+    public class UpdateRoomRequest
+    {
+        [Required(ErrorMessage = "Vui lòng nhập mô tả")]
+        public string MoTa { get; init; } = "";
+
+        [Required(ErrorMessage = "Vui lòng nhập giá phòng")]
+        [Range(0, 1_000_000_000, ErrorMessage = "Giá phòng không hợp lệ")]
+        public decimal Gia { get; init; }
+
+        [Range(1, 100_000, ErrorMessage = "Giá điện phải từ 1 đến 100.000 VNĐ/kWh")]
+        public decimal GiaDien { get; init; }
+
+        [Range(1, 1_000_000, ErrorMessage = "Giá nước phải từ 1 đến 1.000.000 VNĐ/m³")]
+        public decimal GiaNuoc { get; init; }
+
+        [Required(ErrorMessage = "Vui lòng nhập địa chỉ")]
+        public string DiaChi { get; init; } = "";
+
+        public double? Latitude { get; init; }
+        public double? Longitude { get; init; }
+        public double? ChieuDai { get; init; }
+        public double? ChieuRong { get; init; }
+        public bool CoNhaVeSinh { get; init; }
+        public bool CoBanCong { get; init; }
+        public int? SoNgayGiuPhong { get; init; }
+        public string? LoaiHinh { get; init; }
+
+        [Range(1, 4, ErrorMessage = "Sức chứa phải từ 1 đến 4 người")]
+        public int SucChua { get; init; } = 1;
+
+        public int? SoNguoiDangO { get; init; }
     }
 
     // ---------------------- TIỆN ÍCH XUNG QUANH ----------------------

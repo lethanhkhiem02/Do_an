@@ -51,9 +51,10 @@ namespace Do_an_co_so.Api
 
         [AllowAnonymous]
         [HttpGet("danh-sach")]
-        public async Task<ActionResult<SearchRoomsResponse>> DanhSach(bool chiConTrong = false)
+        public async Task<ActionResult<SearchRoomsResponse>> DanhSach(bool chiConTrong = false, string? trangThaiSlot = null)
         {
-            var ketQua = await _search.SearchAsync(null, null, null, null, "newest", chiConTrong);
+            var ketQua = await _search.SearchAsync(null, null, null, null, "newest",
+                chiConTrong: chiConTrong, trangThaiSlot: trangThaiSlot);
             var dich = await _dich.TaoHamDichAsync(LayNoiDungPhong(ketQua));
             var dangTheoDoi = await DangTheoDoiCua(ketQua);
             return Ok(new SearchRoomsResponse
@@ -66,10 +67,10 @@ namespace Do_an_co_so.Api
         [HttpGet("tim-kiem")]
         public async Task<ActionResult<SearchRoomsResponse>> TimKiem(
             string? truongId, double? radius, decimal? minPrice, decimal? maxPrice, string? sortBy,
-            string? loaiHinh, bool chiConTrong = false)
+            string? loaiHinh, bool chiConTrong = false, string? trangThaiSlot = null)
         {
             var ketQua = await _search.SearchAsync(truongId, radius, minPrice, maxPrice, sortBy,
-                chiConTrong: chiConTrong, loaiHinh: loaiHinh);
+                chiConTrong: chiConTrong, loaiHinh: loaiHinh, trangThaiSlot: trangThaiSlot);
             var truong = TruongData.GetAll().FirstOrDefault(t => t.Id == truongId);
             var dich = await _dich.TaoHamDichAsync(LayNoiDungPhong(ketQua));
             var dangTheoDoi = await DangTheoDoiCua(ketQua);
@@ -182,6 +183,9 @@ namespace Do_an_co_so.Api
                 NgayHetHan = room.NgayHetHan,
                 SoNgayGiuPhong = room.SoNgayGiuPhong,
                 LoaiHinh = room.LoaiHinh.ToString(),
+                SucChua = room.SucChua > 0 ? room.SucChua : 1,
+                SoNguoiDangO = room.SoNguoiDangO,
+                DangGiuCoc = PhongSlot.LaDangGiuCoc(room),
                 TrungBinhSao = Math.Round(sao, 1),
                 SoDanhGia = danhGia.Count,
                 ChuTroId = room.ChuTroId,
@@ -242,7 +246,7 @@ namespace Do_an_co_so.Api
                     diaChi = user.DiaChi,
                     ngaySinh = user.NgaySinh,
                     soLuongPhong = phong.Count,
-                    soPhongDangChoThue = phong.Count(p => !p.DaChoThue),
+                    soPhongDangChoThue = phong.Count(p => PhongSlot.ConSlot(p)),
                     trungBinhSao = trungBinhSao,
                     soDanhGia = danhGiaList.Count
                 },
@@ -266,7 +270,11 @@ namespace Do_an_co_so.Api
                     NgayHetHan = p.NgayHetHan,
                     SoNgayGiuPhong = p.SoNgayGiuPhong,
                     LoaiHinh = p.LoaiHinh.ToString(),
-                    TrangThai = PhongSlot.TrangThai(p)
+                    SucChua = p.SucChua > 0 ? p.SucChua : 1,
+                    SoNguoiDangO = p.SoNguoiDangO,
+                    DangGiuCoc = PhongSlot.LaDangGiuCoc(p),
+                    TrangThai = PhongSlot.TrangThai(p),
+                    ConSlot = PhongSlot.ConSlot(p)
                 }).ToList()
             });
         }
@@ -343,7 +351,9 @@ namespace Do_an_co_so.Api
                 ChuTroId = user.Id,
                 NgayHetHan = DateTime.Now.AddDays(request.SoNgayDangBai ?? 30),
                 SoNgayGiuPhong = request.SoNgayGiuPhong ?? 7,
-                LoaiHinh = ParseLoaiHinh(request.LoaiHinh)
+                LoaiHinh = ParseLoaiHinh(request.LoaiHinh),
+                SucChua = request.SucChua,
+                SoNguoiDangO = 0
             };
 
             if (room.IsVip)
@@ -387,6 +397,86 @@ namespace Do_an_co_so.Api
         }
 
         [Authorize(Roles = "ChuTro")]
+        [HttpPut("{id:int}")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<RoomListItemDto>> CapNhat(int id, [FromForm] UpdateRoomRequest request,
+            List<IFormFile>? images)
+        {
+            var user = await CurrentUserAsync();
+            if (user == null) return Unauthorized();
+            if (user.TrangThaiKhoa)
+            {
+                return StatusCode(403, new ApiError(Localizer["Api_AccountLocked"]));
+            }
+
+            var room = await _db.PhongTro.FirstOrDefaultAsync(p => p.Id == id && p.ChuTroId == user.Id);
+            if (room == null) return NotFound(new ApiError(Localizer["Api_YourRoomNotFound"]));
+
+            int soNguoiMoi = request.SoNguoiDangO ?? room.SoNguoiDangO;
+            bool dangGiuCoc = PhongSlot.LaDangGiuCoc(room);
+            int maxNguoi = dangGiuCoc ? Math.Max(0, request.SucChua - 1) : request.SucChua;
+            if (soNguoiMoi < 0 || soNguoiMoi > request.SucChua)
+            {
+                return BadRequest(new ApiError(Localizer["Api_OccupantsOutOfRange", request.SucChua]));
+            }
+            if (dangGiuCoc && soNguoiMoi > maxNguoi)
+            {
+                return BadRequest(new ApiError(Localizer["Api_OccupantsExceedWithActiveDeposit", maxNguoi]));
+            }
+
+            bool conSlotTruoc = PhongSlot.ConSlot(room);
+
+            room.MoTa = request.MoTa;
+            room.Gia = request.Gia;
+            room.GiaDien = request.GiaDien;
+            room.GiaNuoc = request.GiaNuoc;
+            room.DiaChi = request.DiaChi;
+            room.Latitude = request.Latitude;
+            room.Longitude = request.Longitude;
+            room.ChieuDai = request.ChieuDai;
+            room.ChieuRong = request.ChieuRong;
+            room.CoNhaVeSinh = request.CoNhaVeSinh;
+            room.CoBanCong = request.CoBanCong;
+            room.SoNgayGiuPhong = request.SoNgayGiuPhong ?? room.SoNgayGiuPhong ?? 7;
+            room.LoaiHinh = ParseLoaiHinh(request.LoaiHinh);
+            room.SucChua = request.SucChua;
+            room.SoNguoiDangO = soNguoiMoi;
+
+            ModerationCheckResult? modResult = null;
+            if (images != null && images.Count > 0)
+            {
+                var webRoot = _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
+                var thuMuc = Path.Combine(webRoot, "images");
+                modResult = await _imageModeration.ProcessAndModerateImagesAsync(images, user.Id, room.Id, thuMuc);
+                if (!modResult.IsSuccess)
+                {
+                    return BadRequest(new ApiError(modResult.ErrorMessage ?? "Ảnh tải lên không hợp lệ hoặc bị trùng lặp."));
+                }
+
+                if (modResult.ProcessedFileNames.Count > 0)
+                {
+                    room.HinhAnh = string.Join(",", modResult.ProcessedFileNames);
+                    room.ImageHash = string.Join(",", modResult.ProcessedHashes);
+                }
+            }
+
+            room.DaChoThue = room.SoNguoiDangO >= room.SucChua;
+            await _db.SaveChangesAsync();
+
+            if (modResult != null)
+            {
+                await _imageModeration.AttachRoomToWarningsAsync(modResult, room.Id);
+            }
+
+            if (!conSlotTruoc && PhongSlot.ConSlot(room))
+            {
+                await _theoDoi.BaoCoiKhiCoSlotAsync(room, user.Id);
+            }
+
+            return Ok(ToListItem(new RoomMatch(room, 0, 0, 0)));
+        }
+
+        [Authorize(Roles = "ChuTro")]
         [HttpGet("quan-ly")]
         public async Task<ActionResult<List<RoomListItemDto>>> QuanLy()
         {
@@ -424,6 +514,7 @@ namespace Do_an_co_so.Api
             var room = await _db.PhongTro.FirstOrDefaultAsync(p => p.Id == id && p.ChuTroId == user.Id);
             if (room == null) return NotFound(new ApiError(Localizer["Api_YourRoomNotFound"]));
 
+            room.SoNguoiDangO = Math.Max(room.SoNguoiDangO, room.SucChua > 0 ? room.SucChua : 1);
             room.DaChoThue = true;
             room.NguoiDatCocId = null;
             room.TienCoc = null;
@@ -444,11 +535,16 @@ namespace Do_an_co_so.Api
             var room = await _db.PhongTro.FirstOrDefaultAsync(p => p.Id == id && p.ChuTroId == user.Id);
             if (room == null) return NotFound(new ApiError(Localizer["Api_YourRoomNotFound"]));
 
+            bool conSlotTruoc = PhongSlot.ConSlot(room);
             room.DaChoThue = false;
+            room.SoNguoiDangO = 0;
             await _db.SaveChangesAsync();
 
             // Chủ mở lại bài đăng nghĩa là slot trống: báo cho người đang theo dõi.
-            await _theoDoi.BaoCoiKhiCoSlotAsync(room, user.Id);
+            if (!conSlotTruoc)
+            {
+                await _theoDoi.BaoCoiKhiCoSlotAsync(room, user.Id);
+            }
 
             return Ok(new MessageResponse(Localizer["Api_ReopenedRoom"]));
         }
@@ -693,6 +789,7 @@ namespace Do_an_co_so.Api
             if (string.IsNullOrEmpty(room.NguoiDatCocId) || room.HanDatCoc == null || room.HanDatCoc.Value >= DateTime.Now)
                 return;
 
+            bool conSlotTruoc = PhongSlot.ConSlot(room);
             var nguoiDaCoc = room.NguoiDatCocId;
             room.NguoiDatCocId = null;
             room.TienCoc = null;
@@ -700,7 +797,10 @@ namespace Do_an_co_so.Api
             await _db.SaveChangesAsync();
 
             // Slot vừa trống lại: báo cho những người đang theo dõi bài đăng này.
-            await _theoDoi.BaoCoiKhiCoSlotAsync(room, nguoiDaCoc);
+            if (!conSlotTruoc)
+            {
+                await _theoDoi.BaoCoiKhiCoSlotAsync(room, nguoiDaCoc);
+            }
         }
 
         private static List<string> TachAnh(string? hinhAnh) => string.IsNullOrEmpty(hinhAnh)
@@ -750,6 +850,9 @@ namespace Do_an_co_so.Api
                 NgayHetHan = p.NgayHetHan,
                 SoNgayGiuPhong = p.SoNgayGiuPhong,
                 LoaiHinh = p.LoaiHinh.ToString(),
+                SucChua = p.SucChua > 0 ? p.SucChua : 1,
+                SoNguoiDangO = p.SoNguoiDangO,
+                DangGiuCoc = PhongSlot.LaDangGiuCoc(p),
                 KhoangCach = Math.Round(match.KhoangCach, 2),
                 TrungBinhSao = Math.Round(match.TrungBinhSao, 1),
                 SoDanhGia = match.SoDanhGia,

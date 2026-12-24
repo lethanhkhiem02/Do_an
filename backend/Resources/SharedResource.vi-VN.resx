@@ -2296,5 +2296,80 @@
   <data name="MapSearchFailed" xml:space="preserve">
     <value>Không tra được bản đồ lúc này (mạng lỗi hoặc dịch vụ quá tải). Bạn hãy kéo thả ghim thủ công.</value>
   </data>
+  <data name="RoomCapacityLabel" xml:space="preserve">
+    <value>Sức chứa tối đa</value>
+  </data>
+  <data name="RoomCapacityHint" xml:space="preserve">
+    <value>Chọn số người tối đa có thể ở trong phòng (1 - 4 người).</value>
+  </data>
+  <data name="PersonUnit" xml:space="preserve">
+    <value>người</value>
+  </data>
+  <data name="PeopleUnit" xml:space="preserve">
+    <value>người</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Sửa</value>
+  </data>
+  <data name="EditRoomTitle" xml:space="preserve">
+    <value>Chỉnh sửa phòng trọ</value>
+  </data>
+  <data name="SaveChanges" xml:space="preserve">
+    <value>Lưu thay đổi</value>
+  </data>
+  <data name="CurrentOccupantsHint" xml:space="preserve">
+    <value>Hiện có {0}/{1} người đang ở. Không thể giảm sức chứa nhỏ hơn số người đang ở.</value>
+  </data>
+  <data name="EditImagesHint" xml:space="preserve">
+    <value>Để trống nếu muốn giữ nguyên ảnh cũ; chọn ảnh mới sẽ thay thế bộ ảnh hiện tại.</value>
+  </data>
+  <data name="CurrentImagesLabel" xml:space="preserve">
+    <value>Ảnh hiện tại</value>
+  </data>
+  <data name="RoomUpdatedSuccess" xml:space="preserve">
+    <value>Đã cập nhật thông tin phòng thành công.</value>
+  </data>
+  <data name="Api_CapacityLessThanOccupants" xml:space="preserve">
+    <value>Không thể giảm sức chứa xuống nhỏ hơn số người đang ở hiện tại ({0} người).</value>
+  </data>
+  <data name="Api_AlreadyRentedRoom" xml:space="preserve">
+    <value>Bạn đã thuê phòng này rồi.</value>
+  </data>
+  <data name="YouAlreadyRentedRoom" xml:space="preserve">
+    <value>🎉 Bạn đã thuê phòng này.</value>
+  </data>
+  <data name="OtherDepositActiveNote" xml:space="preserve">
+    <value>Đang có 1 chỗ được đặt cọc tạm giữ; bạn vẫn có thể chọn Thuê ngay cho các chỗ còn trống.</value>
+  </data>
+  <data name="Sức chứa phải từ 1 đến 4 người" xml:space="preserve">
+    <value>Sức chứa phải từ 1 đến 4 người</value>
+  </data>
+  <data name="CurrentOccupantsLabel" xml:space="preserve">
+    <value>Số người đang ở hiện tại</value>
+  </data>
+  <data name="CurrentOccupantsEditHint" xml:space="preserve">
+    <value>Chọn từ 0 đến sức chứa tối đa. Khi đạt mức tối đa, phòng sẽ tự chuyển sang Hết slot.</value>
+  </data>
+  <data name="ActiveDepositOccupantsHint" xml:space="preserve">
+    <value>Phòng đang có 1 sinh viên đặt cọc giữ chỗ nên chỉ chỉnh tối đa {0} người để không đè slot cọc.</value>
+  </data>
+  <data name="Api_OccupantsOutOfRange" xml:space="preserve">
+    <value>Số người đang ở phải từ 0 đến {0} người.</value>
+  </data>
+  <data name="Api_OccupantsExceedWithActiveDeposit" xml:space="preserve">
+    <value>Phòng đang có 1 sinh viên đặt cọc giữ chỗ, số người đang ở tối đa chỉ được là {0} người.</value>
+  </data>
+  <data name="SlotFilterLabel" xml:space="preserve">
+    <value>Trạng thái phòng</value>
+  </data>
+  <data name="SlotFilterAll" xml:space="preserve">
+    <value>Tất cả</value>
+  </data>
+  <data name="SlotFilterAvailable" xml:space="preserve">
+    <value>Còn slot trống</value>
+  </data>
+  <data name="SlotFilterFull" xml:space="preserve">
+    <value>Hết slot</value>
+  </data>
 
 </root>

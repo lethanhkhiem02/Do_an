@@ -65,6 +65,13 @@ namespace Do_an_co_so.Models
         [Display(Name = "Loại hình")]
         public LoaiHinhPhong LoaiHinh { get; set; } = LoaiHinhPhong.PhongRieng;
 
+        [Range(1, 4, ErrorMessage = "Sức chứa phải từ 1 đến 4 người")]
+        [Display(Name = "Sức chứa tối đa")]
+        public int SucChua { get; set; } = 1;
+
+        [Display(Name = "Số người đang ở")]
+        public int SoNguoiDangO { get; set; } = 0;
+
         // ==============================================================================
         // --- THÊM 4 THUỘC TÍNH MỚI CHO CHI TIẾT PHÒNG TRỌ (BƯỚC 1) ---
         // ==============================================================================

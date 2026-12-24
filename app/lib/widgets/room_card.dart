@@ -178,6 +178,7 @@ class PhongCard extends StatelessWidget {
                         phong.laKyTucXa ? Icons.apartment_outlined : Icons.home_outlined,
                         phong.tenLoaiHinh,
                       ),
+                      _Teu(Icons.people_outline, phong.nhanSucChua),
                       if (phong.dienTich != null) _Teu(Icons.straighten, '${Fmt.soThapPhan(phong.dienTich)} m²'),
                       if (phong.coNhaVeSinh) _Teu(Icons.bathtub_outlined, context.t('Vệ sinh riêng')),
                       if (phong.coBanCong) _Teu(Icons.balcony_outlined, context.t('Có ban công')),

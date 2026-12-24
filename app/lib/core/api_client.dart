@@ -64,11 +64,12 @@ class ApiClient {
 
   Future<dynamic> upload(
     String path, {
+    String method = 'POST',
     Map<String, String>? fields,
     List<UploadFile> files = const [],
     Duration timeout = const Duration(seconds: 90),
   }) async {
-    final request = http.MultipartRequest('POST', AppConfig.url(path));
+    final request = http.MultipartRequest(method, AppConfig.url(path));
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     request.headers['Accept-Language'] = maNgonNguGuiLenServer;
     if (fields != null) request.fields.addAll(fields);

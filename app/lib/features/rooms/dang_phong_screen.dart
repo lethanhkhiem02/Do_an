@@ -8,12 +8,15 @@ import '../../core/formatting.dart';
 import '../../core/localization.dart';
 import '../../core/pick_anh.dart';
 import '../../core/session.dart';
+import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../profile/sua_ho_so_screen.dart';
 
-/// Chủ trọ đăng phòng mới: giống form Create của web nhưng thêm chọn vị trí trên bản đồ.
+/// Chủ trọ đăng phòng mới hoặc chỉnh sửa phòng đã đăng (khi truyền `phongCanSua`).
 class DangPhongScreen extends StatefulWidget {
-  const DangPhongScreen({super.key});
+  const DangPhongScreen({super.key, this.phongCanSua});
+
+  final Room? phongCanSua;
 
   @override
   State<DangPhongScreen> createState() => _DangPhongScreenState();
@@ -22,6 +25,7 @@ class DangPhongScreen extends StatefulWidget {
 class _DangPhongScreenState extends State<DangPhongScreen> {
   static const List<int> _mocNgayDang = [7, 15, 30, 60, 90];
   static const List<int> _mocNgayGiu = [3, 5, 7, 10, 15];
+  static const List<int> _mocSucChua = [1, 2, 3, 4];
 
   final _form = GlobalKey<FormState>();
   final _moTa = TextEditingController();
@@ -38,6 +42,8 @@ class _DangPhongScreenState extends State<DangPhongScreen> {
 
   /// 'PhongRieng' / 'KyTucXa', đúng tên enum LoaiHinhPhong backend nhận qua field `loaiHinh`.
   String _loaiHinh = 'PhongRieng';
+  int _sucChua = 1;
+  int _soNguoiDangO = 0;
   int _ngayDang = 30;
   int _ngayGiu = 7;
   LatLng? _viTri;
@@ -49,6 +55,40 @@ class _DangPhongScreenState extends State<DangPhongScreen> {
 
   /// Bài đăng vừa tạo xong đang chờ server quét tiện ích (mất gần một phút).
   bool _dangQuetTienIch = false;
+
+  bool get _laSua => widget.phongCanSua != null;
+  bool get _coCocOnline => widget.phongCanSua?.dangGiuCoc ?? false;
+  int get _maxNguoiChoPhep => _coCocOnline ? (_sucChua > 1 ? _sucChua - 1 : 0) : _sucChua;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.phongCanSua;
+    if (p != null) {
+      _moTa.text = p.moTa;
+      _gia.text = _dinhDangSoNguyen(p.gia);
+      _giaDien.text = (p.giaDien ?? 0) > 0 ? _dinhDangSoNguyen(p.giaDien!) : '';
+      _giaNuoc.text = (p.giaNuoc ?? 0) > 0 ? _dinhDangSoNguyen(p.giaNuoc!) : '';
+      _diaChi.text = p.diaChi;
+      if (p.chieuDai != null && p.chieuDai! > 0) _chieuDai.text = '${p.chieuDai}';
+      if (p.chieuRong != null && p.chieuRong! > 0) _chieuRong.text = '${p.chieuRong}';
+      _nhaVeSinh = p.coNhaVeSinh;
+      _banCong = p.coBanCong;
+      _loaiHinh = p.loaiHinh;
+      _sucChua = p.sucChua.clamp(1, 4);
+      _soNguoiDangO = p.soNguoiDangO.clamp(0, _maxNguoiChoPhep);
+      final ngayGiu = p.soNgayGiuPhong ?? 7;
+      _ngayGiu = _mocNgayGiu.contains(ngayGiu) ? ngayGiu : 7;
+      if (p.latitude != null && p.longitude != null) {
+        _viTri = LatLng(p.latitude!, p.longitude!);
+      }
+    }
+  }
+
+  static String _dinhDangSoNguyen(double value) {
+    final s = value.round().toString();
+    return s.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+  }
 
   @override
   void dispose() {
@@ -136,9 +176,30 @@ class _DangPhongScreenState extends State<DangPhongScreen> {
 Future<void> _gui() async {
     if (!_form.currentState!.validate() || _dangGui) return;
 
+    if (_laSua) {
+      if (_soNguoiDangO < 0 || _soNguoiDangO > _sucChua) {
+        bao(
+          context: context,
+          message: '${context.t('Số người đang ở phải từ 0 đến')} $_sucChua.',
+          loi: true,
+        );
+        return;
+      }
+      if (_coCocOnline && _soNguoiDangO > _maxNguoiChoPhep) {
+        bao(
+          context: context,
+          message:
+              '${context.t('Phòng đang có 1 sinh viên đặt cọc giữ chỗ, chỉ chỉnh tối đa')} '
+              '${dem(_maxNguoiChoPhep, 'người')} ${context.t('để không đè slot cọc.')}',
+          loi: true,
+        );
+        return;
+      }
+    }
+
     final session = context.read<Session>();
     final user = session.user;
-    if (session.laChuTro && user != null) {
+    if (!_laSua && session.laChuTro && user != null) {
       final thieu = <String>[];
       if (user.hoTen.trim().isEmpty) thieu.add(context.t('Họ và tên'));
       if ((user.soDienThoai ?? '').trim().isEmpty) thieu.add(context.t('Số điện thoại'));
@@ -184,25 +245,46 @@ Future<void> _gui() async {
     final chieuDai = soMet(_chieuDai.text);
     final chieuRong = soMet(_chieuRong.text);
     try {
+      final fields = <String, String>{
+        'moTa': _moTa.text.trim(),
+        'gia': _soHoa(_gia.text)!.toString(),
+        'giaDien': _soHoa(_giaDien.text)!.toString(),
+        'giaNuoc': _soHoa(_giaNuoc.text)!.toString(),
+        'diaChi': _diaChi.text.trim(),
+        'loaiHinh': _loaiHinh,
+        'sucChua': '$_sucChua',
+        'coNhaVeSinh': _nhaVeSinh.toString(),
+        'coBanCong': _banCong.toString(),
+        'soNgayGiuPhong': '$_ngayGiu',
+        if (chieuDai != null) 'chieuDai': '$chieuDai',
+        if (chieuRong != null) 'chieuRong': '$chieuRong',
+        if (_viTri != null) 'latitude': '${_viTri!.latitude}',
+        if (_viTri != null) 'longitude': '${_viTri!.longitude}',
+      };
+
+      if (_laSua) {
+        fields['soNguoiDangO'] = '$_soNguoiDangO';
+        await session.api.upload(
+          'api/phong-tro/${widget.phongCanSua!.id}',
+          method: 'PUT',
+          fields: fields,
+          files: [for (final item in _anh) item.file],
+        );
+        if (!mounted) return;
+        session.baoPhongDaDoi();
+        bao(
+          context: context,
+          message: context.t('Đã cập nhật thông tin phòng thành công.'),
+        );
+        Navigator.pop(context, true);
+        return;
+      }
+
+      fields['isVip'] = _vip.toString();
+      fields['soNgayDangBai'] = '$_ngayDang';
       final tao = await session.api.upload(
         'api/phong-tro',
-        fields: {
-          'moTa': _moTa.text.trim(),
-          'gia': _soHoa(_gia.text)!.toString(),
-          'giaDien': _soHoa(_giaDien.text)!.toString(),
-          'giaNuoc': _soHoa(_giaNuoc.text)!.toString(),
-          'diaChi': _diaChi.text.trim(),
-          'loaiHinh': _loaiHinh,
-          'isVip': _vip.toString(),
-          'coNhaVeSinh': _nhaVeSinh.toString(),
-          'coBanCong': _banCong.toString(),
-          'soNgayDangBai': '$_ngayDang',
-          'soNgayGiuPhong': '$_ngayGiu',
-          if (chieuDai != null) 'chieuDai': '$chieuDai',
-          if (chieuRong != null) 'chieuRong': '$chieuRong',
-          if (_viTri != null) 'latitude': '${_viTri!.latitude}',
-          if (_viTri != null) 'longitude': '${_viTri!.longitude}',
-        },
+        fields: fields,
         files: [for (final item in _anh) item.file],
       );
       if (!mounted) return;
@@ -238,6 +320,7 @@ Future<void> _gui() async {
             ? '${context.t('Đã đăng phòng, tìm được')} ${dem(soTienIch, 'tiện ích')} ${context.t('xung quanh phòng')}.'
             : context.t('Đã đăng phòng thành công, phòng xuất hiện ở trang chủ.'),
       );
+      session.baoPhongDaDoi();
       Navigator.pop(context);
       session.lamMoiHoSo(baoLoi: false); // cập nhật số dư ví sau khi trừ tiền VIP
     } on ApiException catch (e) {
@@ -359,13 +442,43 @@ Future<void> _gui() async {
     final soDu = context.watch<Session>().user?.soDu ?? 0;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('Đăng phòng trọ mới'))),
+      appBar: AppBar(
+        title: Text(_laSua ? context.t('Chỉnh sửa phòng trọ') : context.t('Đăng phòng trọ mới')),
+      ),
       body: Form(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (_laSua && widget.phongCanSua!.anh.isNotEmpty) ...[
+              Text(context.t('Ảnh hiện tại'), style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final duongDan in widget.phongCanSua!.anh)
+                    SizedBox(
+                      width: 84,
+                      height: 84,
+                      child: AnhPhongTro(
+                        duongDan: duongDan,
+                        height: 84,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(context.t('Ảnh phòng'), style: Theme.of(context).textTheme.titleMedium),
+            if (_laSua) ...[
+              const SizedBox(height: 4),
+              Text(
+                context.t('Để trống nếu muốn giữ nguyên ảnh cũ; chọn ảnh mới sẽ thay thế bộ ảnh hiện tại.'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -537,6 +650,58 @@ Future<void> _gui() async {
               showSelectedIcon: false,
               onSelectionChanged: (value) => setState(() => _loaiHinh = value.first),
             ),
+            const SizedBox(height: 16),
+            Text(context.t('Sức chứa tối đa'), style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            SegmentedButton<int>(
+              segments: [
+                for (final muc in _mocSucChua)
+                  ButtonSegment(
+                    value: muc,
+                    label: Text(dem(muc, 'người')),
+                  ),
+              ],
+              selected: {_sucChua},
+              showSelectedIcon: false,
+              onSelectionChanged: (value) => setState(() {
+                _sucChua = value.first;
+                if (_laSua && _soNguoiDangO > _maxNguoiChoPhep) {
+                  _soNguoiDangO = _maxNguoiChoPhep;
+                }
+              }),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              context.t('Chọn số người tối đa có thể ở trong phòng (1 - 4 người).'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (_laSua) ...[
+              const SizedBox(height: 16),
+              DropdownButtonFormField<int>(
+                key: ValueKey('so_nguoi_${_sucChua}_$_soNguoiDangO'),
+                initialValue: _soNguoiDangO.clamp(0, _maxNguoiChoPhep),
+                decoration: InputDecoration(
+                  labelText: context.t('Số người đang ở hiện tại'),
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  for (var i = 0; i <= _maxNguoiChoPhep; i++)
+                    DropdownMenuItem(value: i, child: Text(dem(i, 'người'))),
+                ],
+                onChanged: (value) => setState(() => _soNguoiDangO = value ?? 0),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _coCocOnline
+                    ? '${context.t('Phòng đang có 1 sinh viên đặt cọc giữ chỗ, chỉ chỉnh tối đa')} '
+                        '${dem(_maxNguoiChoPhep, 'người')} ${context.t('để không đè slot cọc.')}'
+                    : context.t('Chọn từ 0 đến sức chứa tối đa. Khi đạt mức tối đa, phòng sẽ tự chuyển sang Hết slot.'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: _coCocOnline ? Colors.orange.shade800 : null,
+                  fontWeight: _coCocOnline ? FontWeight.w600 : null,
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             SwitchListTile(
               value: _nhaVeSinh,
@@ -550,28 +715,30 @@ Future<void> _gui() async {
               title: Text(context.t('Có ban công')),
               contentPadding: EdgeInsets.zero,
             ),
-            SwitchListTile(
-              value: _vip,
-              onChanged: (value) => setState(() => _vip = value),
-              title: Text(context.t('Đăng tin VIP (ưu tiên đầu trang)')),
-              subtitle: Text('${context.t('Trừ 50.000đ trong ví, hiện có')} ${Fmt.tien(soDu)}'),
-              contentPadding: EdgeInsets.zero,
-              activeThumbColor: NhaCai.mauVip,
-            ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<int>(
-              initialValue: _ngayDang,
-              decoration: InputDecoration(
-                labelText: context.t('Số ngày hiển thị tin'),
-                border: const OutlineInputBorder(),
+            if (!_laSua) ...[
+              SwitchListTile(
+                value: _vip,
+                onChanged: (value) => setState(() => _vip = value),
+                title: Text(context.t('Đăng tin VIP (ưu tiên đầu trang)')),
+                subtitle: Text('${context.t('Trừ 50.000đ trong ví, hiện có')} ${Fmt.tien(soDu)}'),
+                contentPadding: EdgeInsets.zero,
+                activeThumbColor: NhaCai.mauVip,
               ),
-              items: [
-                for (final ngay in _mocNgayDang)
-                  DropdownMenuItem(value: ngay, child: Text(dem(ngay, 'ngày')))
-              ],
-              onChanged: (value) => setState(() => _ngayDang = value ?? 30),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<int>(
+                initialValue: _ngayDang,
+                decoration: InputDecoration(
+                  labelText: context.t('Số ngày hiển thị tin'),
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  for (final ngay in _mocNgayDang)
+                    DropdownMenuItem(value: ngay, child: Text(dem(ngay, 'ngày')))
+                ],
+                onChanged: (value) => setState(() => _ngayDang = value ?? 30),
+              ),
+              const SizedBox(height: 16),
+            ],
             DropdownButtonFormField<int>(
               initialValue: _ngayGiu,
               decoration: InputDecoration(
@@ -611,8 +778,8 @@ Future<void> _gui() async {
                 _dangQuetTienIch
                     ? context.t('Đang quét tiện ích xung quanh...')
                     : _dangGui
-                    ? context.t('Đang đăng tin...')
-                    : context.t('Đăng phòng'),
+                    ? (_laSua ? context.t('Đang lưu thay đổi...') : context.t('Đang đăng tin...'))
+                    : (_laSua ? context.t('Lưu thay đổi') : context.t('Đăng phòng')),
               ),
             ),
           ],

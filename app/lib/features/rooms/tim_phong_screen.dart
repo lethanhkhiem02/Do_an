@@ -32,7 +32,7 @@ class _BoLoc {
     required this.max,
     required this.sapXep,
     this.loaiHinh,
-    this.chiConTrong = false,
+    this.trangThaiSlot = 'all',
   });
 
   final String? truongId;
@@ -45,29 +45,28 @@ class _BoLoc {
   /// LoaiHinhPhong của backend nhận qua query `loaiHinh`.
   final String? loaiHinh;
 
-  /// Bật lên thì backend bỏ hẳn bài đang giữ chỗ/đã cho thuê; tắt là mặc định,
-  /// bài đầy slot vẫn hiện kèm nhãn trạng thái để bấm theo dõi.
-  final bool chiConTrong;
+  /// 'all' (Tất cả) / 'con-slot' (Còn slot trống) / 'het-slot' (Hết slot).
+  final String trangThaiSlot;
 
   bool get coBoLoc =>
       truongId != null ||
       min.trim().isNotEmpty ||
       max.trim().isNotEmpty ||
       loaiHinh != null ||
-      chiConTrong;
+      trangThaiSlot != 'all';
 
   static double? _soHoa(String text) => double.tryParse(text.replaceAll('.', '').replaceAll(',', ''));
 
   /// Chỉ có loại hình đổi được ngay trên danh sách (bằng chip), nên copyWith
   /// bắt buộc nêu rõ giá trị mới, kể cả null để bỏ lọc.
-  _BoLoc copyWith({required String? loaiHinh, bool? chiConTrong}) => _BoLoc(
+  _BoLoc copyWith({required String? loaiHinh, String? trangThaiSlot}) => _BoLoc(
     truongId: truongId,
     banKinh: banKinh,
     min: min,
     max: max,
     sapXep: sapXep,
     loaiHinh: loaiHinh,
-    chiConTrong: chiConTrong ?? this.chiConTrong,
+    trangThaiSlot: trangThaiSlot ?? this.trangThaiSlot,
   );
 
   Map<String, dynamic> toJson() => {
@@ -76,7 +75,7 @@ class _BoLoc {
     if (_soHoa(min) != null) 'minPrice': _soHoa(min),
     if (_soHoa(max) != null) 'maxPrice': _soHoa(max),
     if (loaiHinh != null) 'loaiHinh': loaiHinh,
-    if (chiConTrong) 'chiConTrong': true,
+    if (trangThaiSlot != 'all') 'trangThaiSlot': trangThaiSlot,
     'sortBy': sapXep,
   };
 }
@@ -112,15 +111,24 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
   String? _loi;
   bool _xemBanDo = false;
 
+  late final Session _session;
+
   @override
   void initState() {
     super.initState();
+    _session = context.read<Session>();
+    _session.phongVersion.addListener(_khiPhongDoi);
     ViTriNguoiDung.capNhatNeuChua();
     _khoiDong();
   }
 
+  void _khiPhongDoi() {
+    if (mounted) _tai();
+  }
+
   @override
   void dispose() {
+    _session.phongVersion.removeListener(_khiPhongDoi);
     _aiCtrl.dispose();
     super.dispose();
   }
@@ -298,7 +306,7 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
                   _loc.min.trim().isNotEmpty,
                   _loc.max.trim().isNotEmpty,
                   _loc.loaiHinh != null,
-                  _loc.chiConTrong,
+                  _loc.trangThaiSlot != 'all',
                 ].where((e) => e).length,
                 moTa: _moTaKetQua,
                 moBoLoc: _moBoLoc,
@@ -308,6 +316,18 @@ class _TimPhongScreenState extends State<TimPhongScreen> {
                 onChon: (loaiHinh) {
                   setState(() {
                     _loc = _loc.copyWith(loaiHinh: loaiHinh);
+                    _daTimAi = false;
+                    _tieuChiAi = const [];
+                    _thongBaoAi = null;
+                  });
+                  _tai();
+                },
+              ),
+              _HangTrangThaiSlot(
+                dangChon: _loc.trangThaiSlot,
+                onChon: (trangThaiSlot) {
+                  setState(() {
+                    _loc = _loc.copyWith(loaiHinh: _loc.loaiHinh, trangThaiSlot: trangThaiSlot);
                     _daTimAi = false;
                     _tieuChiAi = const [];
                     _thongBaoAi = null;
@@ -656,6 +676,49 @@ class _HangLoaiHinh extends StatelessWidget {
   }
 }
 
+class _HangTrangThaiSlot extends StatelessWidget {
+  const _HangTrangThaiSlot({required this.dangChon, required this.onChon});
+
+  final String dangChon;
+  final ValueChanged<String> onChon;
+
+  @override
+  Widget build(BuildContext context) {
+    const cacMuc = <(String, String, IconData)>[
+      ('all', 'Tất cả', Icons.layers_outlined),
+      ('con-slot', 'Còn slot trống', Icons.check_circle_outline),
+      ('het-slot', 'Hết slot', Icons.block_outlined),
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+      child: Row(
+        children: [
+          for (final (giaTri, ten, icon) in cacMuc)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(context.t(ten)),
+                avatar: Icon(
+                  icon,
+                  size: 17,
+                  color: switch (giaTri) {
+                    'con-slot' => Colors.green.shade700,
+                    'het-slot' => Colors.red.shade600,
+                    _ => null,
+                  },
+                ),
+                selected: dangChon == giaTri,
+                onSelected: (_) => onChon(giaTri),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ThanhBoLoc extends StatelessWidget {
   const _ThanhBoLoc({required this.soLuong, required this.moTa, required this.moBoLoc});
 
@@ -714,7 +777,7 @@ class _BoLocSheetState extends State<_BoLocSheet> {
   late String? _truongId = widget.hienTai.truongId;
   late double _banKinh = widget.hienTai.banKinh;
   late String _sapXep = widget.hienTai.sapXep;
-  late bool _chiConTrong = widget.hienTai.chiConTrong;
+  late String _trangThaiSlot = widget.hienTai.trangThaiSlot;
   late final TextEditingController _min = TextEditingController(text: widget.hienTai.min);
   late final TextEditingController _max = TextEditingController(text: widget.hienTai.max);
 
@@ -734,7 +797,7 @@ class _BoLocSheetState extends State<_BoLocSheet> {
         min: _min.text.trim(),
         max: _max.text.trim(),
         sapXep: _sapXep,
-        chiConTrong: _chiConTrong,
+        trangThaiSlot: _trangThaiSlot,
       ),
     );
   }
@@ -831,13 +894,24 @@ class _BoLocSheetState extends State<_BoLocSheet> {
               ],
               onChanged: (value) => setState(() => _sapXep = value ?? 'newest'),
             ),
+            const SizedBox(height: 12),
+            Text(context.t('Trạng thái phòng'), style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 8),
-            SwitchListTile(
-              value: _chiConTrong,
-              onChanged: (value) => setState(() => _chiConTrong = value),
-              title: Text(context.t('Chỉ hiện phòng còn trống')),
-              subtitle: Text(context.t('Tắt sẽ thấy cả bài đang giữ chỗ hoặc đã có người thuê, kèm nhãn trạng thái slot.')),
-              contentPadding: EdgeInsets.zero,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (giaTri, ten) in const [
+                  ('all', 'Tất cả'),
+                  ('con-slot', 'Còn slot trống'),
+                  ('het-slot', 'Hết slot'),
+                ])
+                  ChoiceChip(
+                    label: Text(context.t(ten)),
+                    selected: _trangThaiSlot == giaTri,
+                    onSelected: (_) => setState(() => _trangThaiSlot = giaTri),
+                  ),
+              ],
             ),
             const SizedBox(height: 20),
             Row(
@@ -848,6 +922,7 @@ class _BoLocSheetState extends State<_BoLocSheet> {
                       _truongId = null;
                       _banKinh = 3;
                       _sapXep = 'newest';
+                      _trangThaiSlot = 'all';
                       _min.clear();
                       _max.clear();
                     }),

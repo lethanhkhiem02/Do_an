@@ -13,6 +13,7 @@ import '../../widgets/common.dart';
 import '../../widgets/room_card.dart';
 import '../../widgets/tien_ich_xung_quanh.dart';
 import '../chat/tro_chuyen_screen.dart';
+import 'dang_phong_screen.dart';
 
 class ChiTietPhongScreen extends StatefulWidget {
   const ChiTietPhongScreen({super.key, required this.phongId, this.tomTap});
@@ -113,12 +114,13 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
       endpoint: 'api/thanhtoan/thue-phong/${phong.id}',
       tenGiaoDich: '${context.t('thuê phòng')} ${Fmt.tien(phong.gia)}',
       phongId: phong.id,
+      soNguoiTruoc: phong.soNguoiDangO,
     );
     if (!mounted) return;
     bao(
       context: context,
       message: duoc
-          ? context.t('🎉 Thuê phòng thành công, phòng đã được ghi nhận là đã cho thuê.')
+          ? context.t('🎉 Thuê phòng thành công!')
           : context.t('Giao dịch chưa hoàn tất.'),
       loi: !duoc,
     );
@@ -134,12 +136,13 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
       endpoint: 'api/thanhtoan/dat-coc/${phong.id}',
       tenGiaoDich: context.t('đặt cọc 500.000đ'),
       phongId: phong.id,
+      laDatCoc: true,
     );
     if (!mounted) return;
     bao(
       context: context,
       message: duoc
-          ? '${context.t('🎉 Đặt cọc thành công! Hệ thống đang giữ chỗ cho bạn đến')} ${Fmt.ngay(phong.hanDatCoc)}.'
+          ? context.t('🎉 Đặt cọc thành công! Hệ thống đang giữ chỗ cho bạn.')
           : context.t('Đặt cọc chưa hoàn tất.'),
       loi: !duoc,
     );
@@ -155,6 +158,7 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
       endpoint: 'api/thanhtoan/phan-con-lai/${phong.id}',
       tenGiaoDich: context.t('phần còn lại'),
       phongId: phong.id,
+      soNguoiTruoc: phong.soNguoiDangO,
     );
     if (!mounted) return;
     bao(
@@ -330,11 +334,28 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
       appBar: AppBar(
         title: Text('${context.t('Phòng trọ')} #${phong.id}'),
         actions: [
-          IconButton(
-            onPressed: _baoCao,
-            tooltip: context.t('Báo cáo lừa đảo'),
-            icon: const Icon(Icons.flag_outlined),
-          ),
+          if (session.laChuTro && session.user?.id == phong.chuTroId)
+            IconButton(
+              onPressed: () async {
+                final daSua = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DangPhongScreen(phongCanSua: phong),
+                  ),
+                );
+                if (daSua == true && mounted) {
+                  _tai();
+                }
+              },
+              tooltip: context.t('Chỉnh sửa'),
+              icon: const Icon(Icons.edit_outlined),
+            )
+          else
+            IconButton(
+              onPressed: _baoCao,
+              tooltip: context.t('Báo cáo lừa đảo'),
+              icon: const Icon(Icons.flag_outlined),
+            ),
         ],
         bottom: TabBar(
           controller: _tab,
@@ -467,6 +488,11 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
               icon: phong.laKyTucXa ? Icons.apartment_outlined : Icons.home_outlined,
               chu: phong.tenLoaiHinh,
               mau: phong.laKyTucXa ? Colors.indigo : Colors.blueGrey,
+            ),
+            _TeuMau(
+              icon: Icons.people_outline,
+              chu: phong.nhanSucChua,
+              mau: phong.daDay ? Colors.red : Colors.teal,
             ),
             if (phong.isVip)
               _TeuMau(icon: Icons.workspace_premium, chu: context.t('Tin VIP'), mau: Colors.amber),
@@ -722,7 +748,9 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
           child: FilledButton.tonal(
             onPressed: null,
             child: Text(
-              phong.dangDuocGiU
+              phong.daDay
+                  ? context.t('Phòng đã đủ người thuê')
+                  : phong.dangDuocGiU
                   ? context.t('Phòng đang được người khác giữ chỗ')
                   : context.t('Tin đăng đã hết hạn hiển thị'),
             ),
@@ -730,17 +758,33 @@ class _ChiTietPhongScreenState extends State<ChiTietPhongScreen> with SingleTick
         ),
       );
     } else {
+      final coCocKhacDangHoatDong =
+          (phong.nguoiDatCocId ?? '').isNotEmpty &&
+          phong.nguoiDatCocId != session.user?.id &&
+          phong.hanDatCoc != null &&
+          phong.hanDatCoc!.isAfter(DateTime.now());
+      if (coCocKhacDangHoatDong) {
+        nuts.add(
+          Text(
+            context.t('Đang có 1 chỗ được đặt cọc tạm giữ; bạn vẫn có thể chọn Thuê ngay cho các chỗ còn trống.'),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: Colors.orange.shade800),
+          ),
+        );
+      }
       nuts.add(
         Row(
           children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _datCoc,
-                icon: const Icon(Icons.lock_clock),
-                label: Text(context.t('Đặt cọc 500.000đ')),
+            if (!coCocKhacDangHoatDong) ...[
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _datCoc,
+                  icon: const Icon(Icons.lock_clock),
+                  label: Text(context.t('Đặt cọc 500.000đ')),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
+              const SizedBox(width: 8),
+            ],
             Expanded(
               child: FilledButton.icon(
                 onPressed: _thuePhong,
