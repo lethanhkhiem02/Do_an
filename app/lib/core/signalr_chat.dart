@@ -36,10 +36,10 @@ class GlobalMessage {
   });
 
   factory GlobalMessage.fromJson(Map json) => GlobalMessage(
-    user: '${json['User'] ?? ''}',
-    type: '${json['Type'] ?? ''}',
-    content: '${json['Content'] ?? ''}',
-    time: '${json['Time'] ?? ''}',
+    user: '${json['user'] ?? json['User'] ?? ''}',
+    type: '${json['type'] ?? json['Type'] ?? ''}',
+    content: '${json['content'] ?? json['Content'] ?? ''}',
+    time: '${json['time'] ?? json['Time'] ?? ''}',
   );
 
   final String user;
@@ -90,6 +90,7 @@ class SignalRChat extends ChangeNotifier {
   WebSocketChannel? _socket;
   StreamSubscription? _sub;
   String? _connectionToken;
+  String? _tokenDangDung;
   bool _coYDinhNgat = false;
   int _invocationId = 0;
   KetNoi _trangThai = KetNoi.ngat;
@@ -109,10 +110,18 @@ class SignalRChat extends ChangeNotifier {
   bool get san => _trangThai == KetNoi.san;
 
   Future<void> ketNoi() async {
+    final token = layToken();
+    if (token == null || token.isEmpty) return;
+
+    // Khi đổi tài khoản (VD: SinhVien <-> ChuTro), ngắt kết nối cũ để hub nhận
+    // đúng UserIdentifier theo JWT mới.
+    if (_tokenDangDung != null && _tokenDangDung != token) {
+      ngat();
+    }
     if (_trangThai == KetNoi.san || _trangThai == KetNoi.dangKetNoi) return;
-    if (layToken() == null) return;
 
     _coYDinhNgat = false;
+    _tokenDangDung = token;
     _datTrangThai(KetNoi.dangKetNoi);
     try {
       await _negotiate();
@@ -127,6 +136,8 @@ class SignalRChat extends ChangeNotifier {
 
   void ngat() {
     _coYDinhNgat = true;
+    _tokenDangDung = null;
+    _connectionToken = null;
     _chong?.cancel();
     _dongWebSocket();
     _datTrangThai(KetNoi.ngat);
@@ -219,7 +230,7 @@ class SignalRChat extends ChangeNotifier {
         case 1:
           _xuLyTin(json['target'] as String?, json['arguments'] as List? ?? const []);
         case 6:
-          break; // Ping giữ kết nối
+          _gui({'type': 6}); // Phản hồi ping giữ kết nối SignalR ổn định
       }
     }
   }

@@ -132,7 +132,10 @@ namespace Do_an_co_so.Api
             var receiver = await _userManager.FindByIdAsync(request.ReceiverId);
             if (receiver == null) return NotFound(new ApiError(Localizer["Api_ReceiverNotFound"]));
 
-            return await LuuVaPhatAsync(user, receiver.Id, request.Content);
+            var trimmed = request.Content?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(trimmed)) return BadRequest(new ApiError("Nội dung tin nhắn không được để trống."));
+
+            return await LuuVaPhatAsync(user, receiver.Id, trimmed);
         }
 
         [HttpGet("chat-tong")]

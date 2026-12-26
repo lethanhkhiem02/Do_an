@@ -1,12 +1,17 @@
-﻿using Microsoft.AspNetCore.SignalR;
-using Do_an_co_so.Data;
+﻿using Do_an_co_so.Data;
 using Do_an_co_so.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.SignalR;
 using System;
 using System.Threading.Tasks;
 
 namespace Do_an_co_so.Hubs
 {
+    // Chấp nhận đồng thời Cookie của Web (Identity) và JWT của App di động (Flutter)
+    // để Context.UserIdentifier luôn ánh xạ đúng AppUser.Id cho mọi vai trò (SinhVien, ChuTro, Admin).
+    [Authorize(AuthenticationSchemes = "Identity.Application," + JwtBearerDefaults.AuthenticationScheme)]
     public class ChatHub : Hub
     {
         private readonly ApplicationDbContext _context;
@@ -21,36 +26,43 @@ namespace Do_an_co_so.Hubs
         // =========================================================================
         public async Task SendGlobalMessage(string userId, string userName, string messageType, string messageContent)
         {
-            // App gửi token JWT kèm kết nối nên userId thật nằm ở Context.UserIdentifier.
-            // Dùng nó thay cho tham số client tự khai để tránh mạo danh người khác.
-            userId = Context.UserIdentifier ?? userId;
+            var actualUserId = Context.UserIdentifier;
+            if (string.IsNullOrEmpty(actualUserId))
+                throw new HubException("Bạn cần đăng nhập để gửi tin nhắn.");
 
-            // CHỐT KIỂM TRA: Nếu tài khoản bị khóa -> Chặn không cho gửi tin lên Server
-            var user = await _context.Users.FindAsync(userId);
-            if (user != null && user.TrangThaiKhoa) return;
+            var user = await _context.Users.FindAsync(actualUserId);
+            if (user == null || user.TrangThaiKhoa)
+                throw new HubException("Tài khoản của bạn đã bị khóa, không thể gửi tin nhắn.");
+
+            var trimmed = messageContent?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(trimmed)) return;
+
+            var normalizedType = string.Equals(messageType, "image", StringComparison.OrdinalIgnoreCase)
+                ? "image"
+                : "text";
 
             // Lấy tên hiển thị từ hồ sơ đã xác thực thay vì tin chuỗi client gửi lên
-            if (!string.IsNullOrEmpty(user?.HoTen)) userName = user.HoTen;
+            var displayName = !string.IsNullOrWhiteSpace(user.HoTen)
+                ? user.HoTen
+                : (user.UserName?.Split('@')[0] ?? "Ẩn danh");
 
-            // 1. Lưu vào Database
             var msg = new Message
             {
-                SenderId = userId,
-                ReceiverId = userId,
-                Content = $"[GLOBAL_{messageType.ToUpper()}]: {messageContent}",
+                SenderId = actualUserId,
+                ReceiverId = actualUserId,
+                Content = $"[GLOBAL_{normalizedType.ToUpperInvariant()}]: {trimmed}",
                 Timestamp = DateTime.Now
             };
 
             _context.Messages.Add(msg);
             await _context.SaveChangesAsync();
 
-            // 2. Gửi cho tất cả mọi người đang online thấy
             var data = new
             {
-                User = userName,
-                Type = messageType,
-                Content = messageContent,
-                Time = DateTime.Now.ToString("HH:mm")
+                User = displayName,
+                Type = normalizedType,
+                Content = trimmed,
+                Time = msg.Timestamp.ToString("HH:mm")
             };
             await Clients.All.SendAsync("ReceiveGlobalMessage", data);
         }
@@ -60,40 +72,54 @@ namespace Do_an_co_so.Hubs
         // =========================================================================
         public async Task SendPrivateMessage(string senderId, string receiverId, string message)
         {
-            senderId = Context.UserIdentifier ?? senderId;
+            var actualSenderId = Context.UserIdentifier;
+            if (string.IsNullOrEmpty(actualSenderId))
+                throw new HubException("Bạn cần đăng nhập để gửi tin nhắn.");
 
-            // CHỐT KIỂM TRA: Bị khóa thì không cho gửi tin nhắn riêng
-            var sender = await _context.Users.FindAsync(senderId);
-            if (sender != null && sender.TrangThaiKhoa) return;
+            var sender = await _context.Users.FindAsync(actualSenderId);
+            if (sender == null || sender.TrangThaiKhoa)
+                throw new HubException("Tài khoản của bạn đã bị khóa, không thể gửi tin nhắn.");
 
-            // 1. Lưu tin nhắn vào Database
+            if (string.IsNullOrWhiteSpace(receiverId))
+                throw new HubException("Thiếu thông tin người nhận.");
+
+            var trimmed = message?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(trimmed)) return;
+
+            var receiver = await _context.Users.FindAsync(receiverId);
+            if (receiver == null)
+                throw new HubException("Không tìm thấy người nhận.");
+
             var msg = new Message
             {
-                SenderId = senderId,
+                SenderId = actualSenderId,
                 ReceiverId = receiverId,
-                Content = message,
+                Content = trimmed,
                 Timestamp = DateTime.Now
             };
 
             _context.Messages.Add(msg);
             await _context.SaveChangesAsync();
 
-            // 2. Gửi tin nhắn thẳng tới màn hình của người nhận
-            await Clients.User(receiverId).SendAsync("ReceivePrivateMessage", senderId, message, DateTime.Now.ToString("HH:mm"));
+            var time = msg.Timestamp.ToString("HH:mm");
 
-            // 3. Phản hồi lại cho chính người gửi
-            await Clients.Caller.SendAsync("ReceivePrivateMessage", senderId, message, DateTime.Now.ToString("HH:mm"));
+            // Gửi tin nhắn thẳng tới người nhận (tránh gửi lặp khi tự nhắn chính mình)
+            await Clients.User(receiverId).SendAsync("ReceivePrivateMessage", actualSenderId, trimmed, time);
+            if (!string.Equals(receiverId, actualSenderId, StringComparison.Ordinal))
+            {
+                await Clients.Caller.SendAsync("ReceivePrivateMessage", actualSenderId, trimmed, time);
+            }
         }
 
         public async Task SendTypingState(string senderId, string receiverId, bool isTyping)
         {
-            senderId = Context.UserIdentifier ?? senderId;
+            var actualSenderId = Context.UserIdentifier;
+            if (string.IsNullOrEmpty(actualSenderId) || string.IsNullOrWhiteSpace(receiverId)) return;
 
-            // CHỐT KIỂM TRA: Bị khóa thì chặn luôn hiệu ứng "Đang gõ..."
-            var sender = await _context.Users.FindAsync(senderId);
-            if (sender != null && sender.TrangThaiKhoa) return;
+            var sender = await _context.Users.FindAsync(actualSenderId);
+            if (sender == null || sender.TrangThaiKhoa) return;
 
-            await Clients.User(receiverId).SendAsync("ReceiveTypingState", senderId, isTyping);
+            await Clients.User(receiverId).SendAsync("ReceiveTypingState", actualSenderId, isTyping);
         }
     }
 }

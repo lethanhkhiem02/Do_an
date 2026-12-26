@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -21,11 +23,26 @@ class DanhSachTroChuyenScreen extends StatefulWidget {
 
 class _DanhSachTroChuyenScreenState extends State<DanhSachTroChuyenScreen> {
   late Future<List<Conversation>> _danhSach = _tai();
+  StreamSubscription<PrivateMessage>? _nhanTin;
 
   @override
   void initState() {
     super.initState();
-    context.read<SignalRChat>().ketNoi();
+    final chat = context.read<SignalRChat>();
+    chat.ketNoi();
+    _nhanTin = chat.onPrivateMessage.listen((_) {
+      if (mounted) {
+        setState(() {
+          _danhSach = _tai();
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _nhanTin?.cancel();
+    super.dispose();
   }
 
   Future<List<Conversation>> _tai() => context

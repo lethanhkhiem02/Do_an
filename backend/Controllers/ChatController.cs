@@ -29,9 +29,13 @@ namespace Do_an_co_so.Controllers
         public async Task<IActionResult> Index()
         {
             var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null) return Challenge();
+
             var interactedUserIds = await _context.Messages
-                .Where(m => m.SenderId == currentUser.Id || m.ReceiverId == currentUser.Id)
+                .Where(m => (m.SenderId == currentUser.Id || m.ReceiverId == currentUser.Id)
+                            && !m.Content.StartsWith("[GLOBAL_"))
                 .Select(m => m.SenderId == currentUser.Id ? m.ReceiverId : m.SenderId)
+                .Where(id => id != null && id != currentUser.Id)
                 .Distinct()
                 .ToListAsync();
             var interactedUsers = await _context.Users
@@ -45,6 +49,7 @@ namespace Do_an_co_so.Controllers
         {
             if (string.IsNullOrEmpty(receiverId)) return NotFound();
             var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null) return Challenge();
             var receiver = await _userManager.FindByIdAsync(receiverId);
             if (receiver == null) return NotFound();
             var messages = await _context.Messages
@@ -57,6 +62,7 @@ namespace Do_an_co_so.Controllers
 
             ViewBag.Receiver = receiver;
             ViewBag.CurrentUserId = currentUser.Id;
+            ViewBag.IsLocked = currentUser.TrangThaiKhoa;
             return View(privateMessages);
         }
 
@@ -93,23 +99,38 @@ namespace Do_an_co_so.Controllers
         public async Task<IActionResult> GlobalChat()
         {
             var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null) return Challenge();
 
             var rawMessages = await _context.Messages
                 .Include(m => m.Sender)
                 .Where(m => m.Content.StartsWith("[GLOBAL_"))
-                .OrderBy(m => m.Timestamp)
+                .OrderByDescending(m => m.Timestamp)
                 .Take(50)
                 .ToListAsync();
 
-            var processedMessages = rawMessages.Select(m => new {
-                SenderName = !string.IsNullOrEmpty(m.Sender?.HoTen) ? m.Sender.HoTen : (m.Sender?.UserName?.Split('@')[0] ?? "Ẩn danh"),
-                Type = m.Content.Split(']')[0].Replace("[GLOBAL_", "").ToLower(),
-                Content = m.Content.Split(": ", 2)[1],
-                Time = m.Timestamp.ToString("HH:mm")
-            }).ToList();
+            rawMessages.Reverse();
+
+            var processedMessages = rawMessages
+                .Select(m =>
+                {
+                    var closeIdx = m.Content.IndexOf("]:", StringComparison.Ordinal);
+                    if (closeIdx < "[GLOBAL_".Length) return null;
+                    var type = m.Content["[GLOBAL_".Length..closeIdx].ToLowerInvariant();
+                    var content = m.Content[(closeIdx + 2)..].Trim();
+                    return new
+                    {
+                        SenderName = !string.IsNullOrEmpty(m.Sender?.HoTen) ? m.Sender.HoTen : (m.Sender?.UserName?.Split('@')[0] ?? "Ẩn danh"),
+                        Type = type,
+                        Content = content,
+                        Time = m.Timestamp.ToString("HH:mm")
+                    };
+                })
+                .Where(x => x != null)
+                .ToList();
 
             ViewBag.CurrentUserId = currentUser.Id;
             ViewBag.CurrentUserName = !string.IsNullOrEmpty(currentUser.HoTen) ? currentUser.HoTen : (currentUser.UserName?.Split('@')[0] ?? "Ẩn danh");
+            ViewBag.IsLocked = currentUser.TrangThaiKhoa;
 
             return View(processedMessages);
         }
@@ -128,12 +149,15 @@ namespace Do_an_co_so.Controllers
 
             if (file == null || file.Length == 0) return Json(new { success = false, message = "Không có file nào được chọn." });
 
-            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
-            var extension = Path.GetExtension(file.FileName).ToLower();
-            if (!allowedExtensions.Contains(extension)) return Json(new { success = false, message = "Chỉ cho phép upload file ảnh (.jpg, .png, .gif)." });
+            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (!allowedExtensions.Contains(extension)) return Json(new { success = false, message = "Chỉ cho phép upload file ảnh (.jpg, .png, .gif, .webp)." });
+
+            var uploadDir = Path.Combine(_environment.WebRootPath, "uploads", "chat-images");
+            Directory.CreateDirectory(uploadDir);
 
             var fileName = Guid.NewGuid().ToString() + extension;
-            var filePath = Path.Combine(_environment.WebRootPath, "uploads", "chat-images", fileName);
+            var filePath = Path.Combine(uploadDir, fileName);
 
             using (var stream = new FileStream(filePath, FileMode.Create))
             {

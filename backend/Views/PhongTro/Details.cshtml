@@ -572,16 +572,29 @@
             }
         }
 
+        function escapeMiniChatHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML;
+        }
+
         function appendMessage(isMine, content, time) {
             const chatBody = document.getElementById('miniChatBody');
             const alignClass = isMine ? 'text-end' : 'text-start';
             const bgClass = isMine ? 'bg-success text-white' : 'bg-white text-dark border';
+            let innerHtml;
+            if (typeof content === 'string' && content.startsWith('[IMG]:')) {
+                const imgUrl = escapeMiniChatHtml(content.slice('[IMG]:'.length));
+                innerHtml = `<img src="${imgUrl}" class="img-fluid rounded" style="max-height: 180px; cursor: pointer;" onclick="window.open(this.src)" />`;
+            } else {
+                innerHtml = `<span style="white-space: pre-line;">${escapeMiniChatHtml(content)}</span>`;
+            }
             const msgHtml = `
                 <div class="mb-2 ${alignClass}">
                     <div class="d-inline-block p-2 rounded-3 shadow-sm ${bgClass}" style="max-width: 85%; text-align: left; word-wrap: break-word;">
-                        ${content}
+                        ${innerHtml}
                     </div>
-                    <div class="text-muted mt-1" style="font-size: 0.70rem;">${time}</div>
+                    <div class="text-muted mt-1" style="font-size: 0.70rem;">${escapeMiniChatHtml(time)}</div>
                 </div>
             `;
             chatBody.insertAdjacentHTML('beforeend', msgHtml);

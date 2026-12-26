@@ -133,20 +133,36 @@ class _TroChuyenScreenState extends State<TroChuyenScreen> {
 
   Future<void> _gui({String? noiDung}) async {
     const cocNhat = 'api/chat/gui';
+    final laGuiAnh = noiDung != null;
+    final textCanGui = (noiDung ?? _nhap.text).trim();
+    if (textCanGui.isEmpty) return;
+
     final body = {
       'receiverId': widget.nguoiKhacId,
-      'content': noiDung ?? _nhap.text.trim(),
+      'content': textCanGui,
     };
-    if ((noiDung ?? _nhap.text).trim().isEmpty) return;
 
-    setState(() => _nhap.clear());
+    if (!laGuiAnh) {
+      _throttleGao?.cancel();
+      final myId = context.read<Session>().user?.id;
+      if (myId != null) {
+        context.read<SignalRChat>().invoke('SendTypingState', [myId, widget.nguoiKhacId, false]);
+      }
+      setState(() => _nhap.clear());
+    }
+
     try {
       final json = await context.read<Session>().api.post(cocNhat, body: body);
+      if (!mounted) return;
       setState(() {
         _tinNhan = [..._tinNhan, ChatMessage.fromJson(json)];
       });
       _cuonXuoi();
     } on ApiException catch (e) {
+      if (!mounted) return;
+      if (!laGuiAnh && _nhap.text.isEmpty) {
+        _nhap.text = textCanGui;
+      }
       bao(context: context, message: e.message, loi: true);
     }
   }

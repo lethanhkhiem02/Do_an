@@ -309,162 +309,167 @@
     </div>
 
     <script>
-        const AI_TEXT = {
-            typing: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["AiTyping"].Value)),
-            error: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["AiError"].Value))
-        };
+        (function () {
+            const AI_TEXT = {
+                typing: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["AiTyping"].Value)),
+                error: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["AiError"].Value))
+            };
 
-        // Toggle chatbox
-        function toggleAiChat() {
-            document.getElementById('aiChatBox').classList.toggle('d-none');
-        }
+            // Toggle chatbox
+            function toggleAiChat() {
+                document.getElementById('aiChatBox').classList.toggle('d-none');
+            }
 
-        // Gửi tin nhắn AI
-        function sendAiMessage() {
-            const input = document.getElementById('aiInput');
-            const message = input.value.trim();
-            if (message === '') return;
+            // Gửi tin nhắn AI
+            function sendAiMessage() {
+                const input = document.getElementById('aiInput');
+                const message = input.value.trim();
+                if (message === '') return;
 
-            appendAiMsg(message, true);
-            input.value = '';
+                appendAiMsg(message, true);
+                input.value = '';
 
-            const typingId = "typing_" + Date.now();
-            appendAiMsg("<i>" + AI_TEXT.typing + "</i>", false, typingId);
+                const typingId = "typing_" + Date.now();
+                appendAiMsg("<i>" + AI_TEXT.typing + "</i>", false, typingId);
 
-            fetch(`/Home/ChatWithAI?message=${encodeURIComponent(message)}`)
-                .then(response => response.json())
-                .then(data => {
-                    const typingEl = document.getElementById(typingId);
-                    if (typingEl) typingEl.remove();
-                    appendAiMsg(data.reply, false);
-                })
-                .catch(error => {
-                    const typingEl = document.getElementById(typingId);
-                    if (typingEl) typingEl.remove();
-                    appendAiMsg("⚠️ " + AI_TEXT.error, false);
-                });
-        }
+                fetch(`/Home/ChatWithAI?message=${encodeURIComponent(message)}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        const typingEl = document.getElementById(typingId);
+                        if (typingEl) typingEl.remove();
+                        appendAiMsg(data.reply, false);
+                    })
+                    .catch(error => {
+                        const typingEl = document.getElementById(typingId);
+                        if (typingEl) typingEl.remove();
+                        appendAiMsg("⚠️ " + AI_TEXT.error, false);
+                    });
+            }
 
-        // Thêm tin nhắn vào khung chat
-        function appendAiMsg(text, isUser, id = "") {
-            const chatBody = document.getElementById('aiChatBody');
-            const alignClass = isUser ? 'text-end' : 'text-start';
-            const bgClass = isUser ? 'bg-warning text-dark fw-bold' : 'bg-white text-dark border';
+            // Thêm tin nhắn vào khung chat
+            function appendAiMsg(text, isUser, id = "") {
+                const chatBody = document.getElementById('aiChatBody');
+                const alignClass = isUser ? 'text-end' : 'text-start';
+                const bgClass = isUser ? 'bg-warning text-dark fw-bold' : 'bg-white text-dark border';
 
-            const msgHtml = `
-                <div class="mb-3 ${alignClass}" ${id ? `id="${id}"` : ''}>
-                    <div class="d-inline-block p-2 rounded-3 shadow-sm ${bgClass}"
-                         style="max-width: 85%; text-align: left; word-wrap: break-word; white-space: pre-wrap;">
-                        ${text}
+                const msgHtml = `
+                    <div class="mb-3 ${alignClass}" ${id ? `id="${id}"` : ''}>
+                        <div class="d-inline-block p-2 rounded-3 shadow-sm ${bgClass}"
+                             style="max-width: 85%; text-align: left; word-wrap: break-word; white-space: pre-wrap;">
+                            ${text}
+                        </div>
                     </div>
-                </div>
-            `;
-            chatBody.insertAdjacentHTML('beforeend', msgHtml);
-            chatBody.scrollTop = chatBody.scrollHeight;
-        }
-
-        // 🔥 KÉO THẢ ICON VÀNG + PHÂN BIỆT CLICK/DRAG
-        const iconBtn = document.getElementById('btnAiChat');
-        let isDragging = false;
-        let hasMoved = false;
-        let startX, startY, initialLeft, initialTop;
-
-        iconBtn.addEventListener('mousedown', (e) => {
-            if (e.button !== 0) return;
-            hasMoved = false;
-            startX = e.clientX;
-            startY = e.clientY;
-
-            const rect = iconBtn.getBoundingClientRect();
-            initialLeft = rect.left;
-            initialTop = rect.top;
-
-            iconBtn.style.bottom = 'auto';
-            iconBtn.style.right = 'auto';
-            iconBtn.style.left = initialLeft + 'px';
-            iconBtn.style.top = initialTop + 'px';
-            iconBtn.classList.add('dragging');
-
-            document.addEventListener('mousemove', onDrag);
-            document.addEventListener('mouseup', onDrop);
-        });
-
-        function onDrag(e) {
-            const dx = e.clientX - startX;
-            const dy = e.clientY - startY;
-            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-                isDragging = true;
-                hasMoved = true;
+                `;
+                chatBody.insertAdjacentHTML('beforeend', msgHtml);
+                chatBody.scrollTop = chatBody.scrollHeight;
             }
-            if (isDragging) {
-                let newLeft = initialLeft + (e.clientX - startX);
-                let newTop = initialTop + (e.clientY - startY);
 
-                const w = window.innerWidth;
-                const h = window.innerHeight;
-                const bw = iconBtn.offsetWidth;
-                const bh = iconBtn.offsetHeight;
+            window.toggleAiChat = toggleAiChat;
+            window.sendAiMessage = sendAiMessage;
 
-                newLeft = Math.max(0, Math.min(w - bw, newLeft));
-                newTop = Math.max(0, Math.min(h - bh, newTop));
+            // 🔥 KÉO THẢ ICON VÀNG + PHÂN BIỆT CLICK/DRAG
+            const iconBtn = document.getElementById('btnAiChat');
+            let isDragging = false;
+            let hasMoved = false;
+            let startX, startY, initialLeft, initialTop;
 
-                iconBtn.style.left = newLeft + 'px';
-                iconBtn.style.top = newTop + 'px';
-            }
-        }
+            iconBtn.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                hasMoved = false;
+                startX = e.clientX;
+                startY = e.clientY;
 
-        function onDrop() {
-            document.removeEventListener('mousemove', onDrag);
-            document.removeEventListener('mouseup', onDrop);
+                const rect = iconBtn.getBoundingClientRect();
+                initialLeft = rect.left;
+                initialTop = rect.top;
 
-            iconBtn.classList.remove('dragging');
-            isDragging = false;
+                iconBtn.style.bottom = 'auto';
+                iconBtn.style.right = 'auto';
+                iconBtn.style.left = initialLeft + 'px';
+                iconBtn.style.top = initialTop + 'px';
+                iconBtn.classList.add('dragging');
 
-            if (!hasMoved) {
-                toggleAiChat();
-            }
-        }
-
-        // 🔥 KÉO THẢ KHUNG CHAT
-        const chatBox = document.getElementById("aiChatBox");
-        const dragHandle = document.getElementById("aiChatHeader");
-        let chatDragging = false, chatStartX, chatStartY, chatOffsetX = 0, chatOffsetY = 0;
-
-        if (dragHandle) {
-            dragHandle.addEventListener("mousedown", (e) => {
-                if (e.target.closest('.btn-close')) return;
-                chatDragging = true;
-                const rect = chatBox.getBoundingClientRect();
-                chatOffsetX = rect.left;
-                chatOffsetY = rect.top;
-                chatStartX = e.clientX;
-                chatStartY = e.clientY;
-                chatBox.style.bottom = 'auto';
-                chatBox.style.right = 'auto';
-                chatBox.style.top = chatOffsetY + 'px';
-                chatBox.style.left = chatOffsetX + 'px';
-                chatBox.style.transition = 'none';
-                document.addEventListener('mousemove', chatDrag);
-                document.addEventListener('mouseup', chatDrop);
-                e.preventDefault();
+                document.addEventListener('mousemove', onDrag);
+                document.addEventListener('mouseup', onDrop);
             });
-        }
 
-        function chatDrag(e) {
-            if (!chatDragging) return;
-            let newLeft = chatOffsetX + (e.clientX - chatStartX);
-            let newTop = chatOffsetY + (e.clientY - chatStartY);
-            newLeft = Math.max(0, Math.min(window.innerWidth - chatBox.offsetWidth, newLeft));
-            newTop = Math.max(0, Math.min(window.innerHeight - chatBox.offsetHeight, newTop));
-            chatBox.style.left = newLeft + 'px';
-            chatBox.style.top = newTop + 'px';
-        }
+            function onDrag(e) {
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+                    isDragging = true;
+                    hasMoved = true;
+                }
+                if (isDragging) {
+                    let newLeft = initialLeft + (e.clientX - startX);
+                    let newTop = initialTop + (e.clientY - startY);
 
-        function chatDrop() {
-            chatDragging = false;
-            document.removeEventListener('mousemove', chatDrag);
-            document.removeEventListener('mouseup', chatDrop);
-        }
+                    const w = window.innerWidth;
+                    const h = window.innerHeight;
+                    const bw = iconBtn.offsetWidth;
+                    const bh = iconBtn.offsetHeight;
+
+                    newLeft = Math.max(0, Math.min(w - bw, newLeft));
+                    newTop = Math.max(0, Math.min(h - bh, newTop));
+
+                    iconBtn.style.left = newLeft + 'px';
+                    iconBtn.style.top = newTop + 'px';
+                }
+            }
+
+            function onDrop() {
+                document.removeEventListener('mousemove', onDrag);
+                document.removeEventListener('mouseup', onDrop);
+
+                iconBtn.classList.remove('dragging');
+                isDragging = false;
+
+                if (!hasMoved) {
+                    toggleAiChat();
+                }
+            }
+
+            // 🔥 KÉO THẢ KHUNG CHAT
+            const aiChatBox = document.getElementById("aiChatBox");
+            const dragHandle = document.getElementById("aiChatHeader");
+            let chatDragging = false, chatStartX, chatStartY, chatOffsetX = 0, chatOffsetY = 0;
+
+            if (dragHandle) {
+                dragHandle.addEventListener("mousedown", (e) => {
+                    if (e.target.closest('.btn-close')) return;
+                    chatDragging = true;
+                    const rect = aiChatBox.getBoundingClientRect();
+                    chatOffsetX = rect.left;
+                    chatOffsetY = rect.top;
+                    chatStartX = e.clientX;
+                    chatStartY = e.clientY;
+                    aiChatBox.style.bottom = 'auto';
+                    aiChatBox.style.right = 'auto';
+                    aiChatBox.style.top = chatOffsetY + 'px';
+                    aiChatBox.style.left = chatOffsetX + 'px';
+                    aiChatBox.style.transition = 'none';
+                    document.addEventListener('mousemove', chatDrag);
+                    document.addEventListener('mouseup', chatDrop);
+                    e.preventDefault();
+                });
+            }
+
+            function chatDrag(e) {
+                if (!chatDragging) return;
+                let newLeft = chatOffsetX + (e.clientX - chatStartX);
+                let newTop = chatOffsetY + (e.clientY - chatStartY);
+                newLeft = Math.max(0, Math.min(window.innerWidth - aiChatBox.offsetWidth, newLeft));
+                newTop = Math.max(0, Math.min(window.innerHeight - aiChatBox.offsetHeight, newTop));
+                aiChatBox.style.left = newLeft + 'px';
+                aiChatBox.style.top = newTop + 'px';
+            }
+
+            function chatDrop() {
+                chatDragging = false;
+                document.removeEventListener('mousemove', chatDrag);
+                document.removeEventListener('mouseup', chatDrop);
+            }
+        })();
     </script>
 
     <footer class="footer-main">

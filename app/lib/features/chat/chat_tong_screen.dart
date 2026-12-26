@@ -46,12 +46,21 @@ class _ChatTongScreenState extends State<ChatTongScreen> {
     super.dispose();
   }
 
+  bool _daCoTinGanDay(String noiDung, String? tenNguoiGui) {
+    final start = _tinNhan.length > 5 ? _tinNhan.length - 5 : 0;
+    for (var i = _tinNhan.length - 1; i >= start; i--) {
+      final item = _tinNhan[i];
+      if (item.noiDung == noiDung && item.tenNguoiGui == tenNguoiGui) return true;
+    }
+    return false;
+  }
+
   void _nhan(GlobalMessage tin) {
     if (!mounted) return;
-    // Server phát lại cho cả người gửi; app đã thêm bong bóng khi bấm gửi nên bỏ trùng.
-    if (_tinNhan.isNotEmpty && _tinNhan.last.noiDung == tin.content && _tinNhan.last.tenNguoiGui == tin.user) {
-      return;
-    }
+    // Server phát lại cho cả người gửi; SignalR có thể về trước hoặc sau phản hồi HTTP
+    // nên kiểm tra trùng trong vài tin cuối để không nhân đôi bong bóng.
+    if (_daCoTinGanDay(tin.content, tin.user)) return;
+    final cuaMinh = tin.user == context.read<Session>().tenHienThi;
     setState(() {
       _tinNhan = [
         ..._tinNhan,
@@ -59,6 +68,7 @@ class _ChatTongScreenState extends State<ChatTongScreen> {
           noiDung: tin.content,
           thoiGian: DateTime.now(),
           tenNguoiGui: tin.user,
+          cuaMinh: cuaMinh,
         ),
       ];
     });
@@ -99,13 +109,15 @@ class _ChatTongScreenState extends State<ChatTongScreen> {
       );
       if (!mounted) return;
       final ten = context.read<Session>().tenHienThi;
-      setState(() {
-        _tinNhan = [
-          ..._tinNhan,
-          ChatMessage(noiDung: noiDung, thoiGian: DateTime.now(), tenNguoiGui: ten, cuaMinh: true),
-        ];
-      });
-      _cuonXuoi();
+      if (!_daCoTinGanDay(noiDung, ten)) {
+        setState(() {
+          _tinNhan = [
+            ..._tinNhan,
+            ChatMessage(noiDung: noiDung, thoiGian: DateTime.now(), tenNguoiGui: ten, cuaMinh: true),
+          ];
+        });
+        _cuonXuoi();
+      }
     } on ApiException catch (e) {
       if (mounted) bao(context: context, message: e.message, loi: true);
     }
